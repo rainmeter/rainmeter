@@ -34,8 +34,11 @@ void RenderTexture::CreateBitmap(Canvas& canvas, Bitmap& bitmap, UINT width, UIN
 	const auto props = D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_TARGET,
 		D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
 	Microsoft::WRL::ComPtr<ID2D1Bitmap1> segment;
-	canvas.m_Target->CreateBitmap(D2D1::SizeU(width, height), nullptr, 0, props, segment.GetAddressOf());
-	bitmap.AddSegment(segment, 0, 0, width, height);
+	const HRESULT hr = canvas.m_Target->CreateBitmap(D2D1::SizeU(width, height), nullptr, 0, props, segment.GetAddressOf());
+	if (SUCCEEDED(hr))
+	{
+		bitmap.AddSegment(segment, 0, 0, width, height);
+	}
 }
 
 } // namespace Gfx

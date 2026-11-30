@@ -3279,11 +3279,13 @@ bool Skin::HandleContainer(Meter* container)
 	if (container->GetW() <= 0 || container->GetH() <= 0) return true;
 	container->ResizeContainerTextures();
 
-	auto containerContentBitmap = container->GetContainerContentTexture();
-	m_Canvas.SetTarget(containerContentBitmap);
+	auto content = container->GetContainerContentTexture();
+	if (!m_Canvas.SetTarget(content)) return true;
+
 	m_Canvas.Clear();
 
-	const D2D1_MATRIX_3X2_F offset = D2D1::Matrix3x2F::Translation((FLOAT)-container->GetX(), (FLOAT)-container->GetY());
+	const auto position = D2D1::Point2F((FLOAT)container->GetX(), (FLOAT)container->GetY());
+	const auto offset = D2D1::Matrix3x2F::Translation(-position.x, -position.y);
 
 	for (auto item : container->GetContainerItems())
 	{
@@ -3292,8 +3294,13 @@ bool Skin::HandleContainer(Meter* container)
 	}
 	m_Canvas.ResetTransform();
 
-	auto containerBitmap = container->GetContainerTexture();
-	m_Canvas.SetTarget(containerBitmap);
+	auto mask = container->GetContainerTexture();
+	if (!m_Canvas.SetTarget(mask))
+	{
+		m_Canvas.ResetTarget();
+		return true;
+	}
+
 	m_Canvas.Clear();
 	m_Canvas.SetTransform(container->GetTransformationMatrix() * offset);
 	container->Draw(m_Canvas);
@@ -3301,29 +3308,7 @@ bool Skin::HandleContainer(Meter* container)
 	m_Canvas.ResetTransform();
 	m_Canvas.ResetTarget();
 
-	const auto meterRect = container->GetMeterRect();
-	const auto containerContentImage = containerContentBitmap->GetBitmap();
-	const auto containerImage = containerBitmap->GetBitmap();
-
-	const D2D1_RECT_F srcRect = D2D1::RectF(
-		0.0f,
-		0.0f,
-		(FLOAT)containerContentImage->GetWidth(),
-		(FLOAT)containerContentImage->GetHeight());
-
-	const D2D1_RECT_F srcRect2 = D2D1::RectF(
-		0.0f,
-		0.0f,
-		(FLOAT)containerImage->GetWidth(),
-		(FLOAT)containerImage->GetHeight());
-
-	const D2D1_RECT_F destination = D2D1::RectF(
-		(FLOAT)meterRect.left,
-		(FLOAT)meterRect.top,
-		(FLOAT)meterRect.right,
-		(FLOAT)meterRect.bottom);
-
-	m_Canvas.DrawMaskedBitmap(containerContentImage, containerImage, destination, srcRect2, srcRect);
+	m_Canvas.DrawMaskedTexture(*content, *mask, position);
 	return true;
 }
 

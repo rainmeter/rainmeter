@@ -10,6 +10,7 @@
 #include "Util/DWriteFontCollectionLoader.h"
 #include "../Platform.h"
 
+#include <d2d1effects_2.h>
 #include <dxgidebug.h>
 
 namespace Gfx {
@@ -925,6 +926,24 @@ void Canvas::DrawTiledBitmap(Bitmap* bitmap, const D2D1_RECT_F& dstRect, const D
 			y += height;
 		}
 	}
+}
+
+void Canvas::DrawMaskedTexture(RenderTexture& content, RenderTexture& mask, const D2D1_POINT_2F& logicalPosition)
+{
+	Microsoft::WRL::ComPtr<ID2D1Effect> alphaMask;
+	const HRESULT hr = m_Target->CreateEffect(CLSID_D2D1AlphaMask, alphaMask.GetAddressOf());
+	if (FAILED(hr)) return;
+
+	alphaMask->SetInput(0, content.GetBitmap()->m_Segments.front().GetBitmap());
+	alphaMask->SetInput(1, mask.GetBitmap()->m_Segments.front().GetBitmap());
+
+	// Both textures were already drawn at the canvas DPI. Blend them pixel for pixel.
+	const FLOAT scale = m_Dpi / 96.0f;
+	const auto offset = D2D1::Point2F(roundf(logicalPosition.x * scale), roundf(logicalPosition.y * scale));
+	const auto unitMode = m_Target->GetUnitMode();
+	m_Target->SetUnitMode(D2D1_UNIT_MODE_PIXELS);
+	m_Target->DrawImage(alphaMask.Get(), &offset, nullptr, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
+	m_Target->SetUnitMode(unitMode);
 }
 
 void Canvas::DrawMaskedBitmap(Bitmap* bitmap, Bitmap* maskBitmap, const D2D1_RECT_F& dstRect,
