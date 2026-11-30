@@ -472,7 +472,6 @@ private:
 
 	Mouse m_Mouse;
 	bool m_MouseOver;
-	bool m_MouseInputRegistered;
 	bool m_HasMouseScrollAction;
 
 	std::wstring m_OnRefreshAction;
@@ -610,6 +609,7 @@ private:
 
 	static int c_InstanceCount;
 	static bool c_IsInSelectionMode;
+	static HWND c_MouseInputWindow;
 };
 
 // Lua callbacks and nested actions can query CURRENTSECTION. Keep the active section available

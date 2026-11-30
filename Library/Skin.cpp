@@ -64,6 +64,7 @@ enum INTERVAL
 
 int Skin::c_InstanceCount = 0;
 bool Skin::c_IsInSelectionMode = false;
+HWND Skin::c_MouseInputWindow = nullptr;
 
 const int g_SnapDistance = 10;
 
@@ -84,7 +85,6 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_SuspendResumeNotification(nullptr),
 	m_Mouse(this),
 	m_MouseOver(false),
-	m_MouseInputRegistered(false),
 	m_HasMouseScrollAction(false),
 	m_CurrentSection(nullptr),
 	m_BackgroundMargins(),
@@ -386,32 +386,31 @@ void Skin::IgnoreAeroPeek()
 
 void Skin::RegisterMouseInput()
 {
-	if (!m_MouseInputRegistered && m_HasMouseScrollAction)
+	if (!m_HasMouseScrollAction || c_MouseInputWindow == m_Window) return;
+	if (WindowFromPoint(System::GetCursorPosition()) != m_Window) return;
+
+	RAWINPUTDEVICE rid = { 0 };
+	rid.usUsagePage = 0x01;
+	rid.usUsage = 0x02;  // HID mouse
+	rid.dwFlags = RIDEV_INPUTSINK;
+	rid.hwndTarget = m_Window;
+	if (RegisterRawInputDevices(&rid, 1, sizeof(rid)))
 	{
-		RAWINPUTDEVICE rid = { 0 };
-		rid.usUsagePage = 0x01;
-		rid.usUsage = 0x02;  // HID mouse
-		rid.dwFlags = RIDEV_INPUTSINK;
-		rid.hwndTarget = m_Window;
-		if (RegisterRawInputDevices(&rid, 1, sizeof(rid)))
-		{
-			m_MouseInputRegistered = true;
-		}
+		c_MouseInputWindow = m_Window;
 	}
 }
 
 void Skin::UnregisterMouseInput()
 {
-	if (m_MouseInputRegistered)
-	{
-		RAWINPUTDEVICE rid = { 0 };
-		rid.usUsagePage = 0x01;
-		rid.usUsage = 0x02;  // HID mouse
-		rid.dwFlags = RIDEV_REMOVE;
-		rid.hwndTarget = NULL;
-		RegisterRawInputDevices(&rid, 1, sizeof(rid));
-		m_MouseInputRegistered = false;
-	}
+	// Windows keeps one mouse registration for the process. Another skin may already own it.
+	if (!m_Window || c_MouseInputWindow != m_Window) return;
+
+	RAWINPUTDEVICE rid = { 0 };
+	rid.usUsagePage = 0x01;
+	rid.usUsage = 0x02;  // HID mouse
+	rid.dwFlags = RIDEV_REMOVE;
+	RegisterRawInputDevices(&rid, 1, sizeof(rid));
+	c_MouseInputWindow = nullptr;
 }
 
 Microsoft::WRL::ComPtr<SkinDropTarget> Skin::GetDropTarget()
@@ -5543,13 +5542,14 @@ bool Skin::DoMoveAction(int x, int y, MOUSEACTION action)
 		{
 			if (action == MOUSE_OVER)
 			{
+				RegisterMouseInput();
+
 				if (!m_MouseOver)
 				{
 					// If the mouse is over a meter it's also over the main window
 					//LogDebugF(L"@Enter: %s", m_FolderPath.c_str());
 					m_MouseOver = true;
 					SetMouseLeaveEvent(false);
-					RegisterMouseInput();
 
 					if (!m_Mouse.GetOverAction().empty())
 					{
@@ -5630,12 +5630,13 @@ bool Skin::DoMoveAction(int x, int y, MOUSEACTION action)
 		// If no meters caused actions, do the default actions
 		if (action == MOUSE_OVER)
 		{
+			RegisterMouseInput();
+
 			if (!m_MouseOver)
 			{
 				//LogDebugF(L"Enter: %s", m_FolderPath.c_str());
 				m_MouseOver = true;
 				SetMouseLeaveEvent(false);
-				RegisterMouseInput();
 
 				if (!m_Mouse.GetOverAction().empty())
 				{
