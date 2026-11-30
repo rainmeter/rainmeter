@@ -323,8 +323,11 @@ void* __stdcall RmGet(void* rm, int type)
 	case RMG_SKINDRAGGABLE:
 		return (void*)(INT_PTR)(measure->GetSkin()->GetWindowDraggable() ? 1 : 0);
 
+	case RMG_SKINZPOS:
+		return (void*)(INT_PTR)measure->GetSkin()->GetWindowZPosition();
+
 	case RMG_APIVERSION:
-		return (void*)(INT_PTR)2;
+		return (void*)(INT_PTR)3;
 	}
 
 	return nullptr;

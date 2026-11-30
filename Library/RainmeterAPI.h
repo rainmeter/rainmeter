@@ -251,6 +251,9 @@ enum RmGetType
 	RMG_SKINTRANSPARENCY = 9,
 	RMG_SKINCLICKTHROUGH = 10,
 	RMG_SKINDRAGGABLE    = 11,
+
+	// Available in API version 3.
+	RMG_SKINZPOS         = 12,
 };
 
 /// <summary>
@@ -299,6 +302,7 @@ enum class RmSkinSettingChange : uint8_t
 	Transparency = 1,
 	ClickThrough = 2,
 	Draggable = 3,
+	ZPosition = 4,
 };
 
 //
@@ -538,6 +542,15 @@ __inline bool RmGetSkinClickThrough(void* rm)
 __inline bool RmGetSkinDraggable(void* rm)
 {
 	return RmApiVersion() >= 2 ? !!(INT_PTR)RmGet(rm, RMG_SKINDRAGGABLE) : true;
+}
+
+/// <summary>
+/// Gets the skin's z-position setting, using the same values as !ZPos.
+/// </summary>
+/// <remarks>Supported on API version 3. On earlier versions, returns 0 (Normal).</remarks>
+__inline int RmGetSkinZPos(void* rm)
+{
+	return (int)(INT_PTR)RmGet(rm, RMG_SKINZPOS);
 }
 
 /// <summary>

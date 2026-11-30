@@ -4532,8 +4532,15 @@ void Skin::SetWindowHide(HIDEMODE hide)
 
 void Skin::SetWindowZPosition(ZPOSITION zPos)
 {
+	const bool changed = m_WindowZPosition != zPos;
+
 	ChangeSingleZPos(zPos);
 	WriteOptions(OPTION_ALWAYSONTOP);
+
+	if (changed)
+	{
+		MeasurePlugin::HandleSkinSettingChange(this, RmSkinSettingChange::ZPosition);
+	}
 }
 
 LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
