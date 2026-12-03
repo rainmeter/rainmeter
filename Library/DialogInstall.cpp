@@ -863,7 +863,7 @@ void DialogInstall::BeginInstall()
 		m_LoadLayout.clear();
 		m_LoadSkins.clear();
 	}
-	EnableWindow(item, FALSE);
+	ShowWindow(item, SW_HIDE);
 
 	item = GetDlgItem(m_TabInstall.GetWindow(), DialogInstall::TabInstall::Id_ComponentsList);
 	{
@@ -894,7 +894,7 @@ void DialogInstall::BeginInstall()
 			}
 		}
 	}
-	EnableWindow(item, FALSE);
+	ShowWindow(item, SW_HIDE);
 
 	m_InstallThread = (HANDLE)_beginthreadex(nullptr, 0, InstallThread, this, 0, nullptr);
 	if (!m_InstallThread)
