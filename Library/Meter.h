@@ -161,6 +161,7 @@ protected:
 
 	METER_POSITION m_RelativeX;
 	METER_POSITION m_RelativeY;
+	bool m_RelativeYToBounds;
 
 	BEVELTYPE m_SolidBevel;
 	D2D1_COLOR_F m_BevelColor;

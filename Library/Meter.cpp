@@ -36,6 +36,7 @@ Meter::Meter(Skin* skin, const WCHAR* name) : Section(skin, name),
 	m_MouseOver(false),
 	m_RelativeX(POSITION_ABSOLUTE),
 	m_RelativeY(POSITION_ABSOLUTE),
+	m_RelativeYToBounds(false),
 	m_SolidBevel(BEVELTYPE_NONE),
 	m_BevelColor(Gfx::Util::c_Transparent_Color_F),
 	m_BevelColor2(Gfx::Util::c_Transparent_Color_F),
@@ -107,7 +108,9 @@ int Meter::GetY(bool abs)
 		}
 		else
 		{
-			return m_RelativeMeter->GetY(true) + m_RelativeMeter->GetH() + m_Y;
+			// Legacy R offsets start from the previous meter's anchor plus its height.
+			const int previousY = m_RelativeMeter->GetY(!m_RelativeYToBounds);
+			return previousY + m_RelativeMeter->GetH() + m_Y;
 		}
 	}
 
@@ -374,7 +377,10 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	m_Hidden = reader.ReadBool<"Hidden">(false);
 	if (oldHidden != m_Hidden) m_Skin->InvalidateToolTips();
 
-	if (oldX != m_X || oldY != m_Y || oldHidden != m_Hidden)
+	const bool oldRelativeYToBounds = m_RelativeYToBounds;
+	m_RelativeYToBounds = reader.ReadBool<"RelativeYToBounds">(false);
+
+	if (oldX != m_X || oldY != m_Y || oldHidden != m_Hidden || oldRelativeYToBounds != m_RelativeYToBounds)
 	{
 		m_Skin->SetResizeWindowMode(RESIZEMODE_CHECK);	// Need to recalculate the window size
 	}
