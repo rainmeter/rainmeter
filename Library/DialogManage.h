@@ -102,7 +102,8 @@ private:
 		INT_PTR OnCommand(WPARAM wParam, LPARAM lParam);
 
 	private:
-		void SetControls();
+		void UpdateCoordinateText(HWND focusedEdit = nullptr);
+		void SetControls(HWND focusedEdit = nullptr);
 		void DisableControls(bool clear = false);
 		void ReadSkin();
 		void DestroyImageList();

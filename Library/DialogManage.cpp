@@ -691,7 +691,7 @@ void DialogManage::TabSkins::Update(Skin* skin, bool deleted)
 			}
 			else
 			{
-				SetControls();
+				SetControls(GetFocus());
 			}
 			m_HandleCommands = true;
 		}
@@ -721,7 +721,32 @@ void DialogManage::TabSkins::Update(Skin* skin, bool deleted)
 	}
 }
 
-void DialogManage::TabSkins::SetControls()
+void DialogManage::TabSkins::UpdateCoordinateText(HWND focusedEdit)
+{
+	const auto pos = m_SkinWindow->GetPositionAsVirtualized();
+	WCHAR buffer[32];
+
+	const bool handleCommands = m_HandleCommands;
+	m_HandleCommands = false;
+
+	HWND item = GetControl(Id_XPositionEdit);
+	if (item != focusedEdit)
+	{
+		_itow_s(pos.x, buffer, 10);
+		SetWindowText(item, buffer);
+	}
+
+	item = GetControl(Id_YPositionEdit);
+	if (item != focusedEdit)
+	{
+		_itow_s(pos.y, buffer, 10);
+		SetWindowText(item, buffer);
+	}
+
+	m_HandleCommands = handleCommands;
+}
+
+void DialogManage::TabSkins::SetControls(HWND focusedEdit)
 {
 	WCHAR buffer[64] = { 0 };
 
@@ -733,22 +758,14 @@ void DialogManage::TabSkins::SetControls()
 
 	if (m_SkinWindow)
 	{
-		const auto pos = m_SkinWindow->GetPositionAsVirtualized();
-
 		SetWindowText(item, GetString(IDS_Unload));
 
 		item = GetControl(Id_RefreshButton);
 		EnableWindow(item, TRUE);
 
-		item = GetControl(Id_XPositionEdit);
-		EnableWindow(item, TRUE);
-		_itow_s(pos.x, buffer, 10);
-		SetWindowText(item, buffer);
-
-		item = GetControl(Id_YPositionEdit);
-		EnableWindow(item, TRUE);
-		_itow_s(pos.y, buffer, 10);
-		SetWindowText(item, buffer);
+		EnableWindow(GetControl(Id_XPositionEdit), TRUE);
+		EnableWindow(GetControl(Id_YPositionEdit), TRUE);
+		UpdateCoordinateText(focusedEdit);
 
 		item = GetControl(Id_DisplayMonitorButton);
 		EnableWindow(item, TRUE);
@@ -1339,47 +1356,23 @@ INT_PTR DialogManage::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 		break;
 
 	case Id_XPositionEdit:
-		if (HIWORD(wParam) == EN_CHANGE)
-		{
-			if (m_SkinWindow)
-			{
-				WCHAR buffer[32];
-				m_IgnoreUpdate = true;
-
-				auto pos = m_SkinWindow->GetPositionAsVirtualized();
-				pos.x = (GetWindowText((HWND)lParam, buffer, 32) > 0) ? _wtoi(buffer) : 0;
-				m_SkinWindow->MoveWindow(pos.x, pos.y, SkinPositionSpace::Virtualized);
-
-				const int newX = m_SkinWindow->GetPositionAsVirtualized().x;
-				if (pos.x != newX)
-				{
-					_itow_s(newX, buffer, 10);
-					Edit_SetText((HWND)lParam, buffer);
-				}
-			}
-		}
-		break;
-
 	case Id_YPositionEdit:
+		if (!m_SkinWindow) break;
+
 		if (HIWORD(wParam) == EN_CHANGE)
 		{
-			if (m_SkinWindow)
-			{
-				WCHAR buffer[32];
-				m_IgnoreUpdate = true;
-
-				auto pos = m_SkinWindow->GetPositionAsVirtualized();
-				pos.y = (GetWindowText((HWND)lParam, buffer, 32) > 0) ? _wtoi(buffer) : 0;
-				m_SkinWindow->MoveWindow(pos.x, pos.y, SkinPositionSpace::Virtualized);
-
-				const int newY = m_SkinWindow->GetPositionAsVirtualized().y;
-				if (pos.y != newY)
-				{
-					_itow_s(newY, buffer, 10);
-					Edit_SetText((HWND)lParam, buffer);
-				}
-			}
+			WCHAR buffer[32];
+			auto pos = m_SkinWindow->GetPositionAsVirtualized();
+			LONG& axis = LOWORD(wParam) == Id_XPositionEdit ? pos.x : pos.y;
+			axis = GetWindowText((HWND)lParam, buffer, _countof(buffer)) > 0 ? _wtoi(buffer) : 0;
+			m_IgnoreUpdate = true;
+			m_SkinWindow->MoveWindow(pos.x, pos.y, SkinPositionSpace::Virtualized);
 		}
+		else if (HIWORD(wParam) == EN_KILLFOCUS)
+		{
+			UpdateCoordinateText();
+		}
+
 		break;
 
 	case Id_ZoomEdit:
