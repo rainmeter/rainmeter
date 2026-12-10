@@ -566,9 +566,20 @@ UINT Dialog::ShowMenuButtonPopupMenu(HMENU menu, HWND button, HWND window, UINT 
 	assert(!c_PopupMenuFilterHook);
 
 	RECT rect;
-	GetWindowRect(button, &rect);
+	if (!GetWindowRect(button, &rect)) return 0;
 
 	const auto rtl = (GetWindowLongPtr(window, GWL_EXSTYLE) & WS_EX_LAYOUTRTL);
+	LONG x = rtl ? rect.right : rect.left;
+	LONG y = rect.bottom - 1;
+
+	const HMONITOR monitor = MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST);
+	MONITORINFO info = { sizeof(MONITORINFO) };
+	if (GetMonitorInfo(monitor, &info))
+	{
+		// The button's corner may be on a different monitor from most of the button.
+		x = std::clamp(x, info.rcMonitor.left, info.rcMonitor.right - 1);
+		y = std::clamp(y, info.rcMonitor.top, info.rcMonitor.bottom - 1);
+	}
 
 	const auto popupMenuFilter = [](int nCode, WPARAM wParam, LPARAM lParam) -> LRESULT
 	{
@@ -598,8 +609,7 @@ UINT Dialog::ShowMenuButtonPopupMenu(HMENU menu, HWND button, HWND window, UINT 
 	c_PopupMenuFilterHook = SetWindowsHookEx(WH_MSGFILTER, popupMenuFilter, nullptr, GetCurrentThreadId());
 
 	const UINT flags = TPM_RIGHTBUTTON | TPM_LEFTALIGN | extraFlags;
-	const int x = rtl ? rect.right : rect.left;
-	const UINT result = ::TrackPopupMenu(menu, flags, x, --rect.bottom, 0, window, nullptr);
+	const UINT result = ::TrackPopupMenu(menu, flags, x, y, 0, window, nullptr);
 	if (c_PopupMenuFilterHook)
 	{
 		UnhookWindowsHookEx(c_PopupMenuFilterHook);
