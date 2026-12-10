@@ -69,7 +69,7 @@ jobs:
         shell: bash
 
       - name: Sign Rainmeter
-        uses: signpath/github-action-submit-signing-request@b9d91eadd323de506c0c81cf0c7fe7438f3360fd # v2.2
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
         with:
           api-token: '${{ secrets.SIGNPATH_API_KEY }}'
           organization-id: '2d37d539-98b7-4649-9469-4097b1099202'
@@ -96,7 +96,7 @@ jobs:
           if-no-files-found: error
 
       - name: Sign installer
-        uses: signpath/github-action-submit-signing-request@b9d91eadd323de506c0c81cf0c7fe7438f3360fd # v2.2
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
         with:
           api-token: '${{ secrets.SIGNPATH_API_KEY }}'
           organization-id: '2d37d539-98b7-4649-9469-4097b1099202'
