@@ -296,6 +296,7 @@ bool MeasurePlugin::CommandWithReturn(std::wstring_view command, std::wstring& s
 			function == "GetString" ||
 			function == "ExecuteBang" ||
 			function == "Finalize" ||
+			function == "HandleSkinSettingChange" ||
 			function == "Update2" ||				// Old API
 			function == "GetPluginAuthor" ||		// Old API
 			function == "GetPluginVersion")			// Old API
