@@ -3,6 +3,7 @@
 #include "StdAfx.h"
 #include "ConfigParser.h"
 #include "Meter.h"
+#include "MeterString.h"
 #include "MeasureString.h"
 #include "Skin.h"
 #include "../Common/UnitTest.h"
@@ -378,6 +379,55 @@ public:
 		AssertSectionVariableSelector(parser, L"Meter", L"XW", L"40");
 		AssertSectionVariableSelector(parser, L"Meter", L"YH", L"60");
 		AssertInvalidSectionVariableSelector(parser, L"Meter", L"Invalid");
+	}
+
+	TEST_METHOD(TestRelativeYToBoundsUsesAlignedBottom)
+	{
+		Skin skin(L"", L"", false);
+		ConfigParser& parser = skin.GetParser();
+		parser.Initialize(L"", &skin, nullptr);
+
+		auto* text = new MeterString(&skin, L"Text");
+		auto* follower = new TestMeter(&skin, L"Follower");
+		AddMeterToSkinForTests(skin, text);
+		AddMeterToSkinForTests(skin, follower);
+		follower->SetRelativeMeter(text);
+
+		parser.SetValue(L"Text", L"Y", L"100");
+		parser.SetValue(L"Text", L"W", L"100");
+		parser.SetValue(L"Text", L"H", L"20");
+		parser.SetValue(L"Text", L"ClipString", L"1");
+		parser.SetValue(L"Follower", L"Y", L"0R");
+
+		for (const auto& [alignment, bottom] : {
+			std::pair{ L"LeftTop", 120 },
+			std::pair{ L"LeftCenter", 110 },
+			std::pair{ L"LeftBottom", 100 } })
+		{
+			parser.SetValue(L"Text", L"StringAlign", alignment);
+			text->Section::ReadOptions(parser, true);
+
+			parser.SetValue(L"Follower", L"RelativeYToBounds", L"0");
+			follower->ReadOptions(parser, true);
+			Assert::AreEqual(120, follower->GetY());
+
+			parser.SetValue(L"Follower", L"RelativeYToBounds", L"1");
+			follower->ReadOptions(parser, true);
+			Assert::AreEqual(bottom, text->GetY() + text->GetH());
+			Assert::AreEqual(bottom, follower->GetY());
+		}
+
+		parser.SetValue(L"Follower", L"Y", L"7R");
+		follower->ReadOptions(parser, true);
+		Assert::AreEqual(107, follower->GetY());
+
+		parser.SetValue(L"Follower", L"Y", L"7r");
+		follower->ReadOptions(parser, true);
+		Assert::AreEqual(107, follower->GetY());
+
+		parser.SetValue(L"Follower", L"Y", L"7");
+		follower->ReadOptions(parser, true);
+		Assert::AreEqual(7, follower->GetY());
 	}
 
 	TEST_METHOD(TestNestedVariableChain)
