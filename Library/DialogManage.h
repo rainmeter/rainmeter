@@ -25,6 +25,7 @@ public:
 
 	static void UpdateSkins(Skin* skin, bool deleted = false);
 	static void UpdateSkinDraggableCheckBox();
+	static void UpdateSkinZoom();
 	static void UpdateLayouts();
 	static void UpdateGameMode();
 
@@ -92,6 +93,7 @@ private:
 
 		void UpdateSelected(Skin* skin);
 		void Update(Skin* skin, bool deleted);
+		void UpdateZoomControls();
 		void UpdateDraggableCheckBox();
 
 		static void SelectTreeItem(HWND tree, HTREEITEM item, LPCWSTR name);

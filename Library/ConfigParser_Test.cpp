@@ -99,6 +99,20 @@ static void AssertInvalidSectionVariableSelector(ConfigParser& parser, const WCH
 TEST_CLASS(Library_ConfigParser_Test)
 {
 public:
+	TEST_METHOD(TestZoomFormulaWithoutSkin)
+	{
+		ConfigParser parser;
+		parser.Initialize(L"");
+		parser.SetValue(L"A", L"Zoom", L"(Round(100*1280/1920))");
+		auto reader = parser.GetOptionReader(L"A", IniNameRegistry::FindSection(L"A").value());
+		Assert::AreEqual(67, reader.ReadInt<"Zoom">(100));
+		parser.SetValue(L"A", L"Zoom", L"(Round(100*[$DisplayW]/1920))");
+		const int zoom = reader.ReadInt<"Zoom">(-1);
+		Assert::IsTrue(zoom > 0);
+		parser.SetValue(L"A", L"Zoom", L"(Round(100*#SCREENAREAWIDTH#/1920))");
+		Assert::AreEqual(zoom, reader.ReadInt<"Zoom">(-1));
+	}
+
 	TEST_METHOD(TestReadFunctions)
 	{
 		ConfigParser parser;

@@ -144,6 +144,14 @@ void DialogManage::UpdateSkinDraggableCheckBox()
 	}
 }
 
+void DialogManage::UpdateSkinZoom()
+{
+	if (c_Dialog && c_Dialog->m_TabSkins.IsInitialized())
+	{
+		c_Dialog->m_TabSkins.UpdateZoomControls();
+	}
+}
+
 void DialogManage::UpdateLayouts()
 {
 	if (c_Dialog && c_Dialog->m_TabLayouts.IsInitialized())
@@ -811,12 +819,7 @@ void DialogManage::TabSkins::SetControls(HWND focusedEdit)
 		EnableWindow(item, TRUE);
 		ComboBox_SetCurSel(item, m_SkinWindow->GetWindowZPosition() + 2);
 
-		item = GetControl(Id_ZoomEdit);
-		const BOOL zoomEnabled = GetRainmeter().GetForceDefaultZoom() ? FALSE : TRUE;
-		EnableWindow(item, zoomEnabled);
-		EnableWindow(GetControl(Id_ZoomSpinner), zoomEnabled);
-		_itow_s((int)roundf(m_SkinWindow->GetZoomScale() * 100.0f), buffer, 10);
-		SetWindowText(item, buffer);
+		UpdateZoomControls();
 
 		item = GetControl(Id_OnHoverDropDownList);
 		EnableWindow(item, TRUE);
@@ -826,6 +829,23 @@ void DialogManage::TabSkins::SetControls(HWND focusedEdit)
 	{
 		SetWindowText(item, GetString(IDS_Load));
 	}
+}
+
+void DialogManage::TabSkins::UpdateZoomControls()
+{
+	if (!m_SkinWindow) return;
+
+	// Setting the text sends EN_CHANGE. Keep the saved per-skin override intact.
+	const bool handleCommands = m_HandleCommands;
+	m_HandleCommands = false;
+	WCHAR buffer[16];
+	HWND item = GetControl(Id_ZoomEdit);
+	const BOOL zoomEnabled = GetRainmeter().GetForceDefaultZoom() ? FALSE : TRUE;
+	EnableWindow(item, zoomEnabled);
+	EnableWindow(GetControl(Id_ZoomSpinner), zoomEnabled);
+	_itow_s((int)roundf(m_SkinWindow->GetZoomScale() * 100.0f), buffer, 10);
+	SetWindowText(item, buffer);
+	m_HandleCommands = handleCommands;
 }
 
 void DialogManage::TabSkins::UpdateDraggableCheckBox()

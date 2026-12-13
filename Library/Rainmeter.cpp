@@ -2260,6 +2260,7 @@ void Rainmeter::SetDefaultZoom(int zoom)
 	{
 		skin->UpdateZoom();
 	}
+	DialogManage::UpdateSkinZoom();
 }
 
 void Rainmeter::SetForceDefaultZoom(bool force)
@@ -2273,6 +2274,7 @@ void Rainmeter::SetForceDefaultZoom(bool force)
 	{
 		skin->UpdateZoom();
 	}
+	DialogManage::UpdateSkinZoom();
 }
 
 void Rainmeter::SetDisableAutoUpdate(bool check)

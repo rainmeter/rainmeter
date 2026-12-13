@@ -4550,6 +4550,19 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		m_DragCursorOffset.x = m_DragStartCursor.x - m_DragStartWindowPos.x;
 		m_DragCursorOffset.y = m_DragStartCursor.y - m_DragStartWindowPos.y;
 		m_DragCursorOffsetDpi = m_WindowDpi;
+		if (IsSelected())
+		{
+			// Keep the original offsets even when a DPI change re-anchors the system drag.
+			for (const auto& [_, skin] : GetRainmeter().GetAllSkins())
+			{
+				if (skin != this && skin->IsSelected())
+				{
+					const POINT pos = skin->GetPositionAsPhysical();
+					m_DragSelectionOffsets.emplace(skin->m_Window,
+						POINT{ pos.x - m_DragStartWindowPos.x, pos.y - m_DragStartWindowPos.y });
+				}
+			}
+		}
 	}
 
 	// If the 'Show window contents while dragging' system option is
@@ -4589,6 +4602,7 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	m_Dragged = false;
 	m_DragStartValid = false;
 	m_DragCursorOffsetDpi = 0;
+	m_DragSelectionOffsets.clear();
 
 	// Disable the 'Show window contents while dragging' system option if
 	// it was already disabled before dragging.
@@ -5773,7 +5787,17 @@ LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 			Skin* skin = skins.second;
 			if (skin->IsSelected() && skin != this)
 			{
-				skin->MoveSelectedWindow(newX, newY);
+				const auto it = m_DragSelectionOffsets.find(skin->m_Window);
+				if (it != m_DragSelectionOffsets.end())
+				{
+					const POINT target = SkinSelectionOverlay::GetDragPosition(
+						pos, it->second, m_DragCursorOffsetDpi, m_WindowDpi);
+					skin->MoveWindow(target.x, target.y, SkinPositionSpace::Physical);
+				}
+				else
+				{
+					skin->MoveSelectedWindow(newX, newY);
+				}
 			}
 		}
 

@@ -12,6 +12,9 @@ public:
 
 	void Update();
 
+	static int HitTestZoomDragRect(const RECT& rect, POINT screenPos);
+	static POINT GetDragPosition(POINT origin, POINT offset, UINT startDpi, UINT dpi);
+
 private:
 	LRESULT OnNcHitTest(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnSetCursor(UINT uMsg, WPARAM wParam, LPARAM lParam);

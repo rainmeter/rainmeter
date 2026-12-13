@@ -60,16 +60,22 @@ static HCURSOR GetZoomDragCursorForHit(int hit)
 	return nullptr;
 }
 
-static int HitTestZoomDragRect(const RECT& rect, POINT screenPos)
+POINT SkinSelectionOverlay::GetDragPosition(POINT origin, POINT offset, UINT startDpi, UINT dpi)
+{
+	return { origin.x + MulDiv(offset.x, dpi, startDpi), origin.y + MulDiv(offset.y, dpi, startDpi) };
+}
+
+int SkinSelectionOverlay::HitTestZoomDragRect(const RECT& rect, POINT screenPos)
 {
 	if (!PtInRect(&rect, screenPos)) return HTCLIENT;
 
 	const int w = (int)(rect.right - rect.left);
 	const int h = (int)(rect.bottom - rect.top);
-	const int edgeX = std::min(g_ZoomDragEdgeSize, std::max(1, w / 2));
-	const int edgeY = std::min(g_ZoomDragEdgeSize, std::max(1, h / 2));
-	const int cornerX = std::min(g_ZoomDragCornerSize, std::max(1, w / 2));
-	const int cornerY = std::min(g_ZoomDragCornerSize, std::max(1, h / 2));
+	// Leave at least half of each dimension available for moving small skins.
+	const int edgeX = std::min(g_ZoomDragEdgeSize, w / 4);
+	const int edgeY = std::min(g_ZoomDragEdgeSize, h / 4);
+	const int cornerX = std::min(g_ZoomDragCornerSize, w / 4);
+	const int cornerY = std::min(g_ZoomDragCornerSize, h / 4);
 	const int leftDistance = screenPos.x - rect.left;
 	const int rightDistance = rect.right - screenPos.x - 1;
 	const int topDistance = screenPos.y - rect.top;

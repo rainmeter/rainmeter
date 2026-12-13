@@ -549,6 +549,7 @@ private:
 	SIZE m_DragStartWindowSize;
 	POINT m_DragCursorOffset;
 	UINT m_DragCursorOffsetDpi;
+	ankerl::unordered_dense::map<HWND, POINT> m_DragSelectionOffsets;
 	bool m_MouseMeasureCapture;
 	BGMODE m_BackgroundMode;
 	D2D1_COLOR_F m_SolidColor;
