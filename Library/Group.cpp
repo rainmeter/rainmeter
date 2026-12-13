@@ -6,10 +6,10 @@
 
 bool ConsumeGroupSelector(std::wstring_view& name)
 {
-	constexpr std::wstring_view groupSelector = L"Group=";
-	if (!name.starts_with(groupSelector)) return false;
+	StringParser parser(name);
+	if (!parser.Consume(L"Group=")) return false;
 
-	name.remove_prefix(groupSelector.length());
+	name = parser.Remaining();
 	return true;
 }
 

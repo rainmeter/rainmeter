@@ -52,6 +52,34 @@ public:
 TEST_CLASS(Library_CommandHandler_Test)
 {
 public:
+	TEST_METHOD(TestSkinPrefixCase)
+	{
+		CommandHandler handler;
+		for (const auto* bang : { L"Skin:Move", L"skin:move", L"SKIN:MOVE", L"sKiN:Move" })
+		{
+			std::vector<std::wstring> args = { L"Group=BangTest", L"10", L"20" };
+			handler.ExecuteBang(bang, args, nullptr);
+			// Target-first dispatch consumes only the selector, even with no matching skins.
+			Assert::IsTrue(args == std::vector<std::wstring>{ L"10", L"20" });
+		}
+	}
+
+	TEST_METHOD(TestGroupSelectorCase)
+	{
+		for (std::wstring_view selector : { L"Group=A|b", L"group=A|b", L"GROUP=A|b", L"gRoUp=A|b" })
+		{
+			Assert::IsTrue(ConsumeGroupSelector(selector));
+			Assert::IsTrue(selector == L"A|b");
+		}
+
+		for (std::wstring_view selector : { L"Gro", L"Group", L"Group =A", L"Groups=A", L"MyGroup=A" })
+		{
+			const auto original = selector;
+			Assert::IsFalse(ConsumeGroupSelector(selector));
+			Assert::IsTrue(selector == original);
+		}
+	}
+
 	TEST_METHOD(TestTypedMeasureRegistration)
 	{
 		Skin skin(L"", L"", false);

@@ -25,8 +25,6 @@
 
 namespace {
 
-constexpr std::wstring_view BANG_SKIN_PREFIX = L"Skin:";
-
 struct BangInfo
 {
 	Bang bang;
@@ -1449,9 +1447,10 @@ void CommandHandler::ExecuteBang(std::wstring_view name, std::vector<std::wstrin
 
 	// A "Skin:" prefix aims the rest of the bang at the skin(s) named by the first argument.
 	// Bangs registered in the namespace are found above, so they take precedence.
-	if (target == BangTarget::Default && name.starts_with(BANG_SKIN_PREFIX))
+	StringParser parser(name);
+	if (target == BangTarget::Default && parser.Consume(L"Skin:"))
 	{
-		DoSkinBang(name, name.substr(BANG_SKIN_PREFIX.length()), args, skin);
+		DoSkinBang(name, parser.Remaining(), args, skin);
 		return;
 	}
 
