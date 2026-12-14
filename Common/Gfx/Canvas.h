@@ -192,6 +192,7 @@ private:
 	Canvas& operator=(Canvas other) = delete;
 
 	static ComPtr<ID2D1DeviceContext5> CreateDeviceContext();
+	void CheckDeviceLost(HRESULT hr);
 
 	// Computes the origin DrawTextW() passes to DrawTextLayout(). This is not |rect|'s top-left:
 	// it carries the GDI+ compatibility offsets, so anything positioned against the rendered
