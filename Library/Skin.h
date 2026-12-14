@@ -580,6 +580,7 @@ private:
 	int m_TransparencyValue;
 
 	STATE m_State;
+	bool m_InRefreshAction;
 
 	bool m_Hidden;
 	SkinWindowOcclusionState m_WindowOcclusionState;

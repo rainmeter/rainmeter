@@ -1302,6 +1302,7 @@ void Rainmeter::CreateSkin(const std::wstring& folderPath, const std::wstring& f
 	m_Skins[folderPath] = skin;
 
 	skin->Initialize();
+	if (!HasSkin(skin)) return;
 
 	DialogDebug::UpdateSkins();
 	DialogManage::UpdateSkins(skin);

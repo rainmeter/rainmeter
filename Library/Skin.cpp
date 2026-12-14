@@ -154,6 +154,7 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_ActiveFade(false),
 	m_TransparencyValue(),
 	m_State(STATE_INITIALIZING),
+	m_InRefreshAction(false),
 	m_Hidden(false),
 	m_WindowOcclusionState(SkinWindowOcclusionState::Unknown),
 	m_OcclusionTrackingDisabled(false),
@@ -330,6 +331,9 @@ void Skin::Initialize()
 	m_Favorite = GetRainmeter().IsSkinAFavorite(m_FolderPath, m_FileName);
 
 	Refresh(true, true);
+	// OnRefreshAction may have deactivated this skin and opened a replacement.
+	if (IsClosing()) return;
+
 	if (!m_WindowStartHidden)
 	{
 		if (m_WindowHide == HIDEMODE_FADEOUT)
@@ -551,6 +555,9 @@ void Skin::Refresh(bool init, bool all)
 
 	if (!m_OnRefreshAction.empty())
 	{
+		const bool wasInRefreshAction = m_InRefreshAction;
+		m_InRefreshAction = true;
+		auto restore = Scoped([&] { m_InRefreshAction = wasInRefreshAction; });
 		GetRainmeter().ExecuteCommand(m_OnRefreshAction.c_str(), this);
 	}
 }
@@ -3636,7 +3643,9 @@ LRESULT Skin::OnTimer(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case TIMER_DEACTIVATE:
-		if (m_FadeStartTime == 0)
+		// A nested popup menu can pump this timer before OnRefreshAction returns.
+		// Leave the timer running so this skin is deleted on a later tick.
+		if (m_FadeStartTime == 0 && !m_InRefreshAction)
 		{
 			KillTimer(m_Window, TIMER_DEACTIVATE);
 			GetRainmeter().RemoveUnmanagedSkin(this);
