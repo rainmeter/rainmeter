@@ -94,6 +94,35 @@ POINT SkinSelectionOverlay::GetAnchoredPosition(POINT pos, DragAnchor anchor, co
 	return pos;
 }
 
+void SkinSelectionOverlay::Nudge::CheckSharedEdge(const Nudge& other)
+{
+	const auto anchor = GetDragAnchor(other.bounds, bounds);
+	if (anchor == DragAnchor::Left && (!left || other.bounds.top == bounds.top)) left = &other;
+	if (anchor == DragAnchor::Top && (!above || other.bounds.left == bounds.left)) above = &other;
+	if (anchor != DragAnchor::None) adjacent = true;
+}
+
+std::optional<POINT> SkinSelectionOverlay::Nudge::GetPosition(int dx, int dy) const
+{
+	// Wait for the actual resized edge rather than scaling an already rounded offset.
+	if ((left && !left->moved) || (above && !above->moved)) return std::nullopt;
+
+	// While only one column or row has changed DPI, a grid can temporarily lose
+	// contact along one edge. Keep the alignment along the other shared edge.
+	POINT pos = { bounds.left + dx, bounds.top + dy };
+	if (left)
+	{
+		pos.x = left->resized.right;
+		if (left->bounds.top == bounds.top) pos.y = left->resized.top;
+	}
+	if (above)
+	{
+		pos.y = above->resized.bottom;
+		if (!left && above->bounds.left == bounds.left) pos.x = above->resized.left;
+	}
+	return pos;
+}
+
 int SkinSelectionOverlay::HitTestZoomDragRect(const RECT& rect, POINT screenPos)
 {
 	if (!PtInRect(&rect, screenPos)) return HTCLIENT;

@@ -924,6 +924,84 @@ void Skin::MoveSelectedWindow(int dx, int dy)
 	MoveWindow(pos.x + dx, pos.y + dy, SkinPositionSpace::Physical);
 }
 
+bool Skin::HasMixedDpi() const
+{
+	const auto& monitors = MonitorUtil::GetMultiMonitorInfo().monitors;
+	return std::any_of(monitors.begin(), monitors.end(), [this](const MonitorInfo& monitor)
+	{
+		return monitor.active && monitor.dpi != m_WindowDpi;
+	});
+}
+
+void Skin::NudgeSelectedSkins(int dx, int dy)
+{
+	if (!HasMixedDpi())
+	{
+		for (const auto& [_, skin] : GetRainmeter().GetAllSkins())
+		{
+			if (skin->IsSelected()) skin->MoveSelectedWindow(dx, dy);
+		}
+		return;
+	}
+
+	// Snapshot the shared edges before moving any window. A move can change its DPI
+	// and size synchronously, even when the key only moves it by one pixel.
+	std::vector<SkinSelectionOverlay::Nudge> selection;
+	for (const auto& [_, skin] : GetRainmeter().GetAllSkins())
+	{
+		if (skin->IsSelected()) selection.push_back({ skin, skin->GetPhysicalWindowBounds() });
+	}
+
+	for (auto& item : selection)
+	{
+		for (const auto& other : selection)
+		{
+			if (&item != &other) item.CheckSharedEdge(other);
+		}
+	}
+
+	// Move from left to right and top to bottom, regardless of which skin has focus.
+	size_t remaining = selection.size();
+	while (remaining)
+	{
+		const size_t previous = remaining;
+		for (auto& item : selection)
+		{
+			if (item.moved) continue;
+
+			const auto pos = item.GetPosition(dx, dy);
+			if (!pos) continue;
+
+			Skin* skin = item.skin;
+			if (item.adjacent)
+			{
+				// Keep the top left fixed during the DPI change, including for the first skin.
+				skin->m_SelectionDragAnchor = SkinSelectionOverlay::DragAnchor::Left;
+				skin->MoveWindow(pos->x, pos->y, SkinPositionSpace::Physical);
+				skin->m_SelectionDragAnchor = SkinSelectionOverlay::DragAnchor::None;
+				item.resized = skin->GetPhysicalWindowBounds();
+			}
+			else
+			{
+				skin->MoveSelectedWindow(dx, dy);
+			}
+
+			item.moved = true;
+			--remaining;
+		}
+
+		if (remaining == previous)
+		{
+			// A circular arrangement has no starting edge. Keep the original movement.
+			for (const auto& item : selection)
+			{
+				if (!item.moved) item.skin->MoveSelectedWindow(dx, dy);
+			}
+			break;
+		}
+	}
+}
+
 void Skin::SelectSkinsGroup(const ankerl::unordered_dense::set<std::wstring>& groups)
 {
 	for (const auto& group : groups)
@@ -4560,11 +4638,7 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		m_DragCursorOffsetDpi = m_WindowDpi;
 		if (IsSelected())
 		{
-			const auto& monitors = MonitorUtil::GetMultiMonitorInfo().monitors;
-			const bool mixedDpi = std::any_of(monitors.begin(), monitors.end(), [this](const MonitorInfo& monitor)
-			{
-				return monitor.active && monitor.dpi != m_WindowDpi;
-			});
+			const bool mixedDpi = HasMixedDpi();
 
 			// Keep the original offsets even when a DPI change re-anchors the system drag.
 			const RECT dragged = GetPhysicalWindowBounds();
@@ -5954,16 +6028,7 @@ LRESULT Skin::OnKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		}
 
 		c_IsInSelectionMode = true;
-
-		for (const auto& skins : GetRainmeter().GetAllSkins())
-		{
-			Skin* skin = skins.second;
-			if (skin->IsSelected())
-			{
-				skin->MoveSelectedWindow(newX, newY);
-			}
-		}
-
+		NudgeSelectedSkins(newX, newY);
 		c_IsInSelectionMode = false;
 	}
 

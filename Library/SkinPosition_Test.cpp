@@ -86,6 +86,72 @@ public:
 		Assert::AreEqual(pos.x, below.x);
 	}
 
+	TEST_METHOD(TestSelectionNudgeAcrossDpi)
+	{
+		SkinSelectionOverlay::Nudge left = { nullptr, { -105, 0, 0, 105 } };
+		SkinSelectionOverlay::Nudge right = { nullptr, { 0, 0, 105, 105 } };
+		left.CheckSharedEdge(right);
+		right.CheckSharedEdge(left);
+		Assert::IsTrue(left.adjacent && right.adjacent);
+		Assert::IsFalse(right.GetPosition(1, 0).has_value());
+
+		const auto pos = left.GetPosition(1, 0);
+		Assert::IsTrue(pos && pos->x == -104 && pos->y == 0);
+		left.resized = { -104, 0, 211, 315 };
+		left.moved = true;
+		const auto next = right.GetPosition(1, 0);
+		Assert::IsTrue(next && next->x == 211 && next->y == 0);
+	}
+
+	TEST_METHOD(TestSelectionNudgeGrid)
+	{
+		SkinSelectionOverlay::Nudge left = { nullptr, { 0, 177, 177, 354 } };
+		SkinSelectionOverlay::Nudge above = { nullptr, { 177, 0, 354, 177 } };
+		SkinSelectionOverlay::Nudge item = { nullptr, { 177, 177, 354, 354 } };
+		item.CheckSharedEdge(left);
+		item.CheckSharedEdge(above);
+		above.resized = { 126, -10, 252, 116 };
+		above.moved = true;
+		Assert::IsFalse(item.GetPosition(0, -10).has_value());
+
+		left.resized = { 0, 116, 126, 242 };
+		left.moved = true;
+		const auto pos = item.GetPosition(0, -10);
+		Assert::IsTrue(pos && pos->x == 126 && pos->y == 116);
+	}
+
+	TEST_METHOD(TestSelectionNudgePartialGrid)
+	{
+		// The right column has already grown to 300%. Its lower skin no longer
+		// touches the left column and must follow the skin above it.
+		SkinSelectionOverlay::Nudge above = { nullptr, { 0, 0, 315, 315 } };
+		SkinSelectionOverlay::Nudge item = { nullptr, { 0, 315, 315, 630 } };
+		item.CheckSharedEdge(above);
+		above.resized = { 211, 0, 526, 315 };
+		above.moved = true;
+		const auto pos = item.GetPosition(1, 0);
+		Assert::IsTrue(pos && pos->x == 211 && pos->y == 315);
+
+		// A partial shared edge does not imply alignment.
+		SkinSelectionOverlay::Nudge offset = { nullptr, { 5, 315, 320, 630 } };
+		offset.CheckSharedEdge(above);
+		const auto next = offset.GetPosition(1, 0);
+		Assert::IsTrue(next && next->x == 6 && next->y == 315);
+	}
+
+	TEST_METHOD(TestSelectionNudgePreservesOffsets)
+	{
+		const SkinSelectionOverlay::Nudge other = { nullptr, { 0, 0, 100, 60 } };
+		for (int x : { 99, 101 })
+		{
+			SkinSelectionOverlay::Nudge item = { nullptr, { x, 0, x + 100, 60 } };
+			item.CheckSharedEdge(other);
+			Assert::IsFalse(item.adjacent);
+			const auto pos = item.GetPosition(-10, 0);
+			Assert::IsTrue(pos && pos->x == x - 10 && pos->y == 0);
+		}
+	}
+
 	TEST_METHOD(TestOppositeEdgeOption)
 	{
 		SkinPositionOption option(L'R');
