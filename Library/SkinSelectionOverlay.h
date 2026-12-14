@@ -15,6 +15,18 @@ public:
 	static int HitTestZoomDragRect(const RECT& rect, POINT screenPos);
 	static POINT GetDragPosition(POINT origin, POINT offset, UINT startDpi, UINT dpi);
 
+	enum class DragAnchor : BYTE
+	{
+		None,
+		Left,
+		Right,
+		Top,
+		Bottom
+	};
+
+	static DragAnchor GetDragAnchor(const RECT& dragged, const RECT& other);
+	static POINT GetAnchoredPosition(POINT pos, DragAnchor anchor, const RECT& dragged, SIZE size);
+
 private:
 	LRESULT OnNcHitTest(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnSetCursor(UINT uMsg, WPARAM wParam, LPARAM lParam);

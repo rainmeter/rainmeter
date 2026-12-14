@@ -35,6 +35,57 @@ public:
 		Assert::AreEqual(49L, back.y);
 	}
 
+	TEST_METHOD(TestSelectionSharedEdges)
+	{
+		using Anchor = SkinSelectionOverlay::DragAnchor;
+		const RECT dragged = { 0, 0, 100, 60 };
+		Assert::IsTrue(SkinSelectionOverlay::GetDragAnchor(dragged, { -100, 5, 0, 65 }) == Anchor::Right);
+		Assert::IsTrue(SkinSelectionOverlay::GetDragAnchor(dragged, { 100, -5, 200, 55 }) == Anchor::Left);
+		Assert::IsTrue(SkinSelectionOverlay::GetDragAnchor(dragged, { 10, -60, 110, 0 }) == Anchor::Bottom);
+		Assert::IsTrue(SkinSelectionOverlay::GetDragAnchor(dragged, { -10, 60, 90, 120 }) == Anchor::Top);
+
+		// A gap, an overlap or a shared corner must not change the original offset.
+		Assert::IsTrue(SkinSelectionOverlay::GetDragAnchor(dragged, { -101, 0, -1, 60 }) == Anchor::None);
+		Assert::IsTrue(SkinSelectionOverlay::GetDragAnchor(dragged, { -99, 0, 1, 60 }) == Anchor::None);
+		Assert::IsTrue(SkinSelectionOverlay::GetDragAnchor(dragged, { -100, -60, 0, 0 }) == Anchor::None);
+	}
+
+	TEST_METHOD(TestSelectionDragAcrossSharedEdge)
+	{
+		using Anchor = SkinSelectionOverlay::DragAnchor;
+		const RECT dragged = { -50, -20, 250, 160 };
+		const SIZE other = { 100, 60 };
+		const POINT offset = { -300, 15 };
+		const POINT pos = SkinSelectionOverlay::GetDragPosition({ dragged.left, dragged.top }, offset, 288, 288);
+		const POINT left = SkinSelectionOverlay::GetAnchoredPosition(pos, Anchor::Right, dragged, other);
+		Assert::AreEqual(dragged.left, left.x + other.cx);
+		Assert::AreEqual(pos.y, left.y);
+
+		const POINT above = SkinSelectionOverlay::GetAnchoredPosition(pos, Anchor::Bottom, dragged, other);
+		Assert::AreEqual(dragged.top, above.y + other.cy);
+		Assert::AreEqual(pos.x, above.x);
+
+		const POINT unchanged = SkinSelectionOverlay::GetAnchoredPosition(pos, Anchor::None, dragged, other);
+		Assert::AreEqual(pos.x, unchanged.x);
+		Assert::AreEqual(pos.y, unchanged.y);
+	}
+
+	TEST_METHOD(TestSelectionDragFractionalDpi)
+	{
+		// At 125% a 101-unit skin is 126 pixels wide. Scaling that rounded offset to
+		// 175% gives 176 pixels, but the actual width at 175% is 177 pixels.
+		const RECT dragged = { 0, 0, 177, 177 };
+		const POINT pos = SkinSelectionOverlay::GetDragPosition({ 0, 0 }, { 126, 126 }, 120, 168);
+		const SIZE other = { 73, 59 };
+		using Anchor = SkinSelectionOverlay::DragAnchor;
+		const POINT right = SkinSelectionOverlay::GetAnchoredPosition(pos, Anchor::Left, dragged, other);
+		Assert::AreEqual(dragged.right, right.x);
+		Assert::AreEqual(pos.y, right.y);
+		const POINT below = SkinSelectionOverlay::GetAnchoredPosition(pos, Anchor::Top, dragged, other);
+		Assert::AreEqual(dragged.bottom, below.y);
+		Assert::AreEqual(pos.x, below.x);
+	}
+
 	TEST_METHOD(TestOppositeEdgeOption)
 	{
 		SkinPositionOption option(L'R');

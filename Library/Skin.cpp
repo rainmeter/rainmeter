@@ -4,7 +4,6 @@
 #include "../Common/IniFile.h"
 #include "Skin.h"
 #include "SkinDropTarget.h"
-#include "SkinSelectionOverlay.h"
 #include "Rainmeter.h"
 #include "TrayIcon.h"
 #include "System.h"
@@ -4561,14 +4560,23 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		m_DragCursorOffsetDpi = m_WindowDpi;
 		if (IsSelected())
 		{
+			const auto& monitors = MonitorUtil::GetMultiMonitorInfo().monitors;
+			const bool mixedDpi = std::any_of(monitors.begin(), monitors.end(), [this](const MonitorInfo& monitor)
+			{
+				return monitor.active && monitor.dpi != m_WindowDpi;
+			});
+
 			// Keep the original offsets even when a DPI change re-anchors the system drag.
+			const RECT dragged = GetPhysicalWindowBounds();
 			for (const auto& [_, skin] : GetRainmeter().GetAllSkins())
 			{
 				if (skin != this && skin->IsSelected())
 				{
-					const POINT pos = skin->GetPositionAsPhysical();
+					const RECT other = skin->GetPhysicalWindowBounds();
+					const auto anchor = mixedDpi ?
+						SkinSelectionOverlay::GetDragAnchor(dragged, other) : SkinSelectionOverlay::DragAnchor::None;
 					m_DragSelectionOffsets.emplace(skin->m_Window,
-						POINT{ pos.x - m_DragStartWindowPos.x, pos.y - m_DragStartWindowPos.y });
+						SelectionOffset{ { other.left - dragged.left, other.top - dragged.top }, anchor });
 				}
 			}
 		}
@@ -5727,6 +5735,7 @@ LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	if (m_State == STATE_RUNNING)
 	{
 		std::optional<POINT> center;
+		std::optional<POINT> resizedPosition;
 		bool updateMonitor = true;
 
 		if (m_DragStartValid)
@@ -5752,6 +5761,32 @@ LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 				}
 			}
 		}
+		else if (m_SelectionDragAnchor != SkinSelectionOverlay::DragAnchor::None)
+		{
+			const POINT pos = GetPositionAsPhysical();
+			const SIZE size = { GetPhysicalWindowW(), GetPhysicalWindowH() };
+			center = POINT{ pos.x + size.cx / 2, pos.y + size.cy / 2 };
+			const auto& monitorInfo = MonitorUtil::GetMultiMonitorInfo();
+			const auto* target = monitorInfo.GetFromPoint(*center);
+			if (target && target->dpi != m_WindowDpi)
+			{
+				// Keep the shared edge fixed. As with the dragged skin, wait until the
+				// resized center also belongs to the target monitor to avoid oscillation.
+				const SIZE resized = { GetPhysicalWindowW(target->dpi), GetPhysicalWindowH(target->dpi) };
+				resizedPosition = pos;
+				if (m_SelectionDragAnchor == SkinSelectionOverlay::DragAnchor::Right)
+				{
+					resizedPosition->x += size.cx - resized.cx;
+				}
+				else if (m_SelectionDragAnchor == SkinSelectionOverlay::DragAnchor::Bottom)
+				{
+					resizedPosition->y += size.cy - resized.cy;
+				}
+				const POINT resizedCenter = {
+					resizedPosition->x + resized.cx / 2, resizedPosition->y + resized.cy / 2 };
+				updateMonitor = monitorInfo.GetFromPoint(resizedCenter) == target;
+			}
+		}
 
 		const UINT oldDpi = m_WindowDpi;
 		if (updateMonitor && UpdateWindowMonitor(center) && m_WindowDpi != oldDpi)
@@ -5767,6 +5802,11 @@ LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 				// original-window center remains unchanged for monitor selection.
 				m_DragStartCursor = cursor;
 				m_DragStartWindowPos = GetPositionAsPhysical();
+				UpdateWindowBounds(SWP_NOSENDCHANGING);
+			}
+			else if (resizedPosition)
+			{
+				m_Position.SetPhysical(*resizedPosition, SkinPositionOrigin::Options);
 				UpdateWindowBounds(SWP_NOSENDCHANGING);
 			}
 			else
@@ -5799,9 +5839,19 @@ LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 				const auto it = m_DragSelectionOffsets.find(skin->m_Window);
 				if (it != m_DragSelectionOffsets.end())
 				{
-					const POINT target = SkinSelectionOverlay::GetDragPosition(
-						pos, it->second, m_DragCursorOffsetDpi, m_WindowDpi);
+					const auto& selection = it->second;
+					POINT target = SkinSelectionOverlay::GetDragPosition(
+						pos, selection.offset, m_DragCursorOffsetDpi, m_WindowDpi);
+					if (selection.anchor != SkinSelectionOverlay::DragAnchor::None)
+					{
+						target = SkinSelectionOverlay::GetAnchoredPosition(target, selection.anchor,
+							GetPhysicalWindowBounds(), { skin->GetPhysicalWindowW(), skin->GetPhysicalWindowH() });
+					}
+
+					// MoveWindow sends WM_MOVE synchronously. Only anchor this selection move.
+					skin->m_SelectionDragAnchor = selection.anchor;
 					skin->MoveWindow(target.x, target.y, SkinPositionSpace::Physical);
+					skin->m_SelectionDragAnchor = SkinSelectionOverlay::DragAnchor::None;
 				}
 				else
 				{

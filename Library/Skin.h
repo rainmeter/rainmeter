@@ -7,6 +7,7 @@
 #include "Group.h"
 #include "Mouse.h"
 #include "SkinPosition.h"
+#include "SkinSelectionOverlay.h"
 #include "../Common/Gfx/Canvas.h"
 #include "../Common/MathParser.h"
 
@@ -92,7 +93,6 @@ class Measure;
 class Meter;
 class MeterTextEdit;
 class GeneralImage;
-class SkinSelectionOverlay;
 class SkinDropTarget;
 
 namespace Gfx {
@@ -549,7 +549,15 @@ private:
 	SIZE m_DragStartWindowSize;
 	POINT m_DragCursorOffset;
 	UINT m_DragCursorOffsetDpi;
-	ankerl::unordered_dense::map<HWND, POINT> m_DragSelectionOffsets;
+
+	struct SelectionOffset
+	{
+		POINT offset;
+		SkinSelectionOverlay::DragAnchor anchor;
+	};
+	ankerl::unordered_dense::map<HWND, SelectionOffset> m_DragSelectionOffsets;
+	SkinSelectionOverlay::DragAnchor m_SelectionDragAnchor = SkinSelectionOverlay::DragAnchor::None;
+
 	bool m_MouseMeasureCapture;
 	BGMODE m_BackgroundMode;
 	D2D1_COLOR_F m_SolidColor;

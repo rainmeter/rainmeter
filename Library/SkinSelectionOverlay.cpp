@@ -65,6 +65,35 @@ POINT SkinSelectionOverlay::GetDragPosition(POINT origin, POINT offset, UINT sta
 	return { origin.x + MulDiv(offset.x, dpi, startDpi), origin.y + MulDiv(offset.y, dpi, startDpi) };
 }
 
+SkinSelectionOverlay::DragAnchor SkinSelectionOverlay::GetDragAnchor(const RECT& dragged, const RECT& other)
+{
+	// Only change the anchor for a shared edge. Preserve deliberate gaps and overlaps.
+	if (other.top < dragged.bottom && other.bottom > dragged.top)
+	{
+		if (other.right == dragged.left) return DragAnchor::Right;
+		if (other.left == dragged.right) return DragAnchor::Left;
+	}
+	if (other.left < dragged.right && other.right > dragged.left)
+	{
+		if (other.bottom == dragged.top) return DragAnchor::Bottom;
+		if (other.top == dragged.bottom) return DragAnchor::Top;
+	}
+	return DragAnchor::None;
+}
+
+POINT SkinSelectionOverlay::GetAnchoredPosition(POINT pos, DragAnchor anchor, const RECT& dragged, SIZE size)
+{
+	switch (anchor)
+	{
+	case DragAnchor::Left:   pos.x = dragged.right; break;
+	case DragAnchor::Right:  pos.x = dragged.left - size.cx; break;
+	case DragAnchor::Top:    pos.y = dragged.bottom; break;
+	case DragAnchor::Bottom: pos.y = dragged.top - size.cy; break;
+	}
+
+	return pos;
+}
+
 int SkinSelectionOverlay::HitTestZoomDragRect(const RECT& rect, POINT screenPos)
 {
 	if (!PtInRect(&rect, screenPos)) return HTCLIENT;
