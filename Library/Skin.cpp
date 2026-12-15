@@ -126,7 +126,6 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_KeepOnScreen(true),
 	m_AutoSelectScreen(false),
 	m_Dragging(false),
-	m_Dragged(false),
 	m_DragStartValid(false),
 	m_DragStartCursor(),
 	m_DragStartWindowPos(),
@@ -4625,10 +4624,12 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 	// Prepare the dragging flags
 	m_Dragging = true;
-	m_Dragged = false;
+	m_MoveLoop = {};
 	m_DragStartValid = (wParam & 0x000F) == 2;  // triggered by mouse
 	if (m_DragStartValid)
 	{
+		// A posted move command may arrive after the press is already over.
+		if (!(GetKeyState(VK_LBUTTON) & 0x8000)) m_MoveLoop.SuppressClick();
 		m_DragStartCursor = System::GetCursorPosition();
 		m_DragStartWindowPos = GetPositionAsPhysical();
 		m_DragStartWindowSize.cx = GetPhysicalWindowW();
@@ -4668,7 +4669,13 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	// Run the DefWindowProc so the dragging works
 	LRESULT result = DefWindowProc(m_Window, uMsg, wParam, lParam);
 
-	if (m_Dragged)
+	// A focus handoff can start a move loop on a stationary click. Compare with the
+	// original press, since the DPI transition code can re-anchor m_DragStartCursor.
+	const bool dragged = m_MoveLoop.Entered() && (!m_DragStartValid ||
+		!m_MoveLoop.IsStationaryRelease({ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) },
+			System::GetCursorPosition(), !(GetKeyState(VK_LBUTTON) & 0x8000),
+			(GetKeyState(VK_ESCAPE) & 0x8000) != 0));
+	if (dragged)
 	{
 		NudgeWindowCenterFromMonitorBoundary();
 		SavePositionIfAppropriate();
@@ -4690,7 +4697,6 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 	// Clear the dragging flags
 	m_Dragging = false;
-	m_Dragged = false;
 	m_DragStartValid = false;
 	m_DragCursorOffsetDpi = 0;
 	m_DragSelectionOffsets.clear();
@@ -4737,7 +4743,7 @@ LRESULT Skin::OnEnterSizeMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	if (m_Dragging)
 	{
-		m_Dragged = true;  // Don't post the WM_NCLBUTTONUP message!
+		m_MoveLoop.Enter();
 
 		// Set cursor to default
 		SetCursor(LoadCursor(nullptr, IDC_ARROW));
@@ -5125,6 +5131,7 @@ void Skin::EndInputDrag()
 
 LRESULT Skin::OnLeftButtonUp(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+	if (m_Dragging) m_MoveLoop.SuppressClick();
 	EndInputDrag();
 
 	// Select/Deselect the skin if CTRL+ALT is pressed when the
@@ -5362,6 +5369,7 @@ LRESULT Skin::OnCaptureChanged(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	if ((HWND)lParam != m_Window)
 	{
+		if (m_Dragging && lParam) m_MoveLoop.SuppressClick();
 		ClearMouseMeasureCapture();
 
 		// Losing the capture ends the drag; the selection stays where it got to.
@@ -5801,6 +5809,11 @@ LRESULT Skin::OnMouseInput(UINT uMsg, WPARAM wParam, LPARAM lParam)
 LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	const POINT oldPos = GetPositionAsPhysical();
+	if (m_DragStartValid && (GET_X_LPARAM(lParam) != oldPos.x || GET_Y_LPARAM(lParam) != oldPos.y))
+	{
+		m_MoveLoop.SuppressClick();
+	}
+
 	// Moves other than a drag are ones we initiated after resolving the position options.
 	m_Position.SetPhysical(
 		{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) },
@@ -6051,6 +6064,10 @@ LRESULT CALLBACK Skin::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 	MESSAGE(OnTimer, WM_TIMER)
 	MESSAGE(OnCommand, WM_COMMAND)
 	MESSAGE(OnSysCommand, WM_SYSCOMMAND)
+	case WM_MOVING:
+	case WM_CANCELMODE:
+		if (instance->m_Dragging) instance->m_MoveLoop.SuppressClick();
+		break;
 	MESSAGE(OnEnterSizeMove, WM_ENTERSIZEMOVE)
 	MESSAGE(OnExitSizeMove, WM_EXITSIZEMOVE)
 	MESSAGE(OnNcHitTest, WM_NCHITTEST)

@@ -8,6 +8,35 @@
 TEST_CLASS(Library_SkinPosition_Test)
 {
 public:
+	TEST_METHOD(TestStationaryMoveLoopRelease)
+	{
+		SkinMoveLoop loop;
+		const POINT press{ -260, 90 };
+		Assert::IsFalse(loop.Entered());
+		loop.Enter();
+		Assert::IsTrue(loop.IsStationaryRelease(press, press, true, false));
+		Assert::IsFalse(loop.IsStationaryRelease(press, press, false, false));
+		Assert::IsFalse(loop.IsStationaryRelease(press, press, true, true));
+		Assert::IsFalse(loop.IsStationaryRelease(press, { -260, 91 }, true, false));
+		Assert::IsFalse(loop.IsStationaryRelease(press, { -259, 90 }, true, false));
+	}
+
+	TEST_METHOD(TestMoveLoopSuppression)
+	{
+		const POINT press{ 25, 40 };
+		SkinMoveLoop loop;
+		loop.Enter();
+		loop.SuppressClick();  // Moved away and back, constrained drag, or canceled.
+		Assert::IsFalse(loop.IsStationaryRelease(press, press, true, false));
+		loop = {};
+		loop.SuppressClick();  // Capture transferred before loop entry.
+		loop.Enter();
+		Assert::IsFalse(loop.IsStationaryRelease(press, press, true, false));
+		loop = {};
+		loop.Enter();
+		Assert::IsTrue(loop.IsStationaryRelease(press, press, true, false));
+	}
+
 	TEST_METHOD(TestSelectedSkinDragArea)
 	{
 		for (int size = 1; size <= 40; ++size)
