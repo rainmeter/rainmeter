@@ -1,3 +1,5 @@
+# Now deprecated...
+
 # RainLexer 5.1.0 changes
 
 Date: October 24, 2026
