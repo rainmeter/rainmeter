@@ -545,6 +545,7 @@ private:
 	bool m_AutoSelectScreen;
 	bool m_Dragging;
 	SkinMoveLoop m_MoveLoop;
+	bool m_IgnoreDragRelease;
 	bool m_DragStartValid;
 	POINT m_DragStartCursor;
 	POINT m_DragStartWindowPos;

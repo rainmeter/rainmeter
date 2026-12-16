@@ -126,6 +126,7 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_KeepOnScreen(true),
 	m_AutoSelectScreen(false),
 	m_Dragging(false),
+	m_IgnoreDragRelease(false),
 	m_DragStartValid(false),
 	m_DragStartCursor(),
 	m_DragStartWindowPos(),
@@ -4671,12 +4672,17 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 	// A focus handoff can start a move loop on a stationary click. Compare with the
 	// original press, since the DPI transition code can re-anchor m_DragStartCursor.
-	const bool dragged = m_MoveLoop.Entered() && (!m_DragStartValid ||
+	const bool entered = m_MoveLoop.Entered();
+	const bool buttonDown = entered && (GetKeyState(VK_LBUTTON) & 0x8000);
+	const bool dragged = entered && (!m_DragStartValid ||
 		!m_MoveLoop.IsStationaryRelease({ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) },
-			System::GetCursorPosition(), !(GetKeyState(VK_LBUTTON) & 0x8000),
+			System::GetCursorPosition(), !buttonDown,
 			(GetKeyState(VK_ESCAPE) & 0x8000) != 0));
 	if (dragged)
 	{
+		// Escape can end the move loop before the physical button is released.
+		m_IgnoreDragRelease = m_DragStartValid && buttonDown;
+
 		NudgeWindowCenterFromMonitorBoundary();
 		SavePositionIfAppropriate();
 
@@ -5032,6 +5038,8 @@ LRESULT Skin::OnDpiChanged(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 LRESULT Skin::OnLeftButtonDown(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+	m_IgnoreDragRelease = false;
+
 	if (IsSelected())
 	{
 		// The selection overlay owns selected-skin mouse handling.
@@ -5131,6 +5139,12 @@ void Skin::EndInputDrag()
 
 LRESULT Skin::OnLeftButtonUp(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+	if (m_IgnoreDragRelease)
+	{
+		m_IgnoreDragRelease = false;
+		return 0;
+	}
+
 	if (m_Dragging) m_MoveLoop.SuppressClick();
 	EndInputDrag();
 
@@ -5253,6 +5267,8 @@ void Skin::HandleButtonDoubleClickMessage(UINT uMsg, LPARAM lParam, BUTTONPROC b
 
 LRESULT Skin::OnLeftButtonDoubleClick(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+	m_IgnoreDragRelease = false;
+
 	if (m_HasInputMeters && !IsCtrlKeyDown() && !IsSelected())
 	{
 		const auto pos = GetMouseMessageSkinPosition(uMsg, lParam);
@@ -6065,6 +6081,13 @@ LRESULT CALLBACK Skin::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 	MESSAGE(OnCommand, WM_COMMAND)
 	MESSAGE(OnSysCommand, WM_SYSCOMMAND)
 	case WM_MOVING:
+		if (instance->m_DragStartValid && lParam)
+		{
+			const auto* rect = (const RECT*)lParam;
+			instance->m_MoveLoop.OnMoving(instance->m_DragStartWindowPos, { rect->left, rect->top },
+				instance->m_DragStartCursor, System::GetCursorPosition());
+		}
+		break;
 	case WM_CANCELMODE:
 		if (instance->m_Dragging) instance->m_MoveLoop.SuppressClick();
 		break;

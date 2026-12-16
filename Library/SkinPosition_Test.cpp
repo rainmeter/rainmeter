@@ -21,6 +21,28 @@ public:
 		Assert::IsFalse(loop.IsStationaryRelease(press, { -259, 90 }, true, false));
 	}
 
+	TEST_METHOD(TestMoveLoopMoving)
+	{
+		const POINT start{ -300, 40 };
+		const POINT press{ -260, 90 };
+		SkinMoveLoop loop;
+		loop.Enter();
+		loop.OnMoving(start, start, press, press);
+		loop.OnMoving(start, start, press, press);
+		Assert::IsTrue(loop.IsStationaryRelease(press, press, true, false));
+
+		// A constrained drag can leave the window in place.
+		loop.OnMoving(start, start, press, { -260, 91 });
+		loop.OnMoving(start, start, press, press);
+		Assert::IsFalse(loop.IsStationaryRelease(press, press, true, false));
+
+		loop = {};
+		loop.Enter();
+		loop.OnMoving(start, { -299, 40 }, press, press);
+		loop.OnMoving(start, start, press, press);
+		Assert::IsFalse(loop.IsStationaryRelease(press, press, true, false));
+	}
+
 	TEST_METHOD(TestMoveLoopSuppression)
 	{
 		const POINT press{ 25, 40 };
