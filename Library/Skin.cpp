@@ -3175,6 +3175,8 @@ void Skin::Redraw()
 		}
 	}
 
+	if (m_WindowW != 0 && m_WindowH != 0 && !PrepareContainerTextures()) return;
+
 	if (!m_Canvas.BeginDraw())
 	{
 		return;
@@ -3291,7 +3293,7 @@ void Skin::Redraw()
 		// Draw the meters
 		for (auto meter : m_Meters)
 		{
-			if (HandleContainer(meter)) continue;
+			if (DrawContainer(meter)) continue;
 
 			const D2D1_MATRIX_3X2_F matrix = meter->GetTransformationMatrix();
 			const D2D1::Matrix3x2F* reinterpretMatrix = D2D1::Matrix3x2F::ReinterpretBaseType(&matrix);
@@ -3354,44 +3356,60 @@ void Skin::UpdateWindowTransparency(int alpha)
 	}
 }
 
-bool Skin::HandleContainer(Meter* container)
+bool Skin::PrepareContainerTextures()
+{
+	const bool antiAlias = m_Canvas.GetAntiAliasing();
+	bool drawing = false;
+	for (auto container : m_Meters)
+	{
+		if (container->IsContained() || !container->IsContainer()) continue;
+		if (container->GetW() <= 0 || container->GetH() <= 0) continue;
+
+		if (!drawing)
+		{
+			if (!m_Canvas.BeginDraw()) return false;
+			drawing = true;
+		}
+
+		container->ResizeContainerTextures();
+		auto content = container->GetContainerContentTexture();
+		auto mask = container->GetContainerTexture();
+		if (!mask->GetBitmap()->HasDeviceResources() || !m_Canvas.SetTarget(content)) continue;
+
+		m_Canvas.Clear();
+		const auto offset = D2D1::Matrix3x2F::Translation(-(FLOAT)container->GetX(), -(FLOAT)container->GetY());
+		for (auto item : container->GetContainerItems())
+		{
+			m_Canvas.SetTransform(item->GetTransformationMatrix() * offset);
+			item->Draw(m_Canvas);
+		}
+		m_Canvas.ResetTransform();
+
+		m_Canvas.SetTarget(mask);
+		m_Canvas.Clear();
+		m_Canvas.SetTransform(container->GetTransformationMatrix() * offset);
+		container->Draw(m_Canvas);
+		m_Canvas.ResetTransform();
+	}
+
+	if (!drawing) return true;
+
+	m_Canvas.ResetTarget();
+	m_Canvas.SetAntiAliasing(antiAlias);
+
+	// Finish drawing all container textures before the main pass reads them.
+	return m_Canvas.EndDraw();
+}
+
+bool Skin::DrawContainer(Meter* container)
 {
 	if (container->IsContained()) return true;
-
 	if (!container->IsContainer()) return false;
-
 	if (container->GetW() <= 0 || container->GetH() <= 0) return true;
-	container->ResizeContainerTextures();
 
 	auto content = container->GetContainerContentTexture();
-	if (!m_Canvas.SetTarget(content)) return true;
-
-	m_Canvas.Clear();
-
-	const auto position = D2D1::Point2F((FLOAT)container->GetX(), (FLOAT)container->GetY());
-	const auto offset = D2D1::Matrix3x2F::Translation(-position.x, -position.y);
-
-	for (auto item : container->GetContainerItems())
-	{
-		m_Canvas.SetTransform(item->GetTransformationMatrix() * offset);
-		item->Draw(m_Canvas);
-	}
-	m_Canvas.ResetTransform();
-
 	auto mask = container->GetContainerTexture();
-	if (!m_Canvas.SetTarget(mask))
-	{
-		m_Canvas.ResetTarget();
-		return true;
-	}
-
-	m_Canvas.Clear();
-	m_Canvas.SetTransform(container->GetTransformationMatrix() * offset);
-	container->Draw(m_Canvas);
-
-	m_Canvas.ResetTransform();
-	m_Canvas.ResetTarget();
-
+	const auto position = D2D1::Point2F((FLOAT)container->GetX(), (FLOAT)container->GetY());
 	m_Canvas.DrawMaskedTexture(*content, *mask, position);
 	return true;
 }

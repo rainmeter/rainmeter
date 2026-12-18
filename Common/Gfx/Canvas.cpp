@@ -335,14 +335,9 @@ bool Canvas::BeginDraw()
 	return true;
 }
 
-void Canvas::EndDraw()
+bool Canvas::EndDraw()
 {
-	CheckDeviceLost(m_Target->EndDraw());
-	m_IsDrawing = false;
-}
-
-void Canvas::CheckDeviceLost(HRESULT hr)
-{
+	const auto hr = m_Target->EndDraw();
 	if (hr == D2DERR_RECREATE_TARGET)
 	{
 		if (m_ValidDeviceContext && c_DeviceLostCallback)
@@ -352,6 +347,9 @@ void Canvas::CheckDeviceLost(HRESULT hr)
 
 		m_ValidDeviceContext = false;
 	}
+
+	m_IsDrawing = false;
+	return SUCCEEDED(hr);
 }
 
 HDC Canvas::GetDC()
@@ -933,14 +931,7 @@ void Canvas::DrawTiledBitmap(Bitmap* bitmap, const D2D1_RECT_F& dstRect, const D
 
 void Canvas::DrawMaskedTexture(RenderTexture& content, RenderTexture& mask, const D2D1_POINT_2F& logicalPosition)
 {
-	// Finish drawing both textures before the alpha mask effect reads them. Otherwise
-	// a subsequent container can display the previous frame.
-	const HRESULT flushResult = m_Target->Flush();
-	if (FAILED(flushResult))
-	{
-		CheckDeviceLost(flushResult);
-		return;
-	}
+	if (!content.GetBitmap()->HasDeviceResources() || !mask.GetBitmap()->HasDeviceResources()) return;
 
 	Microsoft::WRL::ComPtr<ID2D1Effect> alphaMask;
 	const HRESULT hr = m_Target->CreateEffect(CLSID_D2D1AlphaMask, alphaMask.GetAddressOf());

@@ -95,7 +95,7 @@ public:
 	bool Resize(int w, int h);
 
 	bool BeginDraw();
-	void EndDraw();
+	bool EndDraw();
 
 	HDC GetDC();
 	void ReleaseDC();
@@ -120,6 +120,7 @@ public:
 	bool SetTarget(Gfx::RenderTexture* texture);
 	void ResetTarget();
 
+	bool GetAntiAliasing() const { return m_Target->GetAntialiasMode() == D2D1_ANTIALIAS_MODE_PER_PRIMITIVE; }
 	void SetAntiAliasing(bool enable);
 	void SetTextAntiAliasing(bool enable);
 
@@ -192,7 +193,6 @@ private:
 	Canvas& operator=(Canvas other) = delete;
 
 	static ComPtr<ID2D1DeviceContext5> CreateDeviceContext();
-	void CheckDeviceLost(HRESULT hr);
 
 	// Computes the origin DrawTextW() passes to DrawTextLayout(). This is not |rect|'s top-left:
 	// it carries the GDI+ compatibility offsets, so anything positioned against the rendered
