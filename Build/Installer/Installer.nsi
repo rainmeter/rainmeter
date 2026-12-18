@@ -157,7 +157,7 @@ Function .onInit
 	${OrIfNot} ${AtLeastWin10}
 	${OrIfNot} ${AtLeastBuild} 18362
 		MessageBox MB_YESNO|MB_ICONSTOP|MB_DEFBUTTON2 "$(UnsupportedWindowsError)" /SD IDNO IDNO +2
-		ExecShell "open" "https://www.rainmeter.net/?download_version=4.5"
+		ExecShell "open" "https://www.rainmeter.net/legacy"
 		!insertmacro LOG_ERROR ${ERROR_UNSUPPORTED}
 		Quit
 	${EndIf}
