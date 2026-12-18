@@ -4,6 +4,113 @@
 #include "Shape.h"
 #include "Canvas.h"
 #include "Gfx/Util/D2DUtil.h"
+#include <d2d1_3.h>
+#include <algorithm>
+
+namespace
+{
+	constexpr FLOAT CONIC_PI = 3.14159265358979323846f;
+	constexpr FLOAT CONIC_TWO_PI = 2.0f * CONIC_PI;
+	constexpr FLOAT CONIC_DEG_TO_RAD = CONIC_PI / 180.0f;
+	constexpr FLOAT CONIC_BASE_SLICE_RAD = 1.0f * CONIC_DEG_TO_RAD;   // Minimum: 360 slices per full circle
+	constexpr FLOAT CONIC_MIN_SLICE_RAD = 0.25f * CONIC_DEG_TO_RAD;   // Maximum cap: 1440 slices per full circle
+	constexpr FLOAT CONIC_TARGET_ARC_PX = 1.5f;                       // Max outer arc length per slice in pixels
+
+	inline FLOAT ConicToLinear(FLOAT c)
+	{
+		return (c <= 0.04045f) ? (c / 12.92f) : powf((c + 0.055f) / 1.055f, 2.4f);
+	}
+
+	inline FLOAT ConicToSRGB(FLOAT c)
+	{
+		c = std::clamp(c, 0.0f, 1.0f);
+		return (c <= 0.0031308f) ? (12.92f * c) : (1.055f * powf(c, 1.0f / 2.4f) - 0.055f);
+	}
+
+	D2D1_COLOR_F InterpolateConicColor(const D2D1_COLOR_F& a, const D2D1_COLOR_F& b, FLOAT t, bool altGamma)
+	{
+		t = std::clamp(t, 0.0f, 1.0f);
+		D2D1_COLOR_F out;
+		out.a = a.a + (b.a - a.a) * t;
+
+		if (altGamma)
+		{
+			FLOAT rA = ConicToLinear(a.r), gA = ConicToLinear(a.g), bA = ConicToLinear(a.b);
+			FLOAT rB = ConicToLinear(b.r), gB = ConicToLinear(b.g), bB = ConicToLinear(b.b);
+			out.r = ConicToSRGB(rA + (rB - rA) * t);
+			out.g = ConicToSRGB(gA + (gB - gA) * t);
+			out.b = ConicToSRGB(bA + (bB - bA) * t);
+		}
+		else
+		{
+			out.r = a.r + (b.r - a.r) * t;
+			out.g = a.g + (b.g - a.g) * t;
+			out.b = a.b + (b.b - a.b) * t;
+		}
+		return out;
+	}
+
+	D2D1_GRADIENT_MESH_PATCH CreateConicWedgePatch(
+		const D2D1_POINT_2F& center,
+		FLOAT radius,
+		FLOAT theta0,
+		FLOAT theta1,
+		const D2D1_COLOR_F& color0,
+		const D2D1_COLOR_F& color1)
+	{
+		D2D1_GRADIENT_MESH_PATCH patch = {};
+
+		FLOAT dTheta = theta1 - theta0;
+		FLOAT k = (4.0f / 3.0f) * tanf(dTheta * 0.25f);
+
+		FLOAT cos0 = cosf(theta0), sin0 = sinf(theta0);
+		FLOAT cos1 = cosf(theta1), sin1 = sinf(theta1);
+
+		D2D1_POINT_2F u0 = { cos0, sin0 };
+		D2D1_POINT_2F u1 = { cos0 - k * sin0, sin0 + k * cos0 };
+		D2D1_POINT_2F u2 = { cos1 + k * sin1, sin1 - k * cos1 };
+		D2D1_POINT_2F u3 = { cos1, sin1 };
+
+		auto scalePoint = [&](const D2D1_POINT_2F& u, FLOAT r) -> D2D1_POINT_2F
+			{
+				return { center.x + u.x * r, center.y + u.y * r };
+			};
+
+		patch.point00 = center;
+		patch.point01 = center;
+		patch.point02 = center;
+		patch.point03 = center;
+
+		FLOAT r1 = radius * (1.0f / 3.0f);
+		patch.point10 = scalePoint(u0, r1);
+		patch.point11 = scalePoint(u1, r1);
+		patch.point12 = scalePoint(u2, r1);
+		patch.point13 = scalePoint(u3, r1);
+
+		FLOAT r2 = radius * (2.0f / 3.0f);
+		patch.point20 = scalePoint(u0, r2);
+		patch.point21 = scalePoint(u1, r2);
+		patch.point22 = scalePoint(u2, r2);
+		patch.point23 = scalePoint(u3, r2);
+
+		patch.point30 = scalePoint(u0, radius);
+		patch.point31 = scalePoint(u1, radius);
+		patch.point32 = scalePoint(u2, radius);
+		patch.point33 = scalePoint(u3, radius);
+
+		patch.color00 = color0;
+		patch.color03 = color1;
+		patch.color30 = color0;
+		patch.color33 = color1;
+
+		patch.topEdgeMode = D2D1_PATCH_EDGE_MODE_ALIASED;
+		patch.leftEdgeMode = D2D1_PATCH_EDGE_MODE_ALIASED;
+		patch.rightEdgeMode = D2D1_PATCH_EDGE_MODE_ALIASED;
+		patch.bottomEdgeMode = D2D1_PATCH_EDGE_MODE_ALIASED;
+
+		return patch;
+	}
+}
 
 namespace Gfx {
 
@@ -451,6 +558,15 @@ void Shape::SetStrokeFill(D2D1_POINT_2F offset, D2D1_POINT_2F center, D2D1_POINT
 {
 	GetStrokeData().fill.Set(offset, center, radius, std::move(stops), altGamma);
 }
+void Shape::SetFill(D2D1_POINT_2F center, FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma)
+{
+	m_Fill.Set(center, angle, std::move(stops), altGamma);
+}
+
+void Shape::SetStrokeFill(D2D1_POINT_2F center, FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma)
+{
+	GetStrokeData().fill.Set(center, angle, std::move(stops), altGamma);
+}
 
 Microsoft::WRL::ComPtr<ID2D1Brush> Shape::GetFillBrush(ID2D1DeviceContext* target)
 {
@@ -493,6 +609,17 @@ void Shape::BrushData::Set(D2D1_POINT_2F offset, D2D1_POINT_2F center,
 	gradient.altGamma = altGamma;
 	changed = true;
 }
+void Shape::BrushData::Set(D2D1_POINT_2F center, FLOAT angle,
+	std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma)
+{
+	auto& gradient = GetGradientData();
+	type = BrushType::ConicGradient;
+	gradient.conicCenter = center;
+	gradient.conicAngle = angle;
+	gradient.stops = std::move(stops);
+	gradient.altGamma = altGamma;
+	changed = true;
+}
 
 Microsoft::WRL::ComPtr<ID2D1Brush> Shape::GetBrush(ID2D1DeviceContext* target, BrushData& data)
 {
@@ -523,6 +650,13 @@ Microsoft::WRL::ComPtr<ID2D1Brush> Shape::GetBrush(ID2D1DeviceContext* target, B
 			if (collection) collection->Release();
 		}
 		break;
+	
+	case BrushType::ConicGradient:
+	{
+		CreateConicGradient(target, data);
+	}
+	break;
+
 
 	default:
 		return nullptr;
@@ -609,6 +743,120 @@ void Shape::CreateRadialGradient(
 		radial.GetAddressOf());
 
 	if (SUCCEEDED(hr)) data.brush = std::move(radial);
+}
+void Shape::CreateConicGradient(ID2D1DeviceContext* target, BrushData& data)
+{
+	const auto& gradient = *data.gradient;
+	if (gradient.stops.empty()) return;
+
+	Microsoft::WRL::ComPtr<ID2D1DeviceContext2> dc2;
+	if (FAILED(target->QueryInterface(IID_PPV_ARGS(&dc2)))) return;
+
+	auto bounds = GetBounds(false);
+	D2D1_POINT_2F center = D2D1::Point2F(
+		(bounds.left + bounds.right) / 2.0f,
+		(bounds.top + bounds.bottom) / 2.0f);
+
+	center = Util::AddPoint2F(center, gradient.conicCenter);
+
+	FLOAT dx1 = bounds.left - center.x;
+	FLOAT dx2 = bounds.right - center.x;
+	FLOAT dy1 = bounds.top - center.y;
+	FLOAT dy2 = bounds.bottom - center.y;
+	FLOAT radius = hypotf((std::max)(fabsf(dx1), fabsf(dx2)), (std::max)(fabsf(dy1), fabsf(dy2))) + 2.0f;
+	if (radius <= 0.0f) return;
+
+	std::vector<D2D1_GRADIENT_STOP> stops = gradient.stops;
+	for (auto& s : stops)
+	{
+		s.position = std::clamp(s.position, 0.0f, 1.0f);
+	}
+	std::stable_sort(stops.begin(), stops.end(), [](const D2D1_GRADIENT_STOP& a, const D2D1_GRADIENT_STOP& b)
+		{
+			return a.position < b.position;
+		});
+
+	if (stops.front().position > 0.0f)
+	{
+		stops.insert(stops.begin(), { 0.0f, stops.front().color });
+	}
+	if (stops.back().position < 1.0f)
+	{
+		stops.push_back({ 1.0f, stops.back().color });
+	}
+
+	// Dynamically refine slice angle for large radii so outer arc length stays <= 1.5 px (at least 360 steps)
+	FLOAT maxSliceRad = std::clamp(CONIC_TARGET_ARC_PX / radius, CONIC_MIN_SLICE_RAD, CONIC_BASE_SLICE_RAD);
+
+	FLOAT baseAngle = gradient.conicAngle * CONIC_DEG_TO_RAD;
+	std::vector<D2D1_GRADIENT_MESH_PATCH> patches;
+	patches.reserve((size_t)ceilf(CONIC_TWO_PI / maxSliceRad));
+
+	for (size_t i = 0; i + 1 < stops.size(); ++i)
+	{
+		FLOAT p0 = stops[i].position;
+		FLOAT p1 = stops[i + 1].position;
+		FLOAT spanPos = p1 - p0;
+		if (spanPos <= 1e-6f) continue;
+
+		FLOAT spanRad = spanPos * CONIC_TWO_PI;
+		UINT32 subSlices = (std::max)(1u, (UINT32)ceilf(spanRad / maxSliceRad));
+
+		for (UINT32 s = 0; s < subSlices; ++s)
+		{
+			FLOAT t0 = (FLOAT)s / (FLOAT)subSlices;
+			FLOAT t1 = (FLOAT)(s + 1) / (FLOAT)subSlices;
+
+			FLOAT theta0 = baseAngle + (p0 + spanPos * t0) * CONIC_TWO_PI;
+			FLOAT theta1 = baseAngle + (p0 + spanPos * t1) * CONIC_TWO_PI;
+
+			D2D1_COLOR_F c0 = InterpolateConicColor(stops[i].color, stops[i + 1].color, t0, gradient.altGamma);
+			D2D1_COLOR_F c1 = InterpolateConicColor(stops[i].color, stops[i + 1].color, t1, gradient.altGamma);
+
+			patches.push_back(CreateConicWedgePatch(center, radius, theta0, theta1, c0, c1));
+		}
+	}
+
+	if (patches.empty()) return;
+
+	Microsoft::WRL::ComPtr<ID2D1GradientMesh> gradientMesh;
+	if (FAILED(dc2->CreateGradientMesh(patches.data(), (UINT32)patches.size(), gradientMesh.GetAddressOf()))) return;
+
+	// Create an offscreen compatible render target (safe to draw into during an active BeginDraw)
+	FLOAT size = ceilf(radius * 2.0f);
+	Microsoft::WRL::ComPtr<ID2D1BitmapRenderTarget> compatTarget;
+	if (FAILED(target->CreateCompatibleRenderTarget(D2D1::SizeF(size, size), compatTarget.GetAddressOf()))) return;
+
+	Microsoft::WRL::ComPtr<ID2D1DeviceContext2> compatDc2;
+	if (FAILED(compatTarget.As(&compatDc2))) return;
+
+	// Shift mesh coordinates so (center.x - radius, center.y - radius) maps to (0, 0) in the offscreen bitmap
+	FLOAT offsetX = radius - center.x;
+	FLOAT offsetY = radius - center.y;
+
+	compatDc2->BeginDraw();
+	compatDc2->Clear(D2D1::ColorF(0.0f, 0.0f, 0.0f, 0.0f));
+	compatDc2->SetTransform(D2D1::Matrix3x2F::Translation(offsetX, offsetY));
+	compatDc2->DrawGradientMesh(gradientMesh.Get());
+	if (FAILED(compatDc2->EndDraw())) return;
+
+	Microsoft::WRL::ComPtr<ID2D1Bitmap> bitmap;
+	if (FAILED(compatTarget->GetBitmap(bitmap.GetAddressOf()))) return;
+
+	Microsoft::WRL::ComPtr<ID2D1BitmapBrush> bitmapBrush;
+	D2D1_BITMAP_BRUSH_PROPERTIES brushProps = D2D1::BitmapBrushProperties(
+		D2D1_EXTEND_MODE_CLAMP,
+		D2D1_EXTEND_MODE_CLAMP,
+		D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+
+	D2D1_BRUSH_PROPERTIES baseProps = D2D1::BrushProperties(
+		1.0f,
+		D2D1::Matrix3x2F::Translation(center.x - radius, center.y - radius));
+
+	if (SUCCEEDED(target->CreateBitmapBrush(bitmap.Get(), brushProps, baseProps, bitmapBrush.GetAddressOf())))
+	{
+		data.brush = std::move(bitmapBrush);
+	}
 }
 
 void Shape::ResetTransformOrder()
