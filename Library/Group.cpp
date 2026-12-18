@@ -3,14 +3,11 @@
 #include "StdAfx.h"
 #include "Group.h"
 #include "../Common/StringParser.h"
+#include "../Common/StringUtil.h"
 
 bool ConsumeGroupSelector(std::wstring_view& name)
 {
-	StringParser parser(name);
-	if (!parser.Consume(L"Group=")) return false;
-
-	name = parser.Remaining();
-	return true;
+	return StringUtil::ConsumePrefixIgnoreCase(name, L"Group=");
 }
 
 void Group::InitializeGroup(const std::wstring& groups)

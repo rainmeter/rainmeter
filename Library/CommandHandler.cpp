@@ -1447,10 +1447,10 @@ void CommandHandler::ExecuteBang(std::wstring_view name, std::vector<std::wstrin
 
 	// A "Skin:" prefix aims the rest of the bang at the skin(s) named by the first argument.
 	// Bangs registered in the namespace are found above, so they take precedence.
-	StringParser parser(name);
-	if (target == BangTarget::Default && parser.Consume(L"Skin:"))
+	auto skinBang = name;
+	if (target == BangTarget::Default && StringUtil::ConsumePrefixIgnoreCase(skinBang, L"Skin:"))
 	{
-		DoSkinBang(name, parser.Remaining(), args, skin);
+		DoSkinBang(name, skinBang, args, skin);
 		return;
 	}
 

@@ -82,6 +82,15 @@ inline bool EqualsIgnoreCase(std::wstring_view str, std::wstring_view other)
 	return str.length() == other.length() && _wcsnicmp(str.data(), other.data(), other.length()) == 0;
 }
 
+inline bool ConsumePrefixIgnoreCase(std::wstring_view& str, std::wstring_view prefix)
+{
+	if (prefix.empty()) return true;
+	if (!EqualsIgnoreCase(str.substr(0, prefix.length()), prefix)) return false;
+
+	str.remove_prefix(prefix.length());
+	return true;
+}
+
 // Removes a leading and trailing pair of double quotes, or of single quotes if |single| is set.
 std::wstring_view StripLeadingAndTrailingQuotes(std::wstring_view str, bool single = false);
 
