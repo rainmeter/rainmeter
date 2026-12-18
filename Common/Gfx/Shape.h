@@ -31,6 +31,7 @@ enum class BrushType : BYTE
 	Solid,
 	LinearGradient,
 	RadialGradient,
+	ConicGradient,
 	//Image
 };
 
@@ -77,11 +78,13 @@ public:
 	void SetFill(const D2D1_COLOR_F& color);
 	void SetFill(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
 	void SetFill(D2D1_POINT_2F offset, D2D1_POINT_2F center, D2D1_POINT_2F radius, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
+	void SetFill(D2D1_POINT_2F center, FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
 	Microsoft::WRL::ComPtr<ID2D1Brush> GetFillBrush(ID2D1DeviceContext* target);
 
 	void SetStrokeFill(const D2D1_COLOR_F& color);
 	void SetStrokeFill(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
 	void SetStrokeFill(D2D1_POINT_2F offset, D2D1_POINT_2F center, D2D1_POINT_2F radius, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
+	void SetStrokeFill(D2D1_POINT_2F center, FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
 	Microsoft::WRL::ComPtr<ID2D1Brush> GetStrokeFillBrush(ID2D1DeviceContext* target);
 
 	void ResetTransformOrder();
@@ -115,6 +118,8 @@ private:
 		D2D1_POINT_2F radialOffset = D2D1::Point2F(0.0f, 0.0f);
 		D2D1_POINT_2F radialCenter = D2D1::Point2F(0.0f, 0.0f);
 		D2D1_POINT_2F radialRadius = D2D1::Point2F(0.0f, 0.0f);
+		D2D1_POINT_2F conicCenter = D2D1::Point2F(0.0f, 0.0f);
+		FLOAT conicAngle = 0.0f;
 		std::vector<D2D1_GRADIENT_STOP> stops;
 		bool altGamma = false;
 	};
@@ -128,6 +133,8 @@ private:
 		void Set(const D2D1_COLOR_F& color);
 		void Set(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
 		void Set(D2D1_POINT_2F offset, D2D1_POINT_2F center, D2D1_POINT_2F radius,
+			std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
+		void Set(D2D1_POINT_2F center, FLOAT angle,
 			std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
 
 		BrushType type = BrushType::Solid;
@@ -163,6 +170,7 @@ private:
 		Microsoft::WRL::ComPtr<ID2D1Brush>& brush, const FLOAT angle);
 	void CreateRadialGradient(
 		ID2D1DeviceContext* target, ID2D1GradientStopCollection* collection, BrushData& data);
+	void CreateConicGradient(ID2D1DeviceContext* target, BrushData& data);
 
 	struct TransformModifiers
 	{

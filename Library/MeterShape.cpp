@@ -606,6 +606,14 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 			{
 				parseGradient(option, Gfx::BrushType::RadialGradient, L"RadialGradient", false, false);
 			}
+			else if (option.Consume(L"ConicGradient1", StringParser::SkipWhitespace))
+			{
+				parseGradient(option, Gfx::BrushType::ConicGradient, L"ConicGradient1", true, false);
+			}
+			else if (option.Consume(L"ConicGradient", StringParser::SkipWhitespace))
+			{
+				parseGradient(option, Gfx::BrushType::ConicGradient, L"ConicGradient", false, false);
+			}
 			else
 			{
 				LogErrorF(this, L"%s: Fill has invalid parameters: %s", GetShapeName(shapeId),
@@ -711,6 +719,14 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 			else if (option.Consume(L"RadialGradient", StringParser::SkipWhitespace))
 			{
 				parseGradient(option, Gfx::BrushType::RadialGradient, L"RadialGradient", false, true);
+			}
+			else if (option.Consume(L"ConicGradient1", StringParser::SkipWhitespace))
+			{
+				parseGradient(option, Gfx::BrushType::ConicGradient, L"ConicGradient1", true, true);
+			}
+			else if (option.Consume(L"ConicGradient", StringParser::SkipWhitespace))
+			{
+				parseGradient(option, Gfx::BrushType::ConicGradient, L"ConicGradient", false, true);
 			}
 			else
 			{
@@ -954,6 +970,41 @@ bool MeterShape::ParseGradient(Gfx::Shape& shape, ConfigParser& parser, Gfx::Bru
 
 			return true;
 		}
+	case Gfx::BrushType::ConicGradient:
+	{
+		StringParser conic(*descriptor);
+
+		FLOAT centerX = 0.0f;
+		FLOAT centerY = 0.0f;
+		ReadValuePair(parser, conic, centerX, centerY);
+
+		FLOAT angle = 0.0f;
+		if (!conic.IsConsumed())
+		{
+			ReadValue(parser, conic, angle);
+		}
+
+		auto stops = parseGradientStops();
+
+		if (isStroke)
+		{
+			shape.SetStrokeFill(
+				D2D1::Point2F(centerX, centerY),
+				angle,
+				std::move(stops),
+				altGamma);
+
+			return true;
+		}
+
+		shape.SetFill(
+			D2D1::Point2F(centerX, centerY),
+			angle,
+			std::move(stops),
+			altGamma);
+
+		return true;
+	}
 	}
 
 	return false;
