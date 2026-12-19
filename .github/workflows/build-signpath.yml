@@ -84,6 +84,7 @@ jobs:
           github-artifact-id: '${{ steps.upload-installer.outputs.artifact-id }}'
           wait-for-completion: true
           output-artifact-directory: SignedInstaller
+          skip-decompress: true
 
       - name: Upload installer to server
         shell: pwsh
