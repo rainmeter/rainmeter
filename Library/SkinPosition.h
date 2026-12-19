@@ -4,35 +4,6 @@
 
 #include "MonitorUtil.h"
 
-// Windows can enter a move loop during a focus change without moving the skin.
-// Remember movement even if snapping or a round trip leaves the window where it started.
-class SkinMoveLoop
-{
-public:
-	void Enter() { m_Entered = true; }
-	void SuppressClick() { m_Suppressed = true; }
-	bool Entered() const { return m_Entered; }
-
-	// WM_MOVING can report the original rectangle even when the mouse never moved.
-	void OnMoving(POINT start, POINT proposed, POINT press, POINT cursor)
-	{
-		if (start.x != proposed.x || start.y != proposed.y || press.x != cursor.x || press.y != cursor.y)
-		{
-			SuppressClick();
-		}
-	}
-
-	bool IsStationaryRelease(POINT press, POINT release, bool buttonUp, bool escapeDown) const
-	{
-		return m_Entered && !m_Suppressed && buttonUp && !escapeDown &&
-			press.x == release.x && press.y == release.y;
-	}
-
-private:
-	bool m_Entered = false;
-	bool m_Suppressed = false;
-};
-
 class SkinPositionOption
 {
 public:

@@ -296,6 +296,8 @@ protected:
 	LRESULT OnTimer(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnCommand(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT OnMoving(UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT OnCancelMode(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnEnterSizeMove(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnExitSizeMove(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnNcHitTest(UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -547,7 +549,8 @@ private:
 	bool m_KeepOnScreen;
 	bool m_AutoSelectScreen;
 	bool m_Dragging;
-	SkinMoveLoop m_MoveLoop;
+	bool m_MoveLoopEntered;
+	bool m_SuppressMoveLoopClick;
 	bool m_IgnoreDragRelease;
 	bool m_DragStartValid;
 	POINT m_DragStartCursor;
