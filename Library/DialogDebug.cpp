@@ -1700,7 +1700,7 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 
 				if (command)
 				{
-					ContextMenu::SendMenuCommand(menu, command, m_SkinWindow->GetWindow());
+					ContextMenu::PostMenuCommand(menu, command, m_SkinWindow->GetWindow());
 				}
 
 				DestroyMenu(menu);

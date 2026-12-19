@@ -27,11 +27,11 @@ public:
 
 	// Creates a standalone context menu for |skin|. If |allSkinsMenu| is null, the skin root
 	// submenu is omitted. The caller is responsible for destroying the returned menu and for
-	// dispatching the selected command with SendMenuCommand.
+	// dispatching the selected command with PostMenuCommand.
 	static HMENU CreateSkinMenu(Skin* skin, int index = 0, HMENU allSkinsMenu = nullptr, MenuModifier* modifier = nullptr);
 
-	// Sends |command| to |commandWindow| along with the checked state of the menu item.
-	static void SendMenuCommand(HMENU menu, UINT command, HWND commandWindow);
+	// Posts |command| to |commandWindow| along with the checked state of the menu item.
+	static void PostMenuCommand(HMENU menu, UINT command, HWND commandWindow);
 
 	static HMENU CreateGameModeOnStartMenu();
 	static HMENU CreateGameModeOnStopMenu();

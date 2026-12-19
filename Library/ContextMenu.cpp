@@ -362,17 +362,18 @@ void ContextMenu::DisplayMenu(POINT pos, HMENU menu, HWND parentWindow, HWND com
 
 	if (command)
 	{
-		SendMenuCommand(menu, command, commandWindow);
+		PostMenuCommand(menu, command, commandWindow);
 	}
 
 	DestroyMenu(menu);
 }
 
-void ContextMenu::SendMenuCommand(HMENU menu, UINT command, HWND commandWindow)
+void ContextMenu::PostMenuCommand(HMENU menu, UINT command, HWND commandWindow)
 {
 	// WM_COMMAND doesn't use lParam for anything so repurpose it for the checked state.
 	const LPARAM checked = IsMenuCommandChecked(menu, command) ? 1 : 0;
-	SendMessage(commandWindow, WM_COMMAND, command, checked);
+	// Let the caller of the menu (possibly a plugin) return before executing the command.
+	PostMessage(commandWindow, WM_COMMAND, command, checked);
 }
 
 HMENU ContextMenu::CreateSkinSettingsMenu(const std::vector<Skin*>& skins)
