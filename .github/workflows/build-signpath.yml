@@ -104,4 +104,26 @@ jobs:
           signing-policy-slug: 'release-signing'
           artifact-configuration-slug: 'exe'
           github-artifact-id: '${{ steps.upload-installer.outputs.artifact-id }}'
-          wait-for-completion: false
+          wait-for-completion: true
+          output-artifact-directory: SignedInstaller
+
+      - name: Upload installer to server
+        shell: pwsh
+        env:
+          UPLOAD_TOKEN: ${{ secrets.RAINMETER_UPLOAD_TOKEN }}
+          HTTP_USER: ${{ secrets.RAINMETER_UPLOAD_USER }}
+          HTTP_PASSWORD: ${{ secrets.RAINMETER_UPLOAD_PASSWORD }}
+        run: |
+          $version = [version]$env:BUILD_VERSION.Substring(1)
+          $name = "Rainmeter-$version.exe"
+          $installer = Get-Item -LiteralPath "SignedInstaller/$name"
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer.FullName
+          if ($signature.Status -ne 'Valid') { throw "Invalid signature on $name" }
+
+          $headers = @{
+            'X-Upload-Token' = $env:UPLOAD_TOKEN
+            'X-SHA256' = (Get-FileHash -LiteralPath $installer.FullName).Hash.ToLowerInvariant()
+          }
+          $password = ConvertTo-SecureString $env:HTTP_PASSWORD -AsPlainText -Force
+          $credential = [pscredential]::new($env:HTTP_USER, $password)
+          Invoke-RestMethod -Method Put -Uri "https://admin.rainmeter.net/UploadBuild.php?name=$name" -Authentication Basic -Credential $credential -Headers $headers -InFile $installer.FullName -ContentType 'application/octet-stream' -MaximumRedirection 0
