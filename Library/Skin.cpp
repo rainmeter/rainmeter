@@ -4643,6 +4643,8 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 	// --- SC_MOVE ---
 
+	const POINT startPos = GetPositionAsPhysical();
+
 	// Prepare the dragging flags
 	m_Dragging = true;
 	m_MoveLoopEntered = false;
@@ -4653,7 +4655,7 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		// A posted move command may arrive after the press is already over.
 		if (!(GetKeyState(VK_LBUTTON) & 0x8000)) m_SuppressMoveLoopClick = true;
 		m_DragStartCursor = System::GetCursorPosition();
-		m_DragStartWindowPos = GetPositionAsPhysical();
+		m_DragStartWindowPos = startPos;
 		m_DragStartWindowSize.cx = GetPhysicalWindowW();
 		m_DragStartWindowSize.cy = GetPhysicalWindowH();
 		m_DragCursorOffset.x = m_DragStartCursor.x - m_DragStartWindowPos.x;
@@ -4691,34 +4693,37 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	// Run the DefWindowProc so the dragging works
 	LRESULT result = DefWindowProc(m_Window, uMsg, wParam, lParam);
 
+	const POINT endPos = GetPositionAsPhysical();
+	const bool moved = endPos.x != startPos.x || endPos.y != startPos.y;
+
 	// A focus handoff can start a move loop on a stationary click. Compare with the
 	// original press, since the DPI transition code can re-anchor m_DragStartCursor.
-	const bool buttonDown = m_MoveLoopEntered && (GetKeyState(VK_LBUTTON) & 0x8000);
+	const bool buttonDown = m_DragStartValid && (GetKeyState(VK_LBUTTON) & 0x8000);
 	const POINT cursor = System::GetCursorPosition();
-	const bool dragged = m_MoveLoopEntered && (!m_DragStartValid || m_SuppressMoveLoopClick ||
-		buttonDown || (GetKeyState(VK_ESCAPE) & 0x8000) ||
-		cursor.x != GET_X_LPARAM(lParam) || cursor.y != GET_Y_LPARAM(lParam));
-	if (dragged)
+	const bool postClick = m_DragStartValid && !buttonDown && !moved && !m_SuppressMoveLoopClick &&
+		(!m_MoveLoopEntered || (!(GetKeyState(VK_ESCAPE) & 0x8000) &&
+			cursor.x == GET_X_LPARAM(lParam) && cursor.y == GET_Y_LPARAM(lParam)));
+	if (postClick)
+	{
+		// Post the WM_NCLBUTTONUP message so the LeftMouseUpAction works.
+		PostMessage(m_Window, WM_NCLBUTTONUP, (WPARAM)HTCAPTION, lParam);
+	}
+	else if (m_MoveLoopEntered || moved || m_SuppressMoveLoopClick)
 	{
 		// Escape can end the move loop before the physical button is released.
-		m_IgnoreDragRelease = m_DragStartValid && buttonDown;
+		m_IgnoreDragRelease = buttonDown;
 
-		NudgeWindowCenterFromMonitorBoundary();
-		SavePositionIfAppropriate();
+		if (moved)
+		{
+			NudgeWindowCenterFromMonitorBoundary();
+			SavePositionIfAppropriate();
+		}
 
 		POINT pos = System::GetCursorPosition();
 		MapWindowPoints(nullptr, m_Window, &pos, 1);
 		pos = PhysicalToLogical(pos);
 
 		HandleButtons(pos, BUTTONPROC_UP, false);  // redraw only
-	}
-	else  // not dragged
-	{
-		if ((wParam & 0x000F) == 2)  // triggered by mouse
-		{
-			// Post the WM_NCLBUTTONUP message so the LeftMouseUpAction works
-			PostMessage(m_Window, WM_NCLBUTTONUP, (WPARAM)HTCAPTION, lParam);
-		}
 	}
 
 	// Clear the dragging flags
