@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "../Common/Gfx/Bitmap.h"
 #include "../Common/Gfx/Util/EffectStream.h"
 #include <string>
@@ -63,7 +64,7 @@ public:
 	bool LoadImage(const std::wstring& imageName, bool createAlphaMask = false);
 
 private:
-	D2D1_SIZE_F ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* bitmap) const;
+	Gfx::Size ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* bitmap) const;
 	void ApplyTransforms();
 	bool HasActiveTransforms(Gfx::Bitmap* bitmap) const;
 
@@ -80,9 +81,7 @@ private:
 	std::wstring m_Path;
 	std::wstring m_ImageName;
 
-	static bool CompareColorMatrix(const D2D1_MATRIX_5X4_F& a, const D2D1_MATRIX_5X4_F& b);
-
-	static const D2D1_MATRIX_5X4_F c_GreyScaleMatrix;
-	static const D2D1_MATRIX_5X4_F c_IdentityMatrix;
+	static const Gfx::ColorMatrix c_GreyScaleMatrix;
+	static const Gfx::ColorMatrix c_IdentityMatrix;
 	static const WCHAR* c_DefaultOptionArray[OptionCount];
 };

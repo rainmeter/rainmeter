@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "Measure.h"
 #include "Mouse.h"
 
@@ -38,7 +39,7 @@ private:
 
 	Mouse m_Mouse;
 	MOUSECURSOR m_CaptureOverlayCursor = MOUSECURSOR_ARROW;
-	D2D1_COLOR_F m_CaptureOverlayColor;
+	Gfx::Color m_CaptureOverlayColor;
 	std::wstring m_MouseMoveAction;
 	std::wstring m_LeftDragAction;
 	std::wstring m_MiddleDragAction;

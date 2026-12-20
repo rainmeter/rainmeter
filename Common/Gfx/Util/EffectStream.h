@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Types.h"
 #include "../Bitmap.h"
 
 namespace Gfx {
@@ -18,13 +19,13 @@ enum class FlipType : uint8_t
 class EffectStream
 {
 public:
-	void Crop(const Canvas& canvas, const D2D1_RECT_F& crop);
-	void Tint(const Canvas& canvas, const D2D1_MATRIX_5X4_F& matrix);
+	void Crop(const Canvas& canvas, const Gfx::Rect& crop);
+	void Tint(const Canvas& canvas, const Gfx::ColorMatrix& matrix);
 	void Rotate(const Canvas& canvas, const FLOAT& angle);
 	void Flip(const Canvas& canvas, const FlipType& flipType);
 	void ApplyExifOrientation(const Canvas& canvas);
-	Bitmap* ToBitmap(Canvas& canvas, const D2D1_SIZE_F* imageSize);
-	D2D1_SIZE_F GetSize(const Canvas& canvas);
+	Bitmap* ToBitmap(Canvas& canvas, const Gfx::Size* imageSize);
+	Gfx::Size GetSize(const Canvas& canvas);
 
 private:
 	friend class Canvas;

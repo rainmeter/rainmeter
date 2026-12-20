@@ -1553,14 +1553,14 @@ std::wstring ConfigParser::ParseFormulaWithModifiers(const std::wstring& formula
 	return formula;
 }
 
-D2D1_COLOR_F ConfigParser::ReadColor(OptionReader& reader, IniOptionID option, const D2D1_COLOR_F& defValue)
+Gfx::Color ConfigParser::ReadColor(OptionReader& reader, IniOptionID option, const Gfx::Color& defValue)
 {
 	const std::wstring& result = ReadString(reader, option, L"");
 
 	return (reader.GetLastDefaultUsed() || result.empty()) ? defValue : ParseColor(result.c_str());
 }
 
-D2D1_RECT_F ConfigParser::ReadRect(OptionReader& reader, IniOptionID option, const D2D1_RECT_F& defValue)
+Gfx::Rect ConfigParser::ReadRect(OptionReader& reader, IniOptionID option, const Gfx::Rect& defValue)
 {
 	const std::wstring& result = ReadString(reader, option, L"");
 
@@ -1619,17 +1619,17 @@ uint64_t ConfigParser::ParseUInt64(LPCTSTR str, uint64_t defValue)
 	return ParseUtil::ParseUInt64(str, defValue, GetMathParser(), LogFormulaError);
 }
 
-D2D1_COLOR_F ConfigParser::ParseColor(LPCTSTR str)
+Gfx::Color ConfigParser::ParseColor(LPCTSTR str)
 {
 	return ParseUtil::ParseColor(str, GetMathParser(), LogFormulaError);
 }
 
-D2D1_COLOR_F ConfigParser::ParseColor(std::wstring_view str)
+Gfx::Color ConfigParser::ParseColor(std::wstring_view str)
 {
 	return ParseUtil::ParseColor(str, GetMathParser(), LogFormulaError);
 }
 
-D2D1_RECT_F ConfigParser::ParseRect(LPCTSTR str)
+Gfx::Rect ConfigParser::ParseRect(LPCTSTR str)
 {
 	return ParseUtil::ParseRect(str, GetMathParser(), LogFormulaError);
 }

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "Meter.h"
 
 class MeterRoundLine : public Meter
@@ -35,6 +36,6 @@ private:
 	double m_LineStartShift;
 	double m_LineLengthShift;
 	UINT m_ValueRemainder;
-	D2D1_COLOR_F m_LineColor;
+	Gfx::Color m_LineColor;
 	double m_Value;
 };

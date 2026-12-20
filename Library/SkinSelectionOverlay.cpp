@@ -191,7 +191,7 @@ static BYTE ColorToByte(float value)
 	return (BYTE)std::max(0, std::min(255, (int)roundf(value * 255.0f)));
 }
 
-static DWORD MakePixel(const D2D1_COLOR_F& color, BYTE alpha)
+static DWORD MakePixel(const Gfx::Color& color, BYTE alpha)
 {
 	const float alphaScale = (float)alpha / 255.0f;
 	const BYTE r = ColorToByte(color.r * alphaScale);
@@ -330,7 +330,7 @@ void SkinSelectionOverlay::Update()
 	std::fill(pixels, pixels + (width * height), fillColor);
 
 	const DWORD dashColor = MakePixel(m_Skin->m_SelectedColor, 240);
-	const DWORD alternateDashColor = MakePixel(D2D1::ColorF(D2D1::ColorF::Black), 240);
+	const DWORD alternateDashColor = MakePixel(Gfx::Color(Gfx::Color::Black), 240);
 	DrawHorizontalDash(pixels, width, height, 0, dashColor, alternateDashColor);
 	DrawHorizontalDash(pixels, width, height, std::max(0, height - g_DashThickness), dashColor, alternateDashColor);
 	DrawVerticalDash(pixels, width, height, 0, dashColor, alternateDashColor);

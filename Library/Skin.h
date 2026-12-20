@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "CommandHandler.h"
 #include "ConfigParser.h"
 #include "Group.h"
@@ -569,19 +570,19 @@ private:
 
 	bool m_MouseMeasureCapture;
 	BGMODE m_BackgroundMode;
-	D2D1_COLOR_F m_SolidColor;
-	D2D1_COLOR_F m_SolidColor2;
+	Gfx::Color m_SolidColor;
+	Gfx::Color m_SolidColor2;
 	FLOAT m_SolidAngle;
 
 	BEVELTYPE m_SolidBevel;
-	D2D1_COLOR_F m_BevelColor;
-	D2D1_COLOR_F m_BevelColor2;
+	Gfx::Color m_BevelColor;
+	Gfx::Color m_BevelColor2;
 
 	bool m_OldWindowDraggable;
 	bool m_OldKeepOnScreen;
 	bool m_OldClickThrough;
 
-	D2D1_COLOR_F m_SelectedColor;
+	Gfx::Color m_SelectedColor;
 
 	Group m_DragGroup;
 

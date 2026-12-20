@@ -1,9 +1,10 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "Util/D2DConvert.h"
 #include "Shape.h"
 #include "Canvas.h"
-#include "Gfx/Util/D2DUtil.h"
+#include "Gfx/Util/Geometry.h"
 
 namespace Gfx {
 
@@ -95,41 +96,41 @@ std::optional<Shape> Shape::Ellipse(FLOAT x, FLOAT y, FLOAT xRadius, FLOAT yRadi
 
 std::optional<Shape> Shape::Line(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2)
 {
-	auto shape = Path(x1, y1, D2D1_FILL_MODE_ALTERNATE);
+	auto shape = Path(x1, y1, Gfx::FillMode::Alternate);
 	if (!shape) return std::nullopt;
 	shape->AddPathLine(x2, y2);
-	shape->ClosePath(D2D1_FIGURE_END_OPEN);
+	shape->ClosePath(Gfx::FigureEnd::Open);
 	return shape;
 }
 
-std::optional<Shape> Shape::Arc(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT xRadius, FLOAT yRadius, FLOAT angle, D2D1_SWEEP_DIRECTION sweep, D2D1_ARC_SIZE size, D2D1_FIGURE_END ending)
+std::optional<Shape> Shape::Arc(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT xRadius, FLOAT yRadius, FLOAT angle, Gfx::SweepDirection sweep, Gfx::ArcSize size, Gfx::FigureEnd ending)
 {
-	auto shape = Path(x1, y1, D2D1_FILL_MODE_ALTERNATE);
+	auto shape = Path(x1, y1, Gfx::FillMode::Alternate);
 	if (!shape) return std::nullopt;
 	shape->AddPathArc(x2, y2, xRadius, yRadius, angle, sweep, size);
 	shape->ClosePath(ending);
 	return shape;
 }
 
-std::optional<Shape> Shape::Curve(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT cx1, FLOAT cy1, FLOAT cx2, FLOAT cy2, D2D1_FIGURE_END ending)
+std::optional<Shape> Shape::Curve(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT cx1, FLOAT cy1, FLOAT cx2, FLOAT cy2, Gfx::FigureEnd ending)
 {
-	auto shape = Path(x1, y1, D2D1_FILL_MODE_ALTERNATE);
+	auto shape = Path(x1, y1, Gfx::FillMode::Alternate);
 	if (!shape) return std::nullopt;
 	shape->AddPathCubicCurve(x2, y2, cx1, cy1, cx2, cy2);
 	shape->ClosePath(ending);
 	return shape;
 }
 
-std::optional<Shape> Shape::QuadraticCurve(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT cx, FLOAT cy, D2D1_FIGURE_END ending)
+std::optional<Shape> Shape::QuadraticCurve(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT cx, FLOAT cy, Gfx::FigureEnd ending)
 {
-	auto shape = Path(x1, y1, D2D1_FILL_MODE_ALTERNATE);
+	auto shape = Path(x1, y1, Gfx::FillMode::Alternate);
 	if (!shape) return std::nullopt;
 	shape->AddPathQuadraticCurve(x2, y2, cx, cy);
 	shape->ClosePath(ending);
 	return shape;
 }
 
-std::optional<Shape> Shape::Path(FLOAT x, FLOAT y, D2D1_FILL_MODE fillMode)
+std::optional<Shape> Shape::Path(FLOAT x, FLOAT y, Gfx::FillMode fillMode)
 {
 	Shape shape;
 	auto& data = shape.GetPathData();
@@ -139,7 +140,7 @@ std::optional<Shape> Shape::Path(FLOAT x, FLOAT y, D2D1_FILL_MODE fillMode)
 	hr = data.path->Open(data.sink.GetAddressOf());
 	if (FAILED(hr)) return std::nullopt;
 
-	data.sink->SetFillMode(fillMode);
+	data.sink->SetFillMode((D2D1_FILL_MODE)fillMode);
 	data.sink->BeginFigure(D2D1::Point2F(x, y), D2D1_FIGURE_BEGIN_FILLED);
 
 	return shape;
@@ -150,14 +151,14 @@ void Shape::AddPathLine(FLOAT x, FLOAT y)
 	if (m_PathData && m_PathData->path && m_PathData->sink) m_PathData->sink->AddLine(D2D1::Point2F(x, y));
 }
 
-void Shape::AddPathArc(FLOAT x, FLOAT y, FLOAT xRadius, FLOAT yRadius, FLOAT angle, D2D1_SWEEP_DIRECTION direction, D2D1_ARC_SIZE arcSize)
+void Shape::AddPathArc(FLOAT x, FLOAT y, FLOAT xRadius, FLOAT yRadius, FLOAT angle, Gfx::SweepDirection direction, Gfx::ArcSize arcSize)
 {
 	xRadius = xRadius < 0.0f ? 0.0f : xRadius;
 	yRadius = yRadius < 0.0f ? 0.0f : yRadius;
 	if (m_PathData && m_PathData->path && m_PathData->sink)
 	{
 		m_PathData->sink->AddArc(D2D1::ArcSegment(
-			D2D1::Point2F(x, y), D2D1::SizeF(xRadius, yRadius), angle, direction, arcSize));
+			D2D1::Point2F(x, y), D2D1::SizeF(xRadius, yRadius), angle, (D2D1_SWEEP_DIRECTION)direction, (D2D1_ARC_SIZE)arcSize));
 	}
 }
 
@@ -179,15 +180,20 @@ void Shape::AddPathCubicCurve(FLOAT x, FLOAT y, FLOAT cx1, FLOAT cy1, FLOAT cx2,
 	}
 }
 
-void Shape::SetPathSegmentFlags(D2D1_PATH_SEGMENT flags)
-{
-	if (m_PathData && m_PathData->path && m_PathData->sink) m_PathData->sink->SetSegmentFlags(flags);
-}
-
-void Shape::ClosePath(D2D1_FIGURE_END ending)
+void Shape::SetPathSegmentFlags(Gfx::PathSegment flags)
 {
 	if (!m_PathData || !m_PathData->path || !m_PathData->sink) return;
-	m_PathData->sink->EndFigure(ending);
+
+	D2D1_PATH_SEGMENT segment = D2D1_PATH_SEGMENT_NONE;
+	if (flags.unstroked) segment |= D2D1_PATH_SEGMENT_FORCE_UNSTROKED;
+	if (flags.roundJoin) segment |= D2D1_PATH_SEGMENT_FORCE_ROUND_LINE_JOIN;
+	m_PathData->sink->SetSegmentFlags(segment);
+}
+
+void Shape::ClosePath(Gfx::FigureEnd ending)
+{
+	if (!m_PathData || !m_PathData->path || !m_PathData->sink) return;
+	m_PathData->sink->EndFigure((D2D1_FIGURE_END)ending);
 	m_PathData->sink->Close();
 	m_Geometry = std::move(m_PathData->path);
 	m_PathData.reset();
@@ -210,18 +216,18 @@ D2D1_MATRIX_3X2_F Shape::GetShapeMatrix() const
 	HRESULT hr = m_Geometry->GetWidenedBounds(GetStrokeWidth(), nullptr, nullptr, &bounds);
 	if (FAILED(hr)) return matrix;
 
-	D2D1_POINT_2F point = D2D1::Point2F(bounds.left, bounds.top);
+	Gfx::Point point = Gfx::Point(bounds.left, bounds.top);
 
 	// Use the center of the shape as the default anchor point for all transforms
-	D2D1_POINT_2F center = D2D1::Point2F((bounds.right - bounds.left) / 2.0f, (bounds.bottom - bounds.top) / 2.0f);
+	Gfx::Point center = Gfx::Point((bounds.right - bounds.left) / 2.0f, (bounds.bottom - bounds.top) / 2.0f);
 
-	D2D1_POINT_2F rotationPoint = modifiers.rotationAnchorDefined ? modifiers.rotationAnchor : center;
+	Gfx::Point rotationPoint = modifiers.rotationAnchorDefined ? modifiers.rotationAnchor : center;
 	rotationPoint = Util::AddPoint2F(point, rotationPoint);
 
-	D2D1_POINT_2F scalePoint = modifiers.scaleAnchorDefined ? modifiers.scaleAnchor : center;
+	Gfx::Point scalePoint = modifiers.scaleAnchorDefined ? modifiers.scaleAnchor : center;
 	scalePoint = Util::AddPoint2F(point, scalePoint);
 
-	D2D1_POINT_2F skewPoint = modifiers.skewAnchorDefined ? modifiers.skewAnchor : center;
+	Gfx::Point skewPoint = modifiers.skewAnchorDefined ? modifiers.skewAnchor : center;
 	skewPoint = Util::AddPoint2F(point, skewPoint);
 
 	for (const auto& type : modifiers.order)
@@ -249,7 +255,7 @@ D2D1_MATRIX_3X2_F Shape::GetShapeMatrix() const
 	return matrix;
 }
 
-D2D1_RECT_F Shape::GetBounds(bool useMatrix) const
+Gfx::Rect Shape::GetBounds(bool useMatrix) const
 {
 	D2D1_RECT_F strokedBounds;
 	D2D1_RECT_F fillBounds;
@@ -260,10 +266,10 @@ D2D1_RECT_F Shape::GetBounds(bool useMatrix) const
 		GetStrokeStyle(),
 		matrix,
 		&strokedBounds);
-	if (FAILED(hr)) return D2D1::RectF();
+	if (FAILED(hr)) return Gfx::Rect();
 
 	hr = m_Geometry->GetBounds(matrix, &fillBounds);
-	if (FAILED(hr)) return D2D1::RectF();
+	if (FAILED(hr)) return Gfx::Rect();
 
 	// The 'Path' shape can have un-stroked segments, so we need to also
 	// check the bounds of the fill to see which bounds are greater.
@@ -280,11 +286,9 @@ bool Shape::IsShapeDefined()
 	return m_Geometry;
 }
 
-bool Shape::ContainsPoint(D2D1_POINT_2F point, const D2D1_MATRIX_3X2_F& transformationMatrix)
+bool Shape::ContainsPoint(Gfx::Point point, const Gfx::Transform& transformationMatrix)
 {
-	D2D1_MATRIX_3X2_F matrix = transformationMatrix;
-
-	matrix = matrix * GetShapeMatrix();
+	const auto matrix = transformationMatrix.m_Matrix * GetShapeMatrix();
 
 	BOOL contains = FALSE;
 	HRESULT hr = m_Geometry->StrokeContainsPoint(
@@ -301,7 +305,7 @@ bool Shape::ContainsPoint(D2D1_POINT_2F point, const D2D1_MATRIX_3X2_F& transfor
 	return false;
 }
 
-bool Shape::CombineWith(Shape* otherShape, D2D1_COMBINE_MODE mode)
+bool Shape::CombineWith(Shape* otherShape, Gfx::CombineMode mode)
 {
 	Microsoft::WRL::ComPtr<ID2D1GeometrySink> sink;
 	Microsoft::WRL::ComPtr<ID2D1PathGeometry> path;
@@ -315,7 +319,7 @@ bool Shape::CombineWith(Shape* otherShape, D2D1_COMBINE_MODE mode)
 	{
 		hr = m_Geometry->CombineWithGeometry(
 			otherShape->m_Geometry.Get(),
-			mode,
+			(D2D1_COMBINE_MODE)mode,
 			otherShape->GetShapeMatrix(),
 			sink.Get());
 		if (FAILED(hr)) return false;
@@ -332,7 +336,7 @@ bool Shape::CombineWith(Shape* otherShape, D2D1_COMBINE_MODE mode)
 	hr = Canvas::c_D2DFactory->CreateRectangleGeometry(rect, emptyShape.GetAddressOf());
 	if (FAILED(hr)) return false;
 
-	hr = emptyShape->CombineWithGeometry(m_Geometry.Get(), mode, GetShapeMatrix(), sink.Get());
+	hr = emptyShape->CombineWithGeometry(m_Geometry.Get(), (D2D1_COMBINE_MODE)mode, GetShapeMatrix(), sink.Get());
 
 	sink->Close();
 
@@ -391,30 +395,29 @@ void Shape::SetStrokeWidth(FLOAT strokeWidth)
 	m_StrokeType = StrokeType::Custom;
 }
 
-void Shape::CreateStrokeStyle(D2D1_STROKE_TRANSFORM_TYPE transformType)
+void Shape::CreateStrokeStyle(Gfx::StrokeTransform transformType)
 {
 	if (m_StrokeType == StrokeType::Disabled) return;
 
 	if (!m_StrokeData)
 	{
-		if (transformType == D2D1_STROKE_TRANSFORM_TYPE_FIXED) return;
+		if (transformType == Gfx::StrokeTransform::Fixed) return;
 		GetStrokeData();
 	}
 
 	auto& stroke = *m_StrokeData;
-	const FLOAT* dashes = nullptr;
-	if (!stroke.customDashes.empty())
-	{
-		stroke.properties.dashStyle = D2D1_DASH_STYLE_CUSTOM;
-		dashes = stroke.customDashes.data();
-	}
-
-	stroke.properties.transformType = transformType;
+	const auto& style = stroke.properties;
+	const D2D1_STROKE_STYLE_PROPERTIES1 properties = {
+		(D2D1_CAP_STYLE)style.startCap, (D2D1_CAP_STYLE)style.endCap, (D2D1_CAP_STYLE)style.dashCap,
+		(D2D1_LINE_JOIN)style.lineJoin, style.miterLimit,
+		stroke.customDashes.empty() ? D2D1_DASH_STYLE_SOLID : D2D1_DASH_STYLE_CUSTOM,
+		style.dashOffset, (D2D1_STROKE_TRANSFORM_TYPE)transformType
+	};
 
 	UINT32 dashCount = (UINT32)stroke.customDashes.size();
 	HRESULT hr = Canvas::c_D2DFactory->CreateStrokeStyle(
-		stroke.properties,
-		dashes,
+		properties,
+		stroke.customDashes.empty() ? nullptr : stroke.customDashes.data(),
 		dashCount,
 		stroke.style.ReleaseAndGetAddressOf());
 
@@ -422,32 +425,32 @@ void Shape::CreateStrokeStyle(D2D1_STROKE_TRANSFORM_TYPE transformType)
 	if (FAILED(hr)) stroke.style = nullptr;
 }
 
-void Shape::SetFill(const D2D1_COLOR_F& color)
+void Shape::SetFill(const Gfx::Color& color)
 {
 	m_Fill.Set(color);
 }
 
-void Shape::SetFill(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma)
+void Shape::SetFill(FLOAT angle, std::vector<Gfx::GradientStop> stops, bool altGamma)
 {
 	m_Fill.Set(angle, std::move(stops), altGamma);
 }
 
-void Shape::SetFill(D2D1_POINT_2F offset, D2D1_POINT_2F center, D2D1_POINT_2F radius, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma)
+void Shape::SetFill(Gfx::Point offset, Gfx::Point center, Gfx::Point radius, std::vector<Gfx::GradientStop> stops, bool altGamma)
 {
 	m_Fill.Set(offset, center, radius, std::move(stops), altGamma);
 }
 
-void Shape::SetStrokeFill(const D2D1_COLOR_F& color)
+void Shape::SetStrokeFill(const Gfx::Color& color)
 {
 	GetStrokeData().fill.Set(color);
 }
 
-void Shape::SetStrokeFill(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma)
+void Shape::SetStrokeFill(FLOAT angle, std::vector<Gfx::GradientStop> stops, bool altGamma)
 {
 	GetStrokeData().fill.Set(angle, std::move(stops), altGamma);
 }
 
-void Shape::SetStrokeFill(D2D1_POINT_2F offset, D2D1_POINT_2F center, D2D1_POINT_2F radius, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma)
+void Shape::SetStrokeFill(Gfx::Point offset, Gfx::Point center, Gfx::Point radius, std::vector<Gfx::GradientStop> stops, bool altGamma)
 {
 	GetStrokeData().fill.Set(offset, center, radius, std::move(stops), altGamma);
 }
@@ -463,7 +466,7 @@ Microsoft::WRL::ComPtr<ID2D1Brush> Shape::GetStrokeFillBrush(ID2D1DeviceContext*
 	return GetBrush(target, GetStrokeData().fill);
 }
 
-void Shape::BrushData::Set(const D2D1_COLOR_F& color)
+void Shape::BrushData::Set(const Gfx::Color& color)
 {
 	type = BrushType::Solid;
 	this->color = color;
@@ -471,7 +474,7 @@ void Shape::BrushData::Set(const D2D1_COLOR_F& color)
 	changed = true;
 }
 
-void Shape::BrushData::Set(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma)
+void Shape::BrushData::Set(FLOAT angle, std::vector<Gfx::GradientStop> stops, bool altGamma)
 {
 	auto& gradient = GetGradientData();
 	type = BrushType::LinearGradient;
@@ -481,8 +484,7 @@ void Shape::BrushData::Set(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, b
 	changed = true;
 }
 
-void Shape::BrushData::Set(D2D1_POINT_2F offset, D2D1_POINT_2F center,
-	D2D1_POINT_2F radius, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma)
+void Shape::BrushData::Set(Gfx::Point offset, Gfx::Point center, Gfx::Point radius, std::vector<Gfx::GradientStop> stops, bool altGamma)
 {
 	auto& gradient = GetGradientData();
 	type = BrushType::RadialGradient;
@@ -507,20 +509,29 @@ Microsoft::WRL::ComPtr<ID2D1Brush> Shape::GetBrush(ID2D1DeviceContext* target, B
 		break;
 
 	case BrushType::LinearGradient:
-		{
-			auto& gradient = *data.gradient;
-			auto collection = CreateGradientStopCollection(target, gradient.stops, gradient.altGamma);
-			CreateLinearGradient(target, collection, data.brush, gradient.linearAngle);
-			if (collection) collection->Release();
-		}
-		break;
-
 	case BrushType::RadialGradient:
 		{
-			auto& gradient = *data.gradient;
-			auto collection = CreateGradientStopCollection(target, gradient.stops, gradient.altGamma);
-			CreateRadialGradient(target, collection, data);
-			if (collection) collection->Release();
+			const auto& gradient = *data.gradient;
+			const auto& stops = gradient.stops;
+			if (stops.empty()) return nullptr;
+
+			Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> collection;
+			const HRESULT hr = target->CreateGradientStopCollection(
+				stops.data(),
+				(UINT32)stops.size(),
+				gradient.altGamma ? D2D1_GAMMA_1_0 : D2D1_GAMMA_2_2,
+				D2D1_EXTEND_MODE_CLAMP,
+				collection.GetAddressOf());
+			if (FAILED(hr)) return nullptr;
+
+			if (data.type == BrushType::LinearGradient)
+			{
+				CreateLinearGradient(target, collection.Get(), data.brush, gradient.linearAngle);
+			}
+			else
+			{
+				CreateRadialGradient(target, collection.Get(), data);
+			}
 		}
 		break;
 
@@ -532,28 +543,11 @@ Microsoft::WRL::ComPtr<ID2D1Brush> Shape::GetBrush(ID2D1DeviceContext* target, B
 	return data.brush;
 }
 
-ID2D1GradientStopCollection* Shape::CreateGradientStopCollection(ID2D1DeviceContext* target,
-	std::vector<D2D1_GRADIENT_STOP>& stops, bool altGamma)
-{
-	if (stops.empty()) return nullptr;
-
-	ID2D1GradientStopCollection* collection;
-	HRESULT hr = target->CreateGradientStopCollection(
-		&stops[0],
-		(UINT32)stops.size(),
-		altGamma ? D2D1_GAMMA_1_0 : D2D1_GAMMA_2_2,
-		D2D1_EXTEND_MODE_CLAMP,
-		&collection);
-	if (FAILED(hr)) return nullptr;
-
-	return collection;
-}
-
 void Shape::CreateSolidBrush(ID2D1DeviceContext* target, Microsoft::WRL::ComPtr<ID2D1Brush>& brush,
-	const D2D1_COLOR_F& color)
+	const Gfx::Color& color)
 {
 	Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> solid;
-	HRESULT hr = target->CreateSolidColorBrush(color, solid.GetAddressOf());
+	HRESULT hr = target->CreateSolidColorBrush(ToD2D(color), solid.GetAddressOf());
 
 	if (SUCCEEDED(hr)) brush = std::move(solid);
 }
@@ -562,9 +556,9 @@ void Shape::CreateLinearGradient(ID2D1DeviceContext* target, ID2D1GradientStopCo
 	Microsoft::WRL::ComPtr<ID2D1Brush>& brush, const FLOAT angle)
 {
 	auto bounds = GetBounds(false);
-	D2D1_POINT_2F start = Util::FindEdgePoint(angle,
+	Gfx::Point start = Util::FindEdgePoint(angle,
 		bounds.left, bounds.top, bounds.right, bounds.bottom);
-	D2D1_POINT_2F end = Util::FindEdgePoint(angle + 180.0f,
+	Gfx::Point end = Util::FindEdgePoint(angle + 180.0f,
 		bounds.left, bounds.top, bounds.right, bounds.bottom);
 
 	Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> linear;
@@ -580,16 +574,16 @@ void Shape::CreateRadialGradient(
 	ID2D1DeviceContext* target, ID2D1GradientStopCollection* collection, BrushData& data)
 {
 	const auto& gradient = *data.gradient;
-	auto swapIfNotDefined = [](D2D1_POINT_2F& pt1, const D2D1_POINT_2F pt2) -> void
+	auto swapIfNotDefined = [](Gfx::Point& pt1, const Gfx::Point pt2) -> void
 	{
 		if (pt2.x != FLT_MAX) pt1.x = pt2.x;
 		if (pt2.y != FLT_MAX) pt1.y = pt2.y;
 	};
 
 	auto bounds = GetBounds(false);
-	D2D1_POINT_2F offset = D2D1::Point2F();
-	D2D1_POINT_2F center = D2D1::Point2F(((bounds.left + bounds.right) / 2.0f), ((bounds.top + bounds.bottom) / 2.0f));
-	D2D1_POINT_2F radius = D2D1::Point2F((bounds.right - bounds.left) / 2.0f, (bounds.bottom - bounds.top) / 2.0f);
+	Gfx::Point offset = Gfx::Point();
+	Gfx::Point center = Gfx::Point(((bounds.left + bounds.right) / 2.0f), ((bounds.top + bounds.bottom) / 2.0f));
+	Gfx::Point radius = Gfx::Point((bounds.right - bounds.left) / 2.0f, (bounds.bottom - bounds.top) / 2.0f);
 
 	// Offset from actual center of shape
 	center = Util::AddPoint2F(center, gradient.radialCenter);

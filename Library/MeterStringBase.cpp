@@ -144,37 +144,31 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(std::wstring_view setti
 			const auto value = consumeNextValue();
 			if (value.empty()) break;
 
-			// A stop that cannot be read is left zero initialized, so that the stops after it keep
-			// the position they were written in.
-			auto& stop = gradient.stops.emplace_back();
-
-			// A stop is a color and a position, "Color;Position".
 			StringParser stopParser(value);
 			const auto color = stopParser.ConsumeUntil(L';', skipWSAndParens);
 			stopParser.ConsumeWhitespace();
-			if (stopParser.IsConsumed()) continue;
+			if (!stopParser.IsConsumed())
+			{
+				const auto position = stopParser.ConsumeUntilOrRest(L';', skipWSAndParens);
+				stopParser.ConsumeWhitespace();
+				if (stopParser.IsConsumed())
+				{
+					const auto parsedColor = parser.ParseColor(color);
+					gradient.stops.push_back({ (float)toDouble(position),
+						{ parsedColor.r, parsedColor.g, parsedColor.b, parsedColor.a } });
+					continue;
+				}
+			}
 
-			const auto position = stopParser.ConsumeUntilOrRest(L';', skipWSAndParens);
-			stopParser.ConsumeWhitespace();
-			if (!stopParser.IsConsumed()) continue;
-
-			stop.color = parser.ParseColor(color);
-			stop.position = (FLOAT)toDouble(position);
+			// Keep a placeholder so later stops stay in their original slots.
+			gradient.stops.push_back({ 0.0f, {} });
 		}
 
 		if (gradient.stops.empty()) return std::nullopt;
 
-		// If gradient only has 1 stop, add a transparent stop at appropriate place
 		if (gradient.stops.size() == 1)
 		{
-			D2D1::ColorF color = { 0.0f, 0.0f, 0.0f, 0.0f };
-			D2D1_GRADIENT_STOP stop = { 0.0f, color };
-			if (gradient.stops[0].position < 0.5f)
-			{
-				stop.position = 1.0f;
-			}
-
-			gradient.stops.push_back(stop);
+			gradient.stops.push_back({ gradient.stops.front().position < 0.5f ? 1.0f : 0.0f, {} });
 		}
 
 		return gradient;
@@ -347,8 +341,8 @@ std::vector<std::vector<Gfx::TextInlineRange>> FindInlineRanges(
 }  // namespace
 
 MeterStringBase::MeterStringBase(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Color(D2D1::ColorF(D2D1::ColorF::White)),
-	m_EffectColor(D2D1::ColorF(D2D1::ColorF::Black)),
+	m_Color(Gfx::Color(Gfx::Color::White)),
+	m_EffectColor(Gfx::Color(Gfx::Color::Black)),
 	m_Style(NORMAL),
 	m_Effect(EFFECT_NONE),
 	m_FontSize(10.0f),
@@ -446,7 +440,7 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 	CLIPTYPE oldClipType = m_ClipType;
 	int oldClipStringW = m_ClipStringW;
 	int oldClipStringH = m_ClipStringH;
-	D2D1_RECT_F oldPadding = m_Padding;
+	Gfx::Rect oldPadding = m_Padding;
 	bool oldAntiAlias = m_AntiAlias;
 	int oldW = m_W;
 	int oldH = m_H;
@@ -455,8 +449,8 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 
 	Meter::ReadOptions(reader);
 
-	m_Color = reader.ReadColor<"FontColor">(D2D1::ColorF(D2D1::ColorF::Black));
-	m_EffectColor = reader.ReadColor<"FontEffectColor">(D2D1::ColorF(D2D1::ColorF::Black));
+	m_Color = reader.ReadColor<"FontColor">(Gfx::Color(Gfx::Color::Black));
+	m_EffectColor = reader.ReadColor<"FontEffectColor">(Gfx::Color(Gfx::Color::Black));
 
 	int clipping = reader.ReadInt<"ClipString">(0);
 	switch (clipping)
@@ -597,7 +591,7 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 		oldClipType != m_ClipType ||
 		oldClipStringW != m_ClipStringW ||
 		oldClipStringH != m_ClipStringH ||
-		memcmp(&oldPadding, &m_Padding, sizeof(D2D1_RECT_F)) != 0 ||
+		memcmp(&oldPadding, &m_Padding, sizeof(Gfx::Rect)) != 0 ||
 		oldAntiAlias != m_AntiAlias ||
 		oldWDefined != m_WDefined ||
 		oldHDefined != m_HDefined ||
@@ -668,9 +662,9 @@ void MeterStringBase::ApplyTextState(Gfx::Canvas& canvas, Gfx::TextFormat* forma
 	format->SetTrimming(ShouldTrim(), ShouldClip() && CanWrap());
 }
 
-D2D1_RECT_F MeterStringBase::GetTextRect()
+Gfx::Rect MeterStringBase::GetTextRect()
 {
-	D2D1_RECT_F rect = GetMeterRectPadding();
+	Gfx::Rect rect = GetMeterRectPadding();
 	rect.left -= m_TextOffset.x;
 	rect.right -= m_TextOffset.x;
 	rect.top -= m_TextOffset.y;
@@ -711,7 +705,7 @@ bool MeterStringBase::UpdateAutoSize(const std::wstring* str, Gfx::TextFormat* f
 	return rect.has_value();
 }
 
-std::optional<D2D1_RECT_F> MeterStringBase::MeasureStringBounds(Gfx::Canvas& canvas, const std::wstring* str, Gfx::TextFormat* format)
+std::optional<Gfx::Rect> MeterStringBase::MeasureStringBounds(Gfx::Canvas& canvas, const std::wstring* str, Gfx::TextFormat* format)
 {
 	if (!str) str = &m_String;
 	if (!format) format = m_TextFormat.get();
@@ -720,12 +714,12 @@ std::optional<D2D1_RECT_F> MeterStringBase::MeasureStringBounds(Gfx::Canvas& can
 
 	ApplyTextState(canvas, format);
 
-	const D2D1_RECT_F meterRect = GetMeterRectPadding();
+	const Gfx::Rect meterRect = GetMeterRectPadding();
 
-	D2D1_SIZE_F size = D2D1::SizeF();
+	Gfx::Size size = Gfx::Size();
 	if (!canvas.MeasureTextW(*str, *format, size)) return std::nullopt;
 
-	D2D1_RECT_F rect = D2D1::RectF(
+	Gfx::Rect rect = Gfx::Rect(
 		meterRect.left,
 		meterRect.top,
 		meterRect.left + size.width,
@@ -809,7 +803,7 @@ std::optional<D2D1_RECT_F> MeterStringBase::MeasureStringBounds(Gfx::Canvas& can
 		if (CanWrap())
 		{
 			UINT32 lines = 0;
-			D2D1_SIZE_F wrapped = D2D1::SizeF(w, h);
+			Gfx::Size wrapped = Gfx::Size(w, h);
 			if (canvas.MeasureTextLinesW(*str, *format, wrapped, lines) && lines != 0)
 			{
 				rect.right = rect.left + w;
@@ -833,7 +827,7 @@ std::optional<D2D1_RECT_F> MeterStringBase::MeasureStringBounds(Gfx::Canvas& can
 	return rect;
 }
 
-bool MeterStringBase::DrawString(Gfx::Canvas& canvas, const std::wstring* str, Gfx::TextFormat* format, const D2D1_COLOR_F* color)
+bool MeterStringBase::DrawString(Gfx::Canvas& canvas, const std::wstring* str, Gfx::TextFormat* format, const Gfx::Color* color)
 {
 	if (!str) str = &m_String;
 	if (!format) format = m_TextFormat.get();
@@ -843,11 +837,11 @@ bool MeterStringBase::DrawString(Gfx::Canvas& canvas, const std::wstring* str, G
 
 	ApplyTextState(canvas, format);
 
-	const D2D1_RECT_F rcDest = GetTextRect();
+	const Gfx::Rect rcDest = GetTextRect();
 
 	if (m_Effect != EFFECT_NONE)
 	{
-		D2D1_RECT_F rcEffect = rcDest;
+		Gfx::Rect rcEffect = rcDest;
 
 		auto offsetEffect = [&](FLOAT x, FLOAT y)
 		{

@@ -1,9 +1,10 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "Util/D2DConvert.h"
 #include "TextFormat.h"
 #include "Canvas.h"
-#include "Util/D2DUtil.h"
+#include "Util/Geometry.h"
 #include "Util/DWriteHelpers.h"
 #include "FontCollection.h"
 #include "../StringUtil.h"
@@ -69,7 +70,19 @@ void BuildInlineGradientBrushes(const InlineSetting::GradientColor& setting,
 	// built, rather than being kept for the ranges that happen to be unchanged.
 	cache.subs.clear();
 
-	if (!target || !layout || setting.stops.empty()) return;
+	if (!target || !layout) return;
+
+	const auto& stops = setting.stops;
+	if (stops.empty()) return;
+
+	Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> collection;
+	const HRESULT collectionHr = target->CreateGradientStopCollection(
+		stops.data(),
+		(UINT32)stops.size(),
+		setting.altGamma ? D2D1_GAMMA_1_0 : D2D1_GAMMA_2_2,
+		D2D1_EXTEND_MODE_CLAMP,
+		collection.GetAddressOf());
+	if (FAILED(collectionHr)) return;
 
 	cache.subs.resize(ranges.size());
 
@@ -83,23 +96,13 @@ void BuildInlineGradientBrushes(const InlineSetting::GradientColor& setting,
 		auto& sub = cache.subs[i];
 		for (const auto& hit : metrics)
 		{
-			Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> collection;
-			HRESULT hr = target->CreateGradientStopCollection(
-				&setting.stops[0],
-				(UINT32)setting.stops.size(),
-				setting.altGamma ? D2D1_GAMMA_1_0 : D2D1_GAMMA_2_2,
-				D2D1_EXTEND_MODE_CLAMP,
-				collection.GetAddressOf());
-
-			if (FAILED(hr)) continue;
-
-			const D2D1_POINT_2F start = Util::FindEdgePoint(
+			const Gfx::Point start = Util::FindEdgePoint(
 				setting.angle, hit.left, hit.top, hit.width + hit.left, hit.height + hit.top);
-			const D2D1_POINT_2F end = Util::FindEdgePoint(
+			const Gfx::Point end = Util::FindEdgePoint(
 				setting.angle + 180.0f, hit.left, hit.top, hit.width + hit.left, hit.height + hit.top);
 
 			Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> gradientBrush;
-			hr = target->CreateLinearGradientBrush(
+			const HRESULT hr = target->CreateLinearGradientBrush(
 				D2D1::LinearGradientBrushProperties(start, end),
 				collection.Get(),
 				gradientBrush.GetAddressOf());
@@ -113,7 +116,7 @@ void BuildInlineGradientBrushes(const InlineSetting::GradientColor& setting,
 }
 
 void ApplyInlineGradient(InlineGradientCache& cache, IDWriteTextLayout* layout,
-	const D2D1_POINT_2F* point, bool beforeDrawing = true)
+	const Gfx::Point* point, bool beforeDrawing = true)
 {
 	if (!point || (beforeDrawing && !layout)) return;
 
@@ -148,14 +151,14 @@ void ApplyInlineGradient(InlineGradientCache& cache, IDWriteTextLayout* layout,
 	}
 }
 
-D2D1_VECTOR_4F ToVector4F(const D2D1_COLOR_F& color)
+D2D1_VECTOR_4F ToVector4F(const Gfx::Color& color)
 {
 	return D2D1::Vector4F(color.r, color.g, color.b, color.a);
 }
 
 void DrawInlineShadow(const InlineSetting::Shadow& setting, const std::vector<DWRITE_TEXT_RANGE>& ranges,
 	InlineShadowCache& cache, ID2D1DeviceContext* target, IDWriteTextLayout* layout,
-	ID2D1SolidColorBrush* solidBrush, const UINT32 strLen, const D2D1_RECT_F& drawRect)
+	ID2D1SolidColorBrush* solidBrush, const UINT32 strLen, const Gfx::Rect& drawRect)
 {
 	if (!target || !layout) return;
 
@@ -164,10 +167,10 @@ void DrawInlineShadow(const InlineSetting::Shadow& setting, const std::vector<DW
 	// we want a shadow for onto a memory bitmap. From this bitmap we can create the shadow
 	// effect and draw it.
 
-	const D2D1_COLOR_F& color = Util::c_Transparent_Color_F;
+	const Gfx::Color color{};
 
 	Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> transparent;
-	HRESULT hr = target->CreateSolidColorBrush(color, transparent.GetAddressOf());
+	HRESULT hr = target->CreateSolidColorBrush(ToD2D(color), transparent.GetAddressOf());
 	if (FAILED(hr)) return;
 
 	// Only change characters outside of the range(s) transparent
@@ -192,7 +195,7 @@ void DrawInlineShadow(const InlineSetting::Shadow& setting, const std::vector<DW
 		}
 	}
 
-	const D2D1_POINT_2F drawPosition = D2D1::Point2F(drawRect.left, drawRect.top);
+	const Gfx::Point drawPosition = Gfx::Point(drawRect.left, drawRect.top);
 	const D2D1_SIZE_F drawSize = D2D1::SizeF(drawRect.right, drawRect.bottom);
 	FLOAT dpiX = 0.0f, dpiY = 0.0f;
 	target->GetDpi(&dpiX, &dpiY);
@@ -229,7 +232,7 @@ void DrawInlineShadow(const InlineSetting::Shadow& setting, const std::vector<DW
 	// Note: Hardware acceleration seems to keep the bitmap render target in memory
 	// even though it is cleared, so manually "Clear" with a transparent color.
 	cache.bitmapTarget->BeginDraw();
-	cache.bitmapTarget->Clear(color);
+	cache.bitmapTarget->Clear(ToD2D(color));
 	cache.bitmapTarget->DrawTextLayout(D2D1::Point2F(0.0f, 0.0f), layout, solidBrush);
 	cache.bitmapTarget->EndDraw();
 
@@ -280,7 +283,7 @@ void ApplyColor(ID2D1DeviceContext* target, IDWriteTextLayout* layout,
 	if (!target || !layout) return;
 
 	Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> solidBrush;
-	HRESULT hr = target->CreateSolidColorBrush(setting.color, solidBrush.GetAddressOf());
+	HRESULT hr = target->CreateSolidColorBrush(ToD2D(setting.color), solidBrush.GetAddressOf());
 	if (FAILED(hr)) return;
 
 	ForEachRange(ranges, [&](const DWRITE_TEXT_RANGE& range)
@@ -905,7 +908,7 @@ void TextFormat::ApplyInlineFormatting(IDWriteTextLayout* layout)
 	}
 }
 
-void TextFormat::ApplyInlineColoring(ID2D1DeviceContext* target, const D2D1_POINT_2F* point)
+void TextFormat::ApplyInlineColoring(ID2D1DeviceContext* target, const Gfx::Point* point)
 {
 	for (auto& state : m_InlineOptions)
 	{
@@ -949,7 +952,7 @@ const std::wstring& TextFormat::ApplyInlineCase(const std::wstring& srcStr, std:
 }
 
 void TextFormat::ApplyInlineShadow(ID2D1DeviceContext* target, ID2D1SolidColorBrush* solidBrush,
-	const UINT32 strLen, const D2D1_RECT_F& drawRect)
+	const UINT32 strLen, const Gfx::Rect& drawRect)
 {
 	for (auto& state : m_InlineOptions)
 	{
@@ -961,7 +964,7 @@ void TextFormat::ApplyInlineShadow(ID2D1DeviceContext* target, ID2D1SolidColorBr
 
 		// We need to reset the color options after the shadow effect because the shadow effect
 		// can turn some characters invisible.
-		const D2D1_POINT_2F drawPosition = D2D1::Point2F(drawRect.left, drawRect.top);
+		const Gfx::Point drawPosition = Gfx::Point(drawRect.left, drawRect.top);
 
 		ResetInlineColoring(solidBrush, strLen);
 		ResetGradientPosition(&drawPosition);
@@ -969,7 +972,7 @@ void TextFormat::ApplyInlineShadow(ID2D1DeviceContext* target, ID2D1SolidColorBr
 	}
 }
 
-void TextFormat::ResetGradientPosition(const D2D1_POINT_2F* point)
+void TextFormat::ResetGradientPosition(const Gfx::Point* point)
 {
 	for (auto& state : m_InlineOptions)
 	{

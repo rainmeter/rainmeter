@@ -1,12 +1,13 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "Util/D2DConvert.h"
 #include "Canvas.h"
 #include "TextFormat.h"
 #include "Bitmap.h"
 #include "Svg.h"
 #include "RenderTexture.h"
-#include "Util/D2DUtil.h"
+#include "Util/Geometry.h"
 #include "Util/DWriteFontCollectionLoader.h"
 #include "../Platform.h"
 
@@ -401,20 +402,21 @@ bool Canvas::IsTransparentPixel(int x, int y)
 	return false;
 }
 
-void Canvas::GetTransform(D2D1_MATRIX_3X2_F* matrix)
+void Canvas::GetTransform(Gfx::Transform* matrix)
 {
 	if (m_Target)
 	{
-		m_Target->GetTransform(matrix);
+		m_Target->GetTransform(&matrix->m_Matrix);
 	}
 	else
 	{
-		*matrix = D2D1::Matrix3x2F::Identity();
+		*matrix = Gfx::Transform::Identity();
 	}
 }
 
-void Canvas::SetTransform(const D2D1_MATRIX_3X2_F& matrix)
+void Canvas::SetTransform(const Gfx::Transform& transform)
 {
+	const auto& matrix = transform.m_Matrix;
 	m_Target->SetTransform(matrix);
 
 	m_CanUseAxisAlignClip =
@@ -426,7 +428,7 @@ void Canvas::SetTransform(const D2D1_MATRIX_3X2_F& matrix)
 
 void Canvas::ResetTransform()
 {
-	SetTransform(D2D1::Matrix3x2F::Identity());
+	SetTransform(Gfx::Transform::Identity());
 }
 
 void Canvas::PushOpacityLayer(FLOAT opacity)
@@ -443,7 +445,7 @@ void Canvas::PushOpacityLayer(FLOAT opacity)
 		nullptr);
 }
 
-void Canvas::PushClip(const D2D1_RECT_F& rect)
+void Canvas::PushClip(const Gfx::Rect& rect)
 {
 	if (m_CanUseAxisAlignClip)
 	{
@@ -523,16 +525,16 @@ void Canvas::SetTextAntiAliasing(bool enable)
 	m_Target->SetTextAntialiasMode(enable ? D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE : D2D1_TEXT_ANTIALIAS_MODE_ALIASED);
 }
 
-void Canvas::Clear(const D2D1_COLOR_F& color)
+void Canvas::Clear(const Gfx::Color& color)
 {
 	if (!m_Target) return;
 
-	m_Target->Clear(color);
+	m_Target->Clear(ToD2D(color));
 }
 
-D2D1_POINT_2F Canvas::GetTextDrawPosition(TextFormat& format, const D2D1_RECT_F& rect) const
+Gfx::Point Canvas::GetTextDrawPosition(TextFormat& format, const Gfx::Rect& rect) const
 {
-	D2D1_POINT_2F drawPosition = D2D1::Point2F();
+	Gfx::Point drawPosition = Gfx::Point();
 	drawPosition.x = [&]()
 	{
 		if (!m_AccurateText)
@@ -567,7 +569,7 @@ D2D1_POINT_2F Canvas::GetTextDrawPosition(TextFormat& format, const D2D1_RECT_F&
 }
 
 bool Canvas::PrepareTextLayout(const std::wstring& srcStr, TextFormat& format,
-	const D2D1_RECT_F& rect, D2D1_POINT_2F& drawPosition, UINT32& strLen)
+	const Gfx::Rect& rect, Gfx::Point& drawPosition, UINT32& strLen)
 {
 	if (!m_Target || !format.IsInitialized()) return false;
 
@@ -587,9 +589,9 @@ bool Canvas::PrepareTextLayout(const std::wstring& srcStr, TextFormat& format,
 }
 
 bool Canvas::HitTestTextPoint(const std::wstring& srcStr, TextFormat& format,
-	const D2D1_RECT_F& rect, const D2D1_POINT_2F& point, UINT32& caretIndex, bool& isTrailing)
+	const Gfx::Rect& rect, const Gfx::Point& point, UINT32& caretIndex, bool& isTrailing)
 {
-	D2D1_POINT_2F drawPosition = D2D1::Point2F();
+	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
 	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
 
@@ -609,10 +611,10 @@ bool Canvas::HitTestTextPoint(const std::wstring& srcStr, TextFormat& format,
 	return true;
 }
 
-bool Canvas::GetCaretRect(const std::wstring& srcStr, TextFormat& format, const D2D1_RECT_F& rect,
-	UINT32 caretIndex, bool trailing, FLOAT width, D2D1_RECT_F& caretRect)
+bool Canvas::GetCaretRect(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+	UINT32 caretIndex, bool trailing, FLOAT width, Gfx::Rect& caretRect)
 {
-	D2D1_POINT_2F drawPosition = D2D1::Point2F();
+	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
 	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
 
@@ -678,9 +680,9 @@ bool Canvas::GetCaretRect(const std::wstring& srcStr, TextFormat& format, const 
 }
 
 bool Canvas::GetAdjacentCaretIndex(const std::wstring& srcStr, TextFormat& format,
-	const D2D1_RECT_F& rect, UINT32 caretIndex, bool forward, UINT32& adjacentIndex)
+	const Gfx::Rect& rect, UINT32 caretIndex, bool forward, UINT32& adjacentIndex)
 {
-	D2D1_POINT_2F drawPosition = D2D1::Point2F();
+	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
 	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
 
@@ -712,10 +714,10 @@ bool Canvas::GetAdjacentCaretIndex(const std::wstring& srcStr, TextFormat& forma
 	return true;
 }
 
-bool Canvas::GetLineRange(const std::wstring& srcStr, TextFormat& format, const D2D1_RECT_F& rect,
+bool Canvas::GetLineRange(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
 	UINT32 caretIndex, UINT32& lineStart, UINT32& lineEnd)
 {
-	D2D1_POINT_2F drawPosition = D2D1::Point2F();
+	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
 	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
 
@@ -752,12 +754,12 @@ bool Canvas::GetLineRange(const std::wstring& srcStr, TextFormat& format, const 
 }
 
 bool Canvas::GetTextRangeRects(const std::wstring& srcStr, TextFormat& format,
-	const D2D1_RECT_F& rect, UINT32 start, UINT32 length, std::vector<D2D1_RECT_F>& rects)
+	const Gfx::Rect& rect, UINT32 start, UINT32 length, std::vector<Gfx::Rect>& rects)
 {
 	rects.clear();
 	if (length == 0U) return true;
 
-	D2D1_POINT_2F drawPosition = D2D1::Point2F();
+	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
 	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
 
@@ -783,19 +785,19 @@ bool Canvas::GetTextRangeRects(const std::wstring& srcStr, TextFormat& format,
 		if (m.width <= 0.0f || m.height <= 0.0f) continue;
 
 		const FLOAT height = m.height > lineGap ? m.height - lineGap : m.height;
-		rects.push_back(D2D1::RectF(m.left, m.top, m.left + m.width, m.top + height));
+		rects.push_back(Gfx::Rect(m.left, m.top, m.left + m.width, m.top + height));
 	}
 
 	return true;
 }
 
-void Canvas::DrawTextW(const std::wstring& srcStr, TextFormat& format, const D2D1_RECT_F& rect,
-	const D2D1_COLOR_F& color, bool applyInlineFormatting)
+void Canvas::DrawTextW(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+	const Gfx::Color& color, bool applyInlineFormatting)
 {
 	auto solidBrush = GetCachedSolidColorBrush(color);
 	if (!solidBrush) return;
 
-	D2D1_POINT_2F drawPosition = D2D1::Point2F();
+	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
 	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return;
 
@@ -808,7 +810,7 @@ void Canvas::DrawTextW(const std::wstring& srcStr, TextFormat& format, const D2D
 		format.ApplyInlineColoring(m_Target.Get(), &drawPosition);
 
 		// Draw any 'shadow' effects
-		const D2D1_RECT_F drawRect = D2D1::RectF(
+		const Gfx::Rect drawRect = Gfx::Rect(
 			drawPosition.x, drawPosition.y, rect.right - rect.left, rect.bottom - rect.top);
 		format.ApplyInlineShadow(m_Target.Get(), solidBrush.Get(), strLen, drawRect);
 	}
@@ -834,7 +836,7 @@ void Canvas::DrawTextW(const std::wstring& srcStr, TextFormat& format, const D2D
 	}
 }
 
-bool Canvas::MeasureTextW(const std::wstring& str, TextFormat& format, D2D1_SIZE_F& size)
+bool Canvas::MeasureTextW(const std::wstring& str, TextFormat& format, Gfx::Size& size)
 {
 	std::wstring buffer;
 	const auto metrics = format.GetMetrics(format.ApplyInlineCase(str, buffer), !m_AccurateText);
@@ -843,7 +845,7 @@ bool Canvas::MeasureTextW(const std::wstring& str, TextFormat& format, D2D1_SIZE
 	return true;
 }
 
-bool Canvas::MeasureTextLinesW(const std::wstring& str, TextFormat& format, D2D1_SIZE_F& size, UINT32& lines)
+bool Canvas::MeasureTextLinesW(const std::wstring& str, TextFormat& format, Gfx::Size& size, UINT32& lines)
 {
 	format.m_TextFormat->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
 
@@ -867,7 +869,7 @@ bool Canvas::MeasureTextLinesW(const std::wstring& str, TextFormat& format, D2D1
 	return true;
 }
 
-void Canvas::DrawBitmap(Bitmap* bitmap, const D2D1_RECT_F& dstRect, const D2D1_RECT_F& srcRect)
+void Canvas::DrawBitmap(Bitmap* bitmap, const Gfx::Rect& dstRect, const Gfx::Rect& srcRect)
 {
 	for (auto& segment : bitmap->m_Segments)
 	{
@@ -903,7 +905,7 @@ void Canvas::DrawBitmap(Bitmap* bitmap, const D2D1_RECT_F& dstRect, const D2D1_R
 	}
 }
 
-void Canvas::DrawTiledBitmap(Bitmap* bitmap, const D2D1_RECT_F& dstRect, const D2D1_RECT_F& srcRect)
+void Canvas::DrawTiledBitmap(Bitmap* bitmap, const Gfx::Rect& dstRect, const Gfx::Rect& srcRect)
 {
 	const FLOAT width = (FLOAT)bitmap->m_Width;
 	const FLOAT height = (FLOAT)bitmap->m_Height;
@@ -916,8 +918,8 @@ void Canvas::DrawTiledBitmap(Bitmap* bitmap, const D2D1_RECT_F& dstRect, const D
 		const FLOAT w = (dstRect.right - x) > width ? width : (dstRect.right - x);
 		const FLOAT h = (dstRect.bottom - y) > height ? height : (dstRect.bottom - y);
 
-		const auto dst = D2D1::RectF(x, y, x + w, y + h);
-		const auto src = D2D1::RectF(0.0f, 0.0f, w, h);
+		const auto dst = Gfx::Rect(x, y, x + w, y + h);
+		const auto src = Gfx::Rect(0.0f, 0.0f, w, h);
 		DrawBitmap(bitmap, dst, src);
 
 		x += width;
@@ -929,7 +931,7 @@ void Canvas::DrawTiledBitmap(Bitmap* bitmap, const D2D1_RECT_F& dstRect, const D
 	}
 }
 
-void Canvas::DrawMaskedTexture(RenderTexture& content, RenderTexture& mask, const D2D1_POINT_2F& logicalPosition)
+void Canvas::DrawMaskedTexture(RenderTexture& content, RenderTexture& mask, const Gfx::Point& logicalPosition)
 {
 	if (!content.GetBitmap()->HasDeviceResources() || !mask.GetBitmap()->HasDeviceResources()) return;
 
@@ -949,8 +951,8 @@ void Canvas::DrawMaskedTexture(RenderTexture& content, RenderTexture& mask, cons
 	m_Target->SetUnitMode(unitMode);
 }
 
-void Canvas::DrawMaskedBitmap(Bitmap* bitmap, Bitmap* maskBitmap, const D2D1_RECT_F& dstRect,
-	const D2D1_RECT_F& srcRect, const D2D1_RECT_F& srcRect2)
+void Canvas::DrawMaskedBitmap(Bitmap* bitmap, Bitmap* maskBitmap, const Gfx::Rect& dstRect,
+	const Gfx::Rect& srcRect, const Gfx::Rect& srcRect2)
 {
 	if (!bitmap || !maskBitmap) return;
 
@@ -964,7 +966,7 @@ void Canvas::DrawMaskedBitmap(Bitmap* bitmap, Bitmap* maskBitmap, const D2D1_REC
 	const FLOAT width = (FLOAT)bitmap->m_Width;
 	const FLOAT height = (FLOAT)bitmap->m_Height;
 
-	auto getRectSubRegion = [&width, &height](const D2D1_RECT_F& r1, const D2D1_RECT_F& r2) -> D2D1_RECT_F
+	auto getRectSubRegion = [&width, &height](const Gfx::Rect& r1, const Gfx::Rect& r2) -> D2D1_RECT_F
 	{
 		return D2D1::RectF(
 			r1.left / width * r2.right + r2.left,
@@ -1023,7 +1025,7 @@ void Canvas::DrawMaskedBitmap(Bitmap* bitmap, Bitmap* maskBitmap, const D2D1_REC
 	}
 }
 
-bool Canvas::DrawSvg(Svg* svg, const D2D1_RECT_F& dstRect, const D2D1_RECT_F* clipRect)
+bool Canvas::DrawSvg(Svg* svg, const Gfx::Rect& dstRect, const Gfx::Rect* clipRect)
 {
 	if (!svg || !svg->m_Document || svg->m_Size.width <= 0.0f || svg->m_Size.height <= 0.0f) return false;
 
@@ -1069,7 +1071,7 @@ bool Canvas::DrawSvg(Svg* svg, const D2D1_RECT_F& dstRect, const D2D1_RECT_F* cl
 	return true;
 }
 
-void Canvas::FillRectangle(const D2D1_RECT_F& rect, const D2D1_COLOR_F& color)
+void Canvas::FillRectangle(const Gfx::Rect& rect, const Gfx::Color& color)
 {
 	auto solidBrush = GetCachedSolidColorBrush(color);
 	if (!solidBrush) return;
@@ -1077,7 +1079,7 @@ void Canvas::FillRectangle(const D2D1_RECT_F& rect, const D2D1_COLOR_F& color)
 	m_Target->FillRectangle(rect, solidBrush.Get());
 }
 
-void Canvas::FillGradientRectangle(const D2D1_RECT_F& rect, const D2D1_COLOR_F& color1, const D2D1_COLOR_F& color2, const FLOAT& angle)
+void Canvas::FillGradientRectangle(const Gfx::Rect& rect, const Gfx::Color& color1, const Gfx::Color& color2, const FLOAT& angle)
 {
 	// D2D requires 2 points to draw the gradient along where GDI+ just requires a rectangle. To
 	// mimic GDI+ for SolidColor2, we have to find and swap the starting and ending points of where
@@ -1086,36 +1088,33 @@ void Canvas::FillGradientRectangle(const D2D1_RECT_F& rect, const D2D1_COLOR_F& 
 	// D2D gradient options below:
 	//  Gfx::BuildInlineGradientBrushes
 	//  Gfx::Shape::CreateLinearGradient
-	D2D1_POINT_2F start = Util::FindEdgePoint(angle + 180.0f, rect.left, rect.top, rect.right, rect.bottom);
-	D2D1_POINT_2F end = Util::FindEdgePoint(angle, rect.left, rect.top, rect.right, rect.bottom);
+	Gfx::Point start = Util::FindEdgePoint(angle + 180.0f, rect.left, rect.top, rect.right, rect.bottom);
+	Gfx::Point end = Util::FindEdgePoint(angle, rect.left, rect.top, rect.right, rect.bottom);
 
-	Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> pGradientStops;
-
-	D2D1_GRADIENT_STOP gradientStops[2] = { 0 };
-	gradientStops[0].color = color1;
-	gradientStops[0].position = 0.0f;
-	gradientStops[1].color = color2;
-	gradientStops[1].position = 1.0f;
-
+	const D2D1_GRADIENT_STOP stops[] = {
+		{ 0.0f, ToD2D(color1) },
+		{ 1.0f, ToD2D(color2) }
+	};
+	Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> collection;
 	HRESULT hr = m_Target->CreateGradientStopCollection(
-		gradientStops,
-		2,
+		stops,
+		_countof(stops),
 		D2D1_GAMMA_2_2,
 		D2D1_EXTEND_MODE_CLAMP,
-		pGradientStops.GetAddressOf());
+		collection.GetAddressOf());
 	if (FAILED(hr)) return;
 
 	Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> brush;
 	hr = m_Target->CreateLinearGradientBrush(
 		D2D1::LinearGradientBrushProperties(start, end),
-		pGradientStops.Get(),
+		collection.Get(),
 		brush.GetAddressOf());
 	if (FAILED(hr)) return;
 
 	m_Target->FillRectangle(rect, brush.Get());
 }
 
-void Canvas::DrawLine(const D2D1_COLOR_F& color, FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT strokeWidth)
+void Canvas::DrawLine(const Gfx::Color& color, FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT strokeWidth)
 {
 	auto solidBrush = GetCachedSolidColorBrush(color);
 	if (!solidBrush) return;
@@ -1142,7 +1141,7 @@ void Canvas::DrawGeometry(Shape& shape, int xPos, int yPos)
 	switch (shape.m_StrokeType)
 	{
 	case Shape::StrokeType::Default:
-		stroke = GetCachedSolidColorBrush(D2D1::ColorF(D2D1::ColorF::Black));
+		stroke = GetCachedSolidColorBrush(Gfx::Color(Gfx::Color::Black));
 		break;
 
 	case Shape::StrokeType::Custom:
@@ -1161,13 +1160,13 @@ void Canvas::DrawGeometry(Shape& shape, int xPos, int yPos)
 	m_Target->SetTransform(worldTransform);
 }
 
-Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> Canvas::GetCachedSolidColorBrush(const D2D1_COLOR_F& color)
+Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> Canvas::GetCachedSolidColorBrush(const Gfx::Color& color)
 {
 	auto iter = m_SolidColorBrushCache.find(color);
 	if (iter != m_SolidColorBrushCache.end()) return iter->second;
 
 	Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
-	HRESULT hr = m_Target->CreateSolidColorBrush(color, brush.GetAddressOf());
+	HRESULT hr = m_Target->CreateSolidColorBrush(ToD2D(color), brush.GetAddressOf());
 	if (FAILED(hr)) return nullptr;
 
 	const size_t maxCacheSize = 64;

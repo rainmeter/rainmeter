@@ -191,7 +191,7 @@ LRESULT CALLBACK MouseProc(int nCode, WPARAM wParam, LPARAM lParam)
 
 MeasureMouse::MeasureMouse(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_Mouse(skin),
-	m_CaptureOverlayColor(D2D1::ColorF(0, 0, 0, 0)),
+	m_CaptureOverlayColor(Gfx::Color{}),
 	m_RelativeToSkin(true),
 	m_RequireDragging(false),
 	m_Dragging(false),
@@ -253,7 +253,7 @@ void MeasureMouse::ReadOptions(ConfigParser::OptionReader& reader)
 	reader.ReadActionString<"X1MouseDragAction">(m_X1DragAction);
 	reader.ReadActionString<"X2MouseDragAction">(m_X2DragAction);
 
-	m_CaptureOverlayColor = reader.ReadColor<"CaptureOverlayColor">(D2D1::ColorF(0, 0, 0, 0));
+	m_CaptureOverlayColor = reader.ReadColor<"CaptureOverlayColor">(Gfx::Color{});
 	m_CaptureOverlayCursor = Mouse::GetCursorTypeFromName(GetSkin(), reader.ReadString<"CaptureOverlayCursorName">(L"ARROW"));
 
 	m_RelativeToSkin = reader.ReadBool<"RelativeToSkin">(true);

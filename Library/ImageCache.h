@@ -53,7 +53,7 @@ struct ankerl::unordered_dense::hash<ImageOptions>
 		{
 			for (int j = 0; j < 4; j += 2)
 			{
-				hash = mixFloatPair(hash, opt.m_ColorMatrix.m[i][j], opt.m_ColorMatrix.m[i][j + 1]);
+				hash = mixFloatPair(hash, opt.m_ColorMatrix[i][j], opt.m_ColorMatrix[i][j + 1]);
 			}
 		}
 

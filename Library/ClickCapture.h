@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <d2d1.h>
+#include "../Common/Gfx/Types.h"
 #include "Mouse.h"
 
 class MeasureMouse;
@@ -10,7 +10,7 @@ class MeasureMouse;
 namespace ClickCapture {
 
 void Initialize();
-bool Start(MeasureMouse* owner, const D2D1_COLOR_F& color, MOUSECURSOR cursorType);
+bool Start(MeasureMouse* owner, const Gfx::Color& color, MOUSECURSOR cursorType);
 void Stop(MeasureMouse* owner);
 bool IsOwner(const MeasureMouse* owner);
 bool IsOverlayWindow(HWND window);

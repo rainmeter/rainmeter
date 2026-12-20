@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "Meter.h"
 #include "GeneralImage.h"
 
@@ -31,9 +32,9 @@ private:
 	void DisposeBuffer();
 	void CreateBuffer();
 
-	D2D1_COLOR_F m_PrimaryColor;
-	D2D1_COLOR_F m_SecondaryColor;
-	D2D1_COLOR_F m_OverlapColor;
+	Gfx::Color m_PrimaryColor;
+	Gfx::Color m_SecondaryColor;
+	Gfx::Color m_OverlapColor;
 
 	int m_MeterPos;							// New value placement position
 	bool m_Autoscale;

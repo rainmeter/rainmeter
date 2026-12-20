@@ -145,14 +145,14 @@ MeterTextEdit::MeterTextEdit(Skin* skin, const WCHAR* name) : MeterStringBase(sk
 	m_RegExpError(false),
 	m_InputCase(TEXTCASE_NONE),
 	m_CaretDrawnVisible(false),
-	m_CaretColor(D2D1::ColorF(D2D1::ColorF::Black)),
-	m_SelectionColor(D2D1::ColorF(D2D1::ColorF::SteelBlue, 0.5f)),
-	m_FocusBorderColor(D2D1::ColorF(D2D1::ColorF::Black, 0.0f)),
+	m_CaretColor(Gfx::Color(Gfx::Color::Black)),
+	m_SelectionColor(Gfx::Color(Gfx::Color::SteelBlue, 0.5f)),
+	m_FocusBorderColor(Gfx::Color{}),
 	m_FocusBorderWidth(1.0f),
 	m_CaretPos(0U),
 	m_SelectionAnchor(0U),
 	m_CaretTrailing(false),
-	m_PlaceholderColor(D2D1::ColorF(D2D1::ColorF::Black)),
+	m_PlaceholderColor(Gfx::Color(Gfx::Color::Black)),
 	m_PlaceholderFontSize(10.0f),
 	m_PlaceholderStyle(NORMAL),
 	m_PlaceholderFormat(),
@@ -238,7 +238,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 		// back to where a new field has them, rather than clamped: nothing here is the user's.
 		m_SelectionAnchor = m_CaretPos = 0U;
 		m_CaretTrailing = false;
-		m_TextOffset = D2D1::Point2F();
+		m_TextOffset = Gfx::Point();
 		ClearUndoHistory();
 	}
 
@@ -308,7 +308,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	reader.ReadActionString<"OnFocusAction">(m_OnFocusAction);
 	reader.ReadActionString<"OnDismissAction">(m_OnDismissAction);
 
-	m_FocusBorderColor = reader.ReadColor<"FocusBorderColor">(D2D1::ColorF(D2D1::ColorF::Black, 0.0f));
+	m_FocusBorderColor = reader.ReadColor<"FocusBorderColor">(Gfx::Color{});
 	if (m_FocusBorderColor.a > 0.0f)
 	{
 		m_FocusBorderWidth = (FLOAT)reader.ReadFloat<"FocusBorderWidth">(1.0);
@@ -323,7 +323,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	if (!m_PlaceholderText.empty())
 	{
 		// Only read once there is a placeholder to draw, so a meter without one pays nothing here.
-		D2D1_COLOR_F dimmed = m_Color;
+		Gfx::Color dimmed = m_Color;
 		dimmed.a *= 0.4f;
 		m_PlaceholderColor = reader.ReadColor<"PlaceholderFontColor">(dimmed);
 
@@ -364,7 +364,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	// The default is the system highlight at half alpha, since the highlight is drawn behind the
 	// text rather than under a recolored run of it.
 	const COLORREF highlight = GetSysColor(COLOR_HIGHLIGHT);
-	m_SelectionColor = reader.ReadColor<"SelectionColor">(D2D1::ColorF(
+	m_SelectionColor = reader.ReadColor<"SelectionColor">(Gfx::Color(
 		GetRValue(highlight) / 255.0f,
 		GetGValue(highlight) / 255.0f,
 		GetBValue(highlight) / 255.0f,
@@ -546,20 +546,20 @@ void MeterTextEdit::EnsureCaretVisible()
 	// which is drawn through the same offset, is not left scrolled off by the text that was there.
 	if (m_String.empty())
 	{
-		m_TextOffset = D2D1::Point2F();
+		m_TextOffset = Gfx::Point();
 		return;
 	}
 
 	Gfx::Canvas& canvas = m_Skin->GetCanvas();
 	ApplyTextState(canvas);
 
-	D2D1_RECT_F caret = { 0 };
+	Gfx::Rect caret = { 0 };
 	if (!canvas.GetCaretRect(
 		m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, 1.0f, caret)) return;
 
 	// The caret comes back in screen space, so comparing it against the unscrolled box gives the
 	// distance the text has to move for it to come into view.
-	const D2D1_RECT_F box = GetMeterRectPadding();
+	const Gfx::Rect box = GetMeterRectPadding();
 
 	if (caret.right > box.right) m_TextOffset.x += caret.right - box.right;
 	else if (caret.left < box.left) m_TextOffset.x -= box.left - caret.left;
@@ -583,10 +583,10 @@ void MeterTextEdit::ClampTextOffset()
 
 	// The caret position after the last character sits at the end of the text, so it gives that
 	// edge back without measuring the string again.
-	D2D1_RECT_F endCaret = { 0 };
+	Gfx::Rect endCaret = { 0 };
 	if (!canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), (UINT32)m_String.length(), true, 1.0f, endCaret)) return;
 
-	const D2D1_RECT_F box = GetMeterRectPadding();
+	const Gfx::Rect box = GetMeterRectPadding();
 
 	if (endCaret.right < box.right)
 	{
@@ -609,7 +609,7 @@ FLOAT MeterTextEdit::GetLineHeight()
 	// Taken from the caret at the start of the text rather than from the font, so that whatever the
 	// layout made of the line - a fallback font among the metrics, or a format that asked for more
 	// leading - is what a line steps by.
-	D2D1_RECT_F caret = { 0 };
+	Gfx::Rect caret = { 0 };
 	if (!canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), 0U, false, 1.0f, caret))
 	{
 		return 0.0f;
@@ -633,7 +633,7 @@ void MeterTextEdit::ScrollByLine(int lines)
 
 void MeterTextEdit::ResetScroll()
 {
-	m_TextOffset = D2D1::Point2F();
+	m_TextOffset = Gfx::Point();
 }
 
 void MeterTextEdit::DrawFocusBorder(Gfx::Canvas& canvas)
@@ -653,10 +653,10 @@ void MeterTextEdit::DrawFocusBorder(Gfx::Canvas& canvas)
 
 	// Drawn as four strips that meet rather than overlap at the corners, so a semi-transparent
 	// colour does not blend against itself there.
-	canvas.FillRectangle(D2D1::RectF(left, top, right, top + w), m_FocusBorderColor);
-	canvas.FillRectangle(D2D1::RectF(left, bottom - w, right, bottom), m_FocusBorderColor);
-	canvas.FillRectangle(D2D1::RectF(left, top + w, left + w, bottom - w), m_FocusBorderColor);
-	canvas.FillRectangle(D2D1::RectF(right - w, top + w, right, bottom - w), m_FocusBorderColor);
+	canvas.FillRectangle(Gfx::Rect(left, top, right, top + w), m_FocusBorderColor);
+	canvas.FillRectangle(Gfx::Rect(left, bottom - w, right, bottom), m_FocusBorderColor);
+	canvas.FillRectangle(Gfx::Rect(left, top + w, left + w, bottom - w), m_FocusBorderColor);
+	canvas.FillRectangle(Gfx::Rect(right - w, top + w, right, bottom - w), m_FocusBorderColor);
 }
 
 bool MeterTextEdit::IsCaretVisible() const
@@ -776,7 +776,7 @@ void MeterTextEdit::Reset()
 	m_CaretTrailing = false;
 	m_CaretBlinkStart = GetTickCount64();
 	m_LastEditKind = EditKind::None;
-	m_TextOffset = D2D1::Point2F();
+	m_TextOffset = Gfx::Point();
 	ClearUndoHistory();
 
 	// m_Submitted is left as it was, as Clear() leaves it: OnSubmitAction resetting the field is a
@@ -883,7 +883,7 @@ bool MeterTextEdit::SetCaretFromPoint(int x, int y, bool extend)
 	UINT32 caretPos = 0U;
 	bool trailing = false;
 	if (!canvas.HitTestTextPoint(m_String, *m_TextFormat, GetTextRect(),
-		D2D1::Point2F((FLOAT)x, (FLOAT)y), caretPos, trailing))
+		Gfx::Point((FLOAT)x, (FLOAT)y), caretPos, trailing))
 	{
 		return false;
 	}
@@ -1359,8 +1359,8 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		{
 			ApplyTextState(canvas);
 
-			const D2D1_RECT_F meterRect = GetTextRect();
-			D2D1_RECT_F caretRect = { 0 };
+			const Gfx::Rect meterRect = GetTextRect();
+			Gfx::Rect caretRect = { 0 };
 			if (!canvas.GetCaretRect(
 				m_String, *m_TextFormat, meterRect, m_CaretPos, m_CaretTrailing, 1.0f, caretRect))
 			{
@@ -1376,7 +1376,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 			UINT32 caretPos = 0U;
 			bool trailing = false;
 			if (canvas.HitTestTextPoint(m_String, *m_TextFormat, meterRect,
-				D2D1::Point2F(caretRect.left, y), caretPos, trailing))
+				Gfx::Point(caretRect.left, y), caretPos, trailing))
 			{
 				MoveCaretTo(caretPos, shift, trailing);
 			}
@@ -1470,7 +1470,7 @@ void MeterTextEdit::DrawCaret(Gfx::Canvas& canvas)
 		caretWidth = 1UL;
 	}
 
-	D2D1_RECT_F caretRect = { 0 };
+	Gfx::Rect caretRect = { 0 };
 	if (canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, (FLOAT)caretWidth, caretRect))
 	{
 		canvas.FillRectangle(caretRect, m_CaretColor);
@@ -1483,7 +1483,7 @@ void MeterTextEdit::DrawSelection(Gfx::Canvas& canvas)
 
 	const UINT32 start = GetSelectionStart();
 
-	std::vector<D2D1_RECT_F> rects;
+	std::vector<Gfx::Rect> rects;
 	if (!canvas.GetTextRangeRects(m_String, *m_TextFormat, GetTextRect(),
 		start, GetSelectionEnd() - start, rects))
 	{

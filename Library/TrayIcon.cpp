@@ -463,13 +463,13 @@ void TrayIcon::ReadOptions(ConfigParser& parser)
 
 		if (m_MeterType == TRAY_METER_TYPE_HISTOGRAM)
 		{
-			auto toARGB = [](const D2D1_COLOR_F& color)
+			auto toARGB = [](const Gfx::Color& color)
 			{
 				return Gdiplus::Color::MakeARGB((BYTE)(255 * color.a), (BYTE)(255 * color.r), (BYTE)(255 * color.g), (BYTE)(255 * color.b));
 			};
 
-			m_ImageData->color1 = toARGB(trayMeasureScope.ReadColor<"TrayColor1">(D2D1::ColorF(0.0f, 100.0f / 255.0f, 0.0f, 1.0f)));
-			m_ImageData->color2 = toARGB(trayMeasureScope.ReadColor<"TrayColor2">(D2D1::ColorF(0.0f, 1.0f, 0.0f, 1.0f) ));
+			m_ImageData->color1 = toARGB(trayMeasureScope.ReadColor<"TrayColor1">(Gfx::Color(0.0f, 100.0f / 255.0f, 0.0f, 1.0f)));
+			m_ImageData->color2 = toARGB(trayMeasureScope.ReadColor<"TrayColor2">(Gfx::Color(0.0f, 1.0f, 0.0f, 1.0f) ));
 		}
 		else if (m_MeterType == TRAY_METER_TYPE_BITMAP)
 		{
