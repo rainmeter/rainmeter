@@ -1665,7 +1665,7 @@ void Rainmeter::ReadGeneralSettings(const std::wstring& iniFile)
 	m_DisableDragging = reader.ReadBool<"DisableDragging">(false);
 	m_DisableRDP = reader.ReadBool<"DisableRDP">(false);
 
-	m_DefaultSelectedColor = reader.ReadColor<"SelectedColor">(D2D1::ColorF(D2D1::ColorF::LightBlue));
+	m_DefaultSelectedColor = reader.ReadColor<"SelectedColor">(Gfx::Color(Gfx::Color::LightBlue));
 
 	reader.ReadString<"ConfigEditor">(m_SkinEditor, L"");
 	if (m_SkinEditor.empty())

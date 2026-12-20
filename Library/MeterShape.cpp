@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "MeterShape.h"
 #include "Logger.h"
-#include "../Common/Gfx/Util/D2DUtil.h"
+#include "../Common/Gfx/Util/Geometry.h"
 #include "../Common/Gfx/Shape.h"
 
 namespace {
@@ -189,7 +189,7 @@ void MeterShape::ReadOptions(ConfigParser::OptionReader& reader)
 		{
 			if (shape.IsCombined()) continue;
 
-			D2D1_RECT_F bounds = shape.GetBounds();
+			Gfx::Rect bounds = shape.GetBounds();
 			int shapeW = (int)ceil(bounds.right);  // Account for 'half-pixels'
 			int shapeH = (int)ceil(bounds.bottom);
 			if (newW < shapeW) newW = shapeW;
@@ -248,9 +248,9 @@ bool MeterShape::HitTest(int x, int y)
 		return false;
 	}
 
-	const D2D1_MATRIX_3X2_F& matrix = GetTransformationMatrix();
+	const Gfx::Transform& matrix = GetTransformationMatrix();
 
-	D2D1_POINT_2F point = D2D1::Point2F((FLOAT)(x - Meter::GetX()), (FLOAT)(y - Meter::GetY()));
+	Gfx::Point point = Gfx::Point((FLOAT)(x - Meter::GetX()), (FLOAT)(y - Meter::GetY()));
 	for (auto& shape : m_Shapes)
 	{
 		if (!shape.IsCombined() && shape.ContainsPoint(point, matrix))
@@ -360,14 +360,14 @@ bool MeterShape::CreateShape(std::wstring_view definition, ConfigParser& parser,
 		ReadFlagOrDefault(parser, values, size);
 		ReadFlagOrDefault(parser, values, open);
 
-		const auto sweepDirection = sweep ? D2D1_SWEEP_DIRECTION_CLOCKWISE : D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE;
-		const auto arcSize = size ? D2D1_ARC_SIZE_SMALL : D2D1_ARC_SIZE_LARGE;
-		const auto figureEnd = open ? D2D1_FIGURE_END_OPEN : D2D1_FIGURE_END_CLOSED;
+		const auto sweepDirection = sweep ? Gfx::SweepDirection::Clockwise : Gfx::SweepDirection::CounterClockwise;
+		const auto arcSize = size ? Gfx::ArcSize::Small : Gfx::ArcSize::Large;
+		const auto figureEnd = open ? Gfx::FigureEnd::Open : Gfx::FigureEnd::Closed;
 		auto shape = Gfx::Shape::Arc(x1, y1, x2, y2, xRadius, yRadius, angle, sweepDirection, arcSize, figureEnd);
 
 		// Set the 'Fill Color' to transparent for open shapes.
 		// This can be overridden if an actual 'Fill Color' is defined.
-		if (open && shape) shape->SetFill(Gfx::Util::c_Transparent_Color_F);
+		if (open && shape) shape->SetFill(Gfx::Color{});
 
 		return addShape(std::move(shape));
 	}
@@ -388,7 +388,7 @@ bool MeterShape::CreateShape(std::wstring_view definition, ConfigParser& parser,
 		{
 			// Set the 'Fill Color' to transparent for open shapes.
 			// This can be overridden if an actual 'Fill Color' is defined.
-			if (open && shape) shape->SetFill(Gfx::Util::c_Transparent_Color_F);
+			if (open && shape) shape->SetFill(Gfx::Color{});
 
 			return addShape(std::move(shape));
 		};
@@ -398,7 +398,7 @@ bool MeterShape::CreateShape(std::wstring_view definition, ConfigParser& parser,
 		const auto controlPoint = ConsumeValue(values);
 		if (!controlPoint)
 		{
-			return addCurve(Gfx::Shape::QuadraticCurve(x1, y1, x2, y2, cx1, cy1, D2D1_FIGURE_END_OPEN));
+			return addCurve(Gfx::Shape::QuadraticCurve(x1, y1, x2, y2, cx1, cy1, Gfx::FigureEnd::Open));
 		}
 
 		FLOAT cy2 = 0.0f;
@@ -406,20 +406,20 @@ bool MeterShape::CreateShape(std::wstring_view definition, ConfigParser& parser,
 		{
 			open = parser.ParseInt(*controlPoint, 0) == 0;
 			return addCurve(Gfx::Shape::QuadraticCurve(x1, y1, x2, y2, cx1, cy1,
-				open ? D2D1_FIGURE_END_OPEN : D2D1_FIGURE_END_CLOSED));
+				open ? Gfx::FigureEnd::Open : Gfx::FigureEnd::Closed));
 		}
 
 		const FLOAT cx2 = (FLOAT)parser.ParseDouble(*controlPoint, 0.0);
 		ReadFlag(parser, values, open);
 
 		return addCurve(Gfx::Shape::Curve(x1, y1, x2, y2, cx1, cy1, cx2, cy2,
-			open ? D2D1_FIGURE_END_OPEN : D2D1_FIGURE_END_CLOSED));
+			open ? Gfx::FigureEnd::Open : Gfx::FigureEnd::Closed));
 	}
 	else if (values.Consume(L"Path1"))
 	{
 		values.ConsumeWhitespace();
 		auto opt = ReadShapeOption(reader, std::wstring(values.Remaining()));
-		if (opt.empty() || !ParsePath(parser, opt, D2D1_FILL_MODE_WINDING, keyId))
+		if (opt.empty() || !ParsePath(parser, opt, Gfx::FillMode::Winding, keyId))
 		{
 			LogErrorF(this, L"%s: Path shape has invalid parameters: %s", GetShapeName(keyId), opt.c_str());
 			return false;
@@ -431,7 +431,7 @@ bool MeterShape::CreateShape(std::wstring_view definition, ConfigParser& parser,
 	{
 		values.ConsumeWhitespace();
 		auto opt = ReadShapeOption(reader, std::wstring(values.Remaining()));
-		if (opt.empty() || !ParsePath(parser, opt, D2D1_FILL_MODE_ALTERNATE, keyId))
+		if (opt.empty() || !ParsePath(parser, opt, Gfx::FillMode::Alternate, keyId))
 		{
 			LogErrorF(this, L"%s: Path shape has invalid parameters: %s", GetShapeName(keyId), opt.c_str());
 			return false;
@@ -502,18 +502,18 @@ bool MeterShape::CreateCombinedShape(ConfigParser& parser, size_t shapeId, std::
 	m_Shapes[parentId].SetCombined();
 
 	// Bake the parent shape's transform into the copied geometry.
-	m_Shapes[shapeId].CombineWith(nullptr, D2D1_COMBINE_MODE_UNION);
+	m_Shapes[shapeId].CombineWith(nullptr, Gfx::CombineMode::Union);
 
 	while (!combine.IsConsumed())
 	{
 		StringParser option(ConsumeOption(combine));
 		if (option.IsConsumed()) continue;
 
-		D2D1_COMBINE_MODE mode = D2D1_COMBINE_MODE_FORCE_DWORD;
-		if (option.Consume(L"Union")) mode = D2D1_COMBINE_MODE_UNION;
-		else if (option.Consume(L"Xor")) mode = D2D1_COMBINE_MODE_XOR;
-		else if (option.Consume(L"Intersect")) mode = D2D1_COMBINE_MODE_INTERSECT;
-		else if (option.Consume(L"Exclude")) mode = D2D1_COMBINE_MODE_EXCLUDE;
+		Gfx::CombineMode mode;
+		if (option.Consume(L"Union")) mode = Gfx::CombineMode::Union;
+		else if (option.Consume(L"Xor")) mode = Gfx::CombineMode::Xor;
+		else if (option.Consume(L"Intersect")) mode = Gfx::CombineMode::Intersect;
+		else if (option.Consume(L"Exclude")) mode = Gfx::CombineMode::Exclude;
 		else
 		{
 			if (ParseTransformModifers(parser, m_Shapes[shapeId], option, shapeId)) continue;
@@ -555,17 +555,17 @@ bool MeterShape::CreateCombinedShape(ConfigParser& parser, size_t shapeId, std::
 
 void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, ConfigParser& parser, ConfigParser::OptionReader& reader, bool recursive, size_t shapeId)
 {
-	auto parseCap = [this, shapeId](StringParser& cap) -> D2D1_CAP_STYLE
+	auto parseCap = [this, shapeId](StringParser& cap) -> Gfx::CapStyle
 	{
-		if (cap.Consume(L"Flat", StringParser::SkipWhitespace)) return D2D1_CAP_STYLE_FLAT;
-		else if (cap.Consume(L"Square", StringParser::SkipWhitespace)) return D2D1_CAP_STYLE_SQUARE;
-		else if (cap.Consume(L"Round", StringParser::SkipWhitespace)) return D2D1_CAP_STYLE_ROUND;
-		else if (cap.Consume(L"Triangle", StringParser::SkipWhitespace)) return D2D1_CAP_STYLE_TRIANGLE;
+		if (cap.Consume(L"Flat", StringParser::SkipWhitespace)) return Gfx::CapStyle::Flat;
+		else if (cap.Consume(L"Square", StringParser::SkipWhitespace)) return Gfx::CapStyle::Square;
+		else if (cap.Consume(L"Round", StringParser::SkipWhitespace)) return Gfx::CapStyle::Round;
+		else if (cap.Consume(L"Triangle", StringParser::SkipWhitespace)) return Gfx::CapStyle::Triangle;
 		else
 		{
 			const std::wstring style(cap.ConsumeRest(StringParser::SkipWhitespace));
 			if (!style.empty()) LogErrorF(this, L"%s: Invalid cap style: %s", GetShapeName(shapeId), style.c_str());
-			return D2D1_CAP_STYLE_FLAT;
+			return Gfx::CapStyle::Flat;
 		}
 	};
 
@@ -645,12 +645,12 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 				continue;
 			}
 
-			D2D1_LINE_JOIN join = D2D1_LINE_JOIN_MITER;
+			Gfx::LineJoin join = Gfx::LineJoin::Miter;
 			StringParser joinStyle(*style);
-			if (joinStyle.ConsumeRest(L"Miter")) join = D2D1_LINE_JOIN_MITER;
-			else if (joinStyle.ConsumeRest(L"Bevel")) join = D2D1_LINE_JOIN_BEVEL;
-			else if (joinStyle.ConsumeRest(L"Round")) join = D2D1_LINE_JOIN_ROUND;
-			else if (joinStyle.ConsumeRest(L"MiterOrBevel")) join = D2D1_LINE_JOIN_MITER_OR_BEVEL;
+			if (joinStyle.ConsumeRest(L"Miter")) join = Gfx::LineJoin::Miter;
+			else if (joinStyle.ConsumeRest(L"Bevel")) join = Gfx::LineJoin::Bevel;
+			else if (joinStyle.ConsumeRest(L"Round")) join = Gfx::LineJoin::Round;
+			else if (joinStyle.ConsumeRest(L"MiterOrBevel")) join = Gfx::LineJoin::MiterOrBevel;
 			else
 			{
 				LogWarningF(this, L"%s: Invalid line join style: %s", GetShapeName(shapeId), std::wstring(*style).c_str());
@@ -870,32 +870,26 @@ bool MeterShape::ParseGradient(Gfx::Shape& shape, ConfigParser& parser, Gfx::Bru
 	params.ConsumeWhitespace();
 	if (params.IsConsumed()) return false;
 
-	auto parseGradientStops = [&]() -> std::vector<D2D1_GRADIENT_STOP>
+	auto parseGradientStops = [&]() -> Gfx::GradientStopCollection
 	{
-		std::vector<D2D1_GRADIENT_STOP> stops;
+		Gfx::GradientStopCollection stops;
 		while (const auto param = ConsumeValue(params, L'|'))
 		{
-			auto& stop = stops.emplace_back();
-
-			// A stop is a color and a position, anything else leaves it at its default.
 			StringParser values(*param);
 			const auto color = ConsumeValue(values, L';');
 			const auto position = ConsumeValue(values, L';');
 			if (color && position && !ConsumeValue(values, L';'))
 			{
-				stop.color = parser.ParseColor(*color);
-				stop.position = (FLOAT)parser.ParseDouble(*position, 0.0);
+				const auto parsedColor = parser.ParseColor(*color);
+				stops.Add((float)parser.ParseDouble(*position, 0.0), parsedColor);
+			}
+			else
+			{
+				stops.Add(0.0f, {});
 			}
 		}
 
-		// If gradient only has 1 stop, add a transparent stop at appropriate place
-		if (stops.size() == 1)
-		{
-			D2D1_GRADIENT_STOP stop = D2D1::GradientStop(0.0f, Gfx::Util::c_Transparent_Color_F);
-			if (stops[0].position < 0.5f) stop.position = 1.0f;
-			stops.push_back(stop);
-		}
-
+		stops.AddTransparentStopIfSingle();
 		return stops;
 	};
 
@@ -936,9 +930,9 @@ bool MeterShape::ParseGradient(Gfx::Shape& shape, ConfigParser& parser, Gfx::Bru
 			if (isStroke)
 			{
 				shape.SetStrokeFill(
-					D2D1::Point2F(offsetX, offsetY),
-					D2D1::Point2F(centerX, centerY),
-					D2D1::Point2F(radiusX, radiusY),
+					Gfx::Point(offsetX, offsetY),
+					Gfx::Point(centerX, centerY),
+					Gfx::Point(radiusX, radiusY),
 					std::move(stops),
 					altGamma);
 
@@ -946,9 +940,9 @@ bool MeterShape::ParseGradient(Gfx::Shape& shape, ConfigParser& parser, Gfx::Bru
 			}
 
 			shape.SetFill(
-				D2D1::Point2F(offsetX, offsetY),
-				D2D1::Point2F(centerX, centerY),
-				D2D1::Point2F(radiusX, radiusY),
+				Gfx::Point(offsetX, offsetY),
+				Gfx::Point(centerX, centerY),
+				Gfx::Point(radiusX, radiusY),
 				std::move(stops),
 				altGamma);
 
@@ -959,16 +953,8 @@ bool MeterShape::ParseGradient(Gfx::Shape& shape, ConfigParser& parser, Gfx::Bru
 	return false;
 }
 
-bool MeterShape::ParsePath(ConfigParser& parser, std::wstring_view options, D2D1_FILL_MODE fillMode, size_t shapeId)
+bool MeterShape::ParsePath(ConfigParser& parser, std::wstring_view options, Gfx::FillMode fillMode, size_t shapeId)
 {
-	auto createSegmentFlags = [](bool stroke, bool round) -> D2D1_PATH_SEGMENT
-	{
-		D2D1_PATH_SEGMENT flags = D2D1_PATH_SEGMENT_NONE;
-		if (stroke) flags |= D2D1_PATH_SEGMENT_FORCE_UNSTROKED;
-		if (round) flags |= D2D1_PATH_SEGMENT_FORCE_ROUND_LINE_JOIN;
-		return flags;
-	};
-
 	StringParser params(options);
 	const auto start = ConsumeValue(params, L'|');
 	if (!start) return false;
@@ -990,7 +976,7 @@ bool MeterShape::ParsePath(ConfigParser& parser, std::wstring_view options, D2D1
 	bool open = true;
 	bool setNoStroke = false;
 	bool setRoundJoin = false;
-	D2D1_POINT_2F currentPoint = D2D1::Point2F(startX, startY);
+	Gfx::Point currentPoint = Gfx::Point(startX, startY);
 
 	while (const auto param = ConsumeValue(params, L'|'))
 	{
@@ -1003,7 +989,7 @@ bool MeterShape::ParsePath(ConfigParser& parser, std::wstring_view options, D2D1
 
 			shape->AddPathLine(x, y);
 
-			currentPoint = D2D1::Point2F(x, y);
+			currentPoint = Gfx::Point(x, y);
 		}
 		else if (type.Consume(L"ArcTo"))
 		{
@@ -1027,10 +1013,10 @@ bool MeterShape::ParsePath(ConfigParser& parser, std::wstring_view options, D2D1
 			ReadFlagOrDefault(parser, type, size);
 
 			shape->AddPathArc(x, y, xRadius, yRadius, angle,
-				sweep ? D2D1_SWEEP_DIRECTION_CLOCKWISE : D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
-				size ? D2D1_ARC_SIZE_SMALL : D2D1_ARC_SIZE_LARGE);
+				sweep ? Gfx::SweepDirection::Clockwise : Gfx::SweepDirection::CounterClockwise,
+				size ? Gfx::ArcSize::Small : Gfx::ArcSize::Large);
 
-			currentPoint = D2D1::Point2F(x, y);
+			currentPoint = Gfx::Point(x, y);
 		}
 		else if (type.Consume(L"CurveTo"))
 		{
@@ -1056,17 +1042,17 @@ bool MeterShape::ParsePath(ConfigParser& parser, std::wstring_view options, D2D1
 				shape->AddPathQuadraticCurve(x, y, cx1, cy1);
 			}
 
-			currentPoint = D2D1::Point2F(x, y);
+			currentPoint = Gfx::Point(x, y);
 		}
 		else if (type.Consume(L"SetNoStroke"))
 		{
 			setNoStroke = parser.ParseInt(type.ConsumeRest(StringParser::SkipWhitespace), 0) != 0;
-			shape->SetPathSegmentFlags(createSegmentFlags(setNoStroke, setRoundJoin));
+			shape->SetPathSegmentFlags({ setNoStroke, setRoundJoin });
 		}
 		else if (type.Consume(L"SetRoundJoin"))
 		{
 			setRoundJoin = parser.ParseInt(type.ConsumeRest(StringParser::SkipWhitespace), 0) != 0;
-			shape->SetPathSegmentFlags(createSegmentFlags(setNoStroke, setRoundJoin));
+			shape->SetPathSegmentFlags({ setNoStroke, setRoundJoin });
 		}
 		else if (type.Consume(L"ClosePath"))
 		{
@@ -1082,11 +1068,11 @@ bool MeterShape::ParsePath(ConfigParser& parser, std::wstring_view options, D2D1
 
 	if (error) return false;
 
-	shape->ClosePath(open ? D2D1_FIGURE_END_OPEN : D2D1_FIGURE_END_CLOSED);
+	shape->ClosePath(open ? Gfx::FigureEnd::Open : Gfx::FigureEnd::Closed);
 
 	// Set the 'Fill Color' to transparent for open shapes.
 	// This can be overridden if an actual 'Fill Color' is defined.
-	if (open) shape->SetFill(Gfx::Util::c_Transparent_Color_F);
+	if (open) shape->SetFill(Gfx::Color{});
 
 	m_Shapes.emplace_back(std::move(*shape));
 

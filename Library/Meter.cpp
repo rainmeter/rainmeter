@@ -30,22 +30,22 @@ Meter::Meter(Skin* skin, const WCHAR* name) : Section(skin, name),
 	m_WDefined(false),
 	m_HDefined(false),
 	m_RelativeMeter(),
-	m_Transformation(D2D1::Matrix3x2F::Identity()),
+	m_Transformation(Gfx::Transform::Identity()),
 	m_ToolTipDisabled(false),
 	m_Mouse(skin, this),
 	m_MouseOver(false),
 	m_RelativeX(POSITION_ABSOLUTE),
 	m_RelativeY(POSITION_ABSOLUTE),
 	m_SolidBevel(BEVELTYPE_NONE),
-	m_BevelColor(Gfx::Util::c_Transparent_Color_F),
-	m_BevelColor2(Gfx::Util::c_Transparent_Color_F),
+	m_BevelColor(Gfx::Color{}),
+	m_BevelColor2(Gfx::Color{}),
 	m_SolidAngle(),
 	m_Padding(),
 	m_AntiAlias(false),
 	m_Initialized(false),
 	m_ContainerMeter(nullptr),
-	m_SolidColor(Gfx::Util::c_Transparent_Color_F),
-	m_SolidColor2(Gfx::Util::c_Transparent_Color_F)
+	m_SolidColor(Gfx::Color{}),
+	m_SolidColor2(Gfx::Color{})
 {
 }
 
@@ -165,10 +165,10 @@ void Meter::SetH(int h)
 	m_Skin->RequestWindowSizeCheck();
 }
 
-D2D1_RECT_F Meter::GetMeterRectPadding()
+Gfx::Rect Meter::GetMeterRectPadding()
 {
 	RECT rect = GetMeterRect();
-	return D2D1::RectF(
+	return Gfx::Rect(
 		rect.left + m_Padding.left,
 		rect.top + m_Padding.top,
 		rect.right + m_Padding.left - m_Padding.right,
@@ -343,7 +343,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	const int oldWidthPadding = GetWidthPadding();
 	const int oldHeightPadding = GetHeightPadding();
 
-	static const D2D1_RECT_F defPadding = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+	static const Gfx::Rect defPadding = Gfx::Rect(0.0f, 0.0f, 0.0f, 0.0f);
 	m_Padding = reader.ReadRect<"Padding">(defPadding);
 
 	const bool oldWDefined = m_WDefined;
@@ -380,10 +380,10 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	m_SolidBevel = (BEVELTYPE)reader.ReadInt<"BevelType">(BEVELTYPE_NONE);
-	m_BevelColor = reader.ReadColor<"BevelColor">(D2D1::ColorF(D2D1::ColorF::White));
-	m_BevelColor2 = reader.ReadColor<"BevelColor2">(D2D1::ColorF(D2D1::ColorF::Black));
+	m_BevelColor = reader.ReadColor<"BevelColor">(Gfx::Color(Gfx::Color::White));
+	m_BevelColor2 = reader.ReadColor<"BevelColor2">(Gfx::Color(Gfx::Color::Black));
 
-	m_SolidColor = reader.ReadColor<"SolidColor">(Gfx::Util::c_Transparent_Color_F);
+	m_SolidColor = reader.ReadColor<"SolidColor">(Gfx::Color{});
 	m_SolidColor2 = reader.ReadColor<"SolidColor2">(m_SolidColor);
 	m_SolidAngle = (FLOAT)reader.ReadFloat<"GradientAngle">(0.0);
 
@@ -409,7 +409,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_AntiAlias = reader.ReadBool<"AntiAlias">(false);
 
-	m_Transformation = D2D1::Matrix3x2F::Identity();
+	m_Transformation = Gfx::Transform::Identity();
 	const std::wstring& transformation = reader.ReadString<"TransformationMatrix">(L"");
 	if (!transformation.empty())
 	{
@@ -429,7 +429,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 
 		if (valid && values.IsConsumed())
 		{
-			m_Transformation = D2D1::Matrix3x2F(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
+			m_Transformation = Gfx::Transform(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
 		}
 		else
 		{
@@ -786,7 +786,7 @@ bool Meter::Draw(Gfx::Canvas& canvas)
 		const FLOAT x = (FLOAT)GetX();
 		const FLOAT y = (FLOAT)GetY();
 
-		const D2D1_RECT_F r = D2D1::RectF(x, y, x + (FLOAT)m_W, y + (FLOAT)m_H);
+		const Gfx::Rect r = Gfx::Rect(x, y, x + (FLOAT)m_W, y + (FLOAT)m_H);
 
 		if (m_SolidColor.r == m_SolidColor2.r && m_SolidColor.g == m_SolidColor2.g &&
 			m_SolidColor.b == m_SolidColor2.b && m_SolidColor.a == m_SolidColor2.a)
@@ -801,8 +801,8 @@ bool Meter::Draw(Gfx::Canvas& canvas)
 
 	if (m_SolidBevel != BEVELTYPE_NONE)
 	{
-		D2D1_COLOR_F lightColor = m_BevelColor;
-		D2D1_COLOR_F darkColor = m_BevelColor2;
+		Gfx::Color lightColor = m_BevelColor;
+		Gfx::Color darkColor = m_BevelColor2;
 
 		if (m_SolidBevel == BEVELTYPE_DOWN)
 		{
@@ -812,7 +812,7 @@ bool Meter::Draw(Gfx::Canvas& canvas)
 		// The bevel is drawn outside the meter
 		const FLOAT x = (FLOAT)GetX();
 		const FLOAT y = (FLOAT)GetY();
-		const D2D1_RECT_F rect = D2D1::RectF(
+		const Gfx::Rect rect = Gfx::Rect(
 			x - 2.0f,
 			y - 2.0f,
 			x + (FLOAT)m_W + 2.0f,
@@ -823,7 +823,7 @@ bool Meter::Draw(Gfx::Canvas& canvas)
 	return true;
 }
 
-void Meter::DrawBevel(Gfx::Canvas& canvas, const D2D1_RECT_F& rect, const D2D1_COLOR_F& light, const D2D1_COLOR_F& dark, const bool offsetMode)
+void Meter::DrawBevel(Gfx::Canvas& canvas, const Gfx::Rect& rect, const Gfx::Color& light, const Gfx::Color& dark, const bool offsetMode)
 {
 	// Simulate GDI+ "PixelOffsetModeHalf" offset mode
 	const FLOAT offset = offsetMode ? 0.0f : 0.5f;

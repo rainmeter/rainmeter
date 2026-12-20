@@ -188,7 +188,7 @@ bool MeterImage::Draw(Gfx::Canvas& canvas)
 
 		if (imageW == 0 || imageH == 0 || m_W == 0 || m_H == 0) return true;
 
-		D2D1_RECT_F meterRect = GetMeterRectPadding();
+		Gfx::Rect meterRect = GetMeterRectPadding();
 
 		FLOAT drawW = meterRect.right - meterRect.left;
 		FLOAT drawH = meterRect.bottom - meterRect.top;
@@ -202,7 +202,7 @@ bool MeterImage::Draw(Gfx::Canvas& canvas)
 			UINT imageMW = drawBitmap->GetWidth();
 			UINT imageMH = drawBitmap->GetHeight();
 
-			D2D1_RECT_F crop = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+			Gfx::Rect crop = Gfx::Rect(0.0f, 0.0f, 0.0f, 0.0f);
 			crop.right = (FLOAT)imageMW;
 			crop.bottom = (FLOAT)imageMH;
 
@@ -224,21 +224,21 @@ bool MeterImage::Draw(Gfx::Canvas& canvas)
 			}
 
 			canvas.DrawMaskedBitmap(
-				drawBitmap, maskBitmap, meterRect, D2D1::RectF(0.0f, 0.0f, (FLOAT)imageW, (FLOAT)imageH), crop);
+				drawBitmap, maskBitmap, meterRect, Gfx::Rect(0.0f, 0.0f, (FLOAT)imageW, (FLOAT)imageH), crop);
 		}
 
 		else if (drawW == imageW && drawH == imageH &&
 			m_ScaleMargins.left == 0 && m_ScaleMargins.top == 0 && m_ScaleMargins.right == 0 && m_ScaleMargins.bottom == 0)
 		{
-			canvas.DrawBitmap(drawBitmap, meterRect, D2D1::RectF(0.0f, 0.0f, drawW, drawH));
+			canvas.DrawBitmap(drawBitmap, meterRect, Gfx::Rect(0.0f, 0.0f, drawW, drawH));
 		}
 		else if (m_Tile)
 		{
-			canvas.DrawTiledBitmap(drawBitmap, meterRect, D2D1::RectF(0.0f, 0.0f, drawW, drawH));
+			canvas.DrawTiledBitmap(drawBitmap, meterRect, Gfx::Rect(0.0f, 0.0f, drawW, drawH));
 		}
 		else if (m_AspectRatioMode == AspectRatioMode::Fit || m_AspectRatioMode == AspectRatioMode::Crop)
 		{
-			D2D1_RECT_F crop = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+			Gfx::Rect crop = Gfx::Rect(0.0f, 0.0f, 0.0f, 0.0f);
 			crop.right = (FLOAT)imageW;
 			crop.bottom = (FLOAT)imageH;
 
@@ -278,7 +278,7 @@ bool MeterImage::Draw(Gfx::Canvas& canvas)
 				}
 			}
 
-			D2D1_RECT_F rect = meterRect;
+			Gfx::Rect rect = meterRect;
 			rect.right = rect.left + drawW;
 			rect.bottom = rect.top + drawH;
 

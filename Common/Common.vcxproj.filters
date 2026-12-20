@@ -40,7 +40,10 @@
     <ClCompile Include="Gfx\Canvas.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
-    <ClCompile Include="Gfx\Util\D2DUtil.cpp">
+    <ClCompile Include="Gfx\Util\Geometry.cpp">
+      <Filter>Gfx\Util</Filter>
+    </ClCompile>
+    <ClCompile Include="Gfx\Util\D2DGradientStops.cpp">
       <Filter>Gfx\Util</Filter>
     </ClCompile>
     <ClCompile Include="Gfx\Shape.cpp">
@@ -113,7 +116,19 @@
     <ClInclude Include="Gfx\Canvas.h">
       <Filter>Gfx</Filter>
     </ClInclude>
-    <ClInclude Include="Gfx\Util\D2DUtil.h">
+    <ClInclude Include="Gfx\Types.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\GradientStopCollection.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\Util\D2DConvert.h">
+      <Filter>Gfx\Util</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\Util\D2DGradientStops.h">
+      <Filter>Gfx\Util</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\Util\Geometry.h">
       <Filter>Gfx\Util</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\Shape.h">

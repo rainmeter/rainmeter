@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "Meter.h"
 #include "GeneralImage.h"
 
@@ -36,7 +37,7 @@ private:
 	GeneralImage m_Image;
 	std::wstring m_ImageName;
 
-	D2D1_COLOR_F m_Color;
+	Gfx::Color m_Color;
 	ORIENTATION m_Orientation;	// Growth direction
 	double m_Value;
 	int m_Border;

@@ -9,7 +9,7 @@
 
 MeterBar::MeterBar(Skin* skin, const WCHAR* name) : Meter(skin, name),
 	m_Image(L"BarImage", nullptr, false, skin),
-	m_Color(D2D1::ColorF(D2D1::ColorF::Green)),
+	m_Color(Gfx::Color(Gfx::Color::Green)),
 	m_Orientation(VERTICAL),
 	m_Value(),
 	m_Border(),
@@ -60,7 +60,7 @@ void MeterBar::ReadOptions(ConfigParser::OptionReader& reader)
 
 	Meter::ReadOptions(reader);
 
-	m_Color = reader.ReadColor<"BarColor">(D2D1::ColorF(D2D1::ColorF::Green));
+	m_Color = reader.ReadColor<"BarColor">(Gfx::Color(Gfx::Color::Green));
 
 	reader.ReadString<"BarImage">(m_ImageName, L"");
 	if (!m_ImageName.empty())
@@ -100,7 +100,7 @@ bool MeterBar::Draw(Gfx::Canvas& canvas)
 {
 	if (!Meter::Draw(canvas)) return false;
 
-	const D2D1_RECT_F rect = GetMeterRectPadding();
+	const Gfx::Rect rect = GetMeterRectPadding();
 	const FLOAT width = rect.right - rect.left;
 	const FLOAT height = rect.bottom - rect.top;
 	const FLOAT border = (FLOAT)m_Border;

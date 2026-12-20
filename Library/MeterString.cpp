@@ -139,11 +139,11 @@ bool MeterString::Draw(Gfx::Canvas& canvas)
 
 	if (m_Angle == 0.0f) return DrawString(canvas);
 
-	D2D1_MATRIX_3X2_F matrix = D2D1::Matrix3x2F::Identity();
+	Gfx::Transform matrix = Gfx::Transform::Identity();
 	canvas.GetTransform(&matrix);
 
 	// GDI+ compatibility: the text rotates about its own anchor, which follows StringAlign.
-	const D2D1_RECT_F rect = GetMeterRectPadding();
+	const Gfx::Rect rect = GetMeterRectPadding();
 	FLOAT cx = rect.left;
 	switch (m_TextFormat->GetHorizontalAlignment())
 	{
@@ -152,7 +152,7 @@ bool MeterString::Draw(Gfx::Canvas& canvas)
 	}
 
 	canvas.SetTransform(
-		D2D1::Matrix3x2F::Rotation(CONVERT_TO_DEGREES(m_Angle), D2D1::Point2F(cx, rect.top)) * matrix);
+		Gfx::Transform::Rotation(CONVERT_TO_DEGREES(m_Angle), Gfx::Point(cx, rect.top)) * matrix);
 
 	const bool result = DrawString(canvas);
 

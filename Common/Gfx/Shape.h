@@ -2,7 +2,8 @@
 
 #pragma once
 
-#include "Util/D2DUtil.h"
+#include "GradientStopCollection.h"
+#include "Util/Geometry.h"
 #include <array>
 #include <d2d1_1.h>
 #include <memory>
@@ -47,42 +48,39 @@ public:
 	static std::optional<Shape> RoundedRectangle(FLOAT x, FLOAT y, FLOAT width, FLOAT height, FLOAT xRadius, FLOAT yRadius);
 	static std::optional<Shape> Ellipse(FLOAT x, FLOAT y, FLOAT xRadius, FLOAT yRadius);
 	static std::optional<Shape> Line(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2);
-	static std::optional<Shape> Arc(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT xRadius, FLOAT yRadius, FLOAT angle, D2D1_SWEEP_DIRECTION sweep, D2D1_ARC_SIZE size, D2D1_FIGURE_END ending);
-	static std::optional<Shape> Curve(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT cx1, FLOAT cy1, FLOAT cx2, FLOAT cy2, D2D1_FIGURE_END ending);
-	static std::optional<Shape> QuadraticCurve(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT cx, FLOAT cy, D2D1_FIGURE_END ending);
-	static std::optional<Shape> Path(FLOAT x, FLOAT y, D2D1_FILL_MODE fillMode);
+	static std::optional<Shape> Arc(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT xRadius, FLOAT yRadius, FLOAT angle, Gfx::SweepDirection sweep, Gfx::ArcSize size, Gfx::FigureEnd ending);
+	static std::optional<Shape> Curve(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT cx1, FLOAT cy1, FLOAT cx2, FLOAT cy2, Gfx::FigureEnd ending);
+	static std::optional<Shape> QuadraticCurve(FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT cx, FLOAT cy, Gfx::FigureEnd ending);
+	static std::optional<Shape> Path(FLOAT x, FLOAT y, Gfx::FillMode fillMode);
 
 	void InvalidateDeviceResources();
 
-	D2D1_MATRIX_3X2_F GetShapeMatrix() const;
-	D2D1_RECT_F GetBounds(bool useMatrix = true) const;
+	Gfx::Rect GetBounds(bool useMatrix = true) const;
 	bool IsShapeDefined();
-	bool ContainsPoint(D2D1_POINT_2F point, const D2D1_MATRIX_3X2_F& transformationMatrix = D2D1::Matrix3x2F::Identity());
+	bool ContainsPoint(Gfx::Point point, const Gfx::Transform& transformationMatrix = Gfx::Transform::Identity());
 
 	bool IsCombined() const { return m_IsCombined; }
 	void SetCombined(bool combined = true) { m_IsCombined = combined; }
-	bool CombineWith(Shape* otherShape, D2D1_COMBINE_MODE mode);
+	bool CombineWith(Shape* otherShape, Gfx::CombineMode mode);
 
-	void SetOffset(FLOAT x, FLOAT y) { GetTransformModifiers().offset = D2D1::SizeF(x, y); }
+	void SetOffset(FLOAT x, FLOAT y) { GetTransformModifiers().offset = Gfx::Size(x, y); }
 	void SetStrokeWidth(FLOAT strokeWidth);
 
 	void SetRotation(FLOAT rotation, FLOAT anchorX, FLOAT anchorY, bool anchorDefined);
 	void SetScale(FLOAT scaleX, FLOAT scaleY, FLOAT anchorX, FLOAT anchorY, bool anchorDefined);
 	void SetSkew(FLOAT skewX, FLOAT skewY, FLOAT anchorX, FLOAT anchorY, bool anchorDefined);
 
-	D2D1_STROKE_STYLE_PROPERTIES1& GetStrokeProperties() { return GetStrokeData().properties; }
+	Gfx::StrokeProperties& GetStrokeProperties() { return GetStrokeData().properties; }
 	void SetStrokeDashes(std::vector<FLOAT> dashes) { GetStrokeData().customDashes = std::move(dashes); }
-	void CreateStrokeStyle(D2D1_STROKE_TRANSFORM_TYPE transformType = D2D1_STROKE_TRANSFORM_TYPE_FIXED);
+	void CreateStrokeStyle(Gfx::StrokeTransform transformType = Gfx::StrokeTransform::Fixed);
 
-	void SetFill(const D2D1_COLOR_F& color);
-	void SetFill(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
-	void SetFill(D2D1_POINT_2F offset, D2D1_POINT_2F center, D2D1_POINT_2F radius, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
-	Microsoft::WRL::ComPtr<ID2D1Brush> GetFillBrush(ID2D1DeviceContext* target);
+	void SetFill(const Gfx::Color& color);
+	void SetFill(FLOAT angle, Gfx::GradientStopCollection stops, bool altGamma);
+	void SetFill(Gfx::Point offset, Gfx::Point center, Gfx::Point radius, Gfx::GradientStopCollection stops, bool altGamma);
 
-	void SetStrokeFill(const D2D1_COLOR_F& color);
-	void SetStrokeFill(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
-	void SetStrokeFill(D2D1_POINT_2F offset, D2D1_POINT_2F center, D2D1_POINT_2F radius, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
-	Microsoft::WRL::ComPtr<ID2D1Brush> GetStrokeFillBrush(ID2D1DeviceContext* target);
+	void SetStrokeFill(const Gfx::Color& color);
+	void SetStrokeFill(FLOAT angle, Gfx::GradientStopCollection stops, bool altGamma);
+	void SetStrokeFill(Gfx::Point offset, Gfx::Point center, Gfx::Point radius, Gfx::GradientStopCollection stops, bool altGamma);
 
 	void ResetTransformOrder();
 	bool AddToTransformOrder(TransformType type);
@@ -90,13 +88,17 @@ public:
 
 	// Only valid for path shapes:
 	void AddPathLine(FLOAT x, FLOAT y);
-	void AddPathArc(FLOAT x, FLOAT y, FLOAT xRadius, FLOAT yRadius, FLOAT angle, D2D1_SWEEP_DIRECTION direction, D2D1_ARC_SIZE arcSize);
+	void AddPathArc(FLOAT x, FLOAT y, FLOAT xRadius, FLOAT yRadius, FLOAT angle, Gfx::SweepDirection direction, Gfx::ArcSize arcSize);
 	void AddPathQuadraticCurve(FLOAT x, FLOAT y, FLOAT cx, FLOAT cy);
 	void AddPathCubicCurve(FLOAT x, FLOAT y, FLOAT cx1, FLOAT cy1, FLOAT cx2, FLOAT cy2);
-	void SetPathSegmentFlags(D2D1_PATH_SEGMENT flags);
-	void ClosePath(D2D1_FIGURE_END ending);
+	void SetPathSegmentFlags(Gfx::PathSegment flags);
+	void ClosePath(Gfx::FigureEnd ending);
 
 private:
+	D2D1_MATRIX_3X2_F GetShapeMatrix() const;
+	Microsoft::WRL::ComPtr<ID2D1Brush> GetFillBrush(ID2D1DeviceContext* target);
+	Microsoft::WRL::ComPtr<ID2D1Brush> GetStrokeFillBrush(ID2D1DeviceContext* target);
+
 	friend class Canvas;
 
 	Shape() = default;
@@ -112,26 +114,25 @@ private:
 	struct GradientData
 	{
 		FLOAT linearAngle = 0.0f;
-		D2D1_POINT_2F radialOffset = D2D1::Point2F(0.0f, 0.0f);
-		D2D1_POINT_2F radialCenter = D2D1::Point2F(0.0f, 0.0f);
-		D2D1_POINT_2F radialRadius = D2D1::Point2F(0.0f, 0.0f);
-		std::vector<D2D1_GRADIENT_STOP> stops;
+		Gfx::Point radialOffset = Gfx::Point(0.0f, 0.0f);
+		Gfx::Point radialCenter = Gfx::Point(0.0f, 0.0f);
+		Gfx::Point radialRadius = Gfx::Point(0.0f, 0.0f);
+		Gfx::GradientStopCollection stops;
 		bool altGamma = false;
 	};
 
 	struct BrushData
 	{
-		BrushData(const D2D1_COLOR_F& defaultColor) : color(defaultColor) {}
+		BrushData(const Gfx::Color& defaultColor) : color(defaultColor) {}
 		void CopyFrom(const BrushData& other);
 		GradientData& GetGradientData();
 		void Invalidate();
-		void Set(const D2D1_COLOR_F& color);
-		void Set(FLOAT angle, std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
-		void Set(D2D1_POINT_2F offset, D2D1_POINT_2F center, D2D1_POINT_2F radius,
-			std::vector<D2D1_GRADIENT_STOP> stops, bool altGamma);
+		void Set(const Gfx::Color& color);
+		void Set(FLOAT angle, Gfx::GradientStopCollection stops, bool altGamma);
+		void Set(Gfx::Point offset, Gfx::Point center, Gfx::Point radius, Gfx::GradientStopCollection stops, bool altGamma);
 
 		BrushType type = BrushType::Solid;
-		D2D1_COLOR_F color = D2D1::ColorF(D2D1::ColorF::White);
+		Gfx::Color color = Gfx::Color(Gfx::Color::White);
 		std::unique_ptr<GradientData> gradient{};
 		Microsoft::WRL::ComPtr<ID2D1Brush> brush;
 		bool changed = true;
@@ -141,10 +142,10 @@ private:
 	{
 		void CopyFrom(const StrokeData& other);
 
-		BrushData fill{ D2D1::ColorF(D2D1::ColorF::Black) };
+		BrushData fill{ Gfx::Color(Gfx::Color::Black) };
 		Microsoft::WRL::ComPtr<ID2D1StrokeStyle1> style;
 		std::vector<FLOAT> customDashes;
-		D2D1_STROKE_STYLE_PROPERTIES1 properties = D2D1::StrokeStyleProperties1();
+		Gfx::StrokeProperties properties;
 		FLOAT width = 1.0f;
 	};
 
@@ -156,9 +157,7 @@ private:
 
 	Microsoft::WRL::ComPtr<ID2D1Brush> GetBrush(ID2D1DeviceContext* target, BrushData& data);
 
-	void CreateSolidBrush(ID2D1DeviceContext* target, Microsoft::WRL::ComPtr<ID2D1Brush>& brush, const D2D1_COLOR_F& color);
-	ID2D1GradientStopCollection* CreateGradientStopCollection(
-		ID2D1DeviceContext* target, std::vector<D2D1_GRADIENT_STOP>& stops, bool altGamma);
+	void CreateSolidBrush(ID2D1DeviceContext* target, Microsoft::WRL::ComPtr<ID2D1Brush>& brush, const Gfx::Color& color);
 	void CreateLinearGradient(ID2D1DeviceContext* target, ID2D1GradientStopCollection* collection,
 		Microsoft::WRL::ComPtr<ID2D1Brush>& brush, const FLOAT angle);
 	void CreateRadialGradient(
@@ -167,18 +166,18 @@ private:
 	struct TransformModifiers
 	{
 		std::array<TransformType, (size_t)TransformType::MAX - 1> order{};
-		D2D1_SIZE_F offset = D2D1::SizeF(0.0f, 0.0f);
+		Gfx::Size offset = Gfx::Size(0.0f, 0.0f);
 
 		FLOAT rotation = 0.0f;
-		D2D1_POINT_2F rotationAnchor = D2D1::Point2F(0.0f, 0.0f);
+		Gfx::Point rotationAnchor = Gfx::Point(0.0f, 0.0f);
 		bool rotationAnchorDefined = false;
 
-		D2D1_POINT_2F skew = D2D1::Point2F(0.0f, 0.0f);
-		D2D1_POINT_2F skewAnchor = D2D1::Point2F(0.0f, 0.0f);
+		Gfx::Point skew = Gfx::Point(0.0f, 0.0f);
+		Gfx::Point skewAnchor = Gfx::Point(0.0f, 0.0f);
 		bool skewAnchorDefined = false;
 
-		D2D1_SIZE_F scale = D2D1::SizeF(1.0f, 1.0f);
-		D2D1_POINT_2F scaleAnchor = D2D1::Point2F(0.0f, 0.0f);
+		Gfx::Size scale = Gfx::Size(1.0f, 1.0f);
+		Gfx::Point scaleAnchor = Gfx::Point(0.0f, 0.0f);
 		bool scaleAnchorDefined = false;
 	};
 
@@ -195,7 +194,7 @@ private:
 	std::unique_ptr<StrokeData> m_StrokeData{};
 	std::unique_ptr<PathData> m_PathData{};
 
-	BrushData m_Fill{ D2D1::ColorF(D2D1::ColorF::White) };
+	BrushData m_Fill{ Gfx::Color(Gfx::Color::White) };
 	Microsoft::WRL::ComPtr<ID2D1Geometry> m_Geometry;
 };
 

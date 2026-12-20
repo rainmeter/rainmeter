@@ -29,7 +29,7 @@ MeterRoundLine::MeterRoundLine(Skin* skin, const WCHAR* name) : Meter(skin, name
 	m_LineStartShift(0.0),
 	m_LineLengthShift(0.0),
 	m_ValueRemainder(0),
-	m_LineColor(D2D1::ColorF(D2D1::ColorF::Black)),
+	m_LineColor(Gfx::Color(Gfx::Color::Black)),
 	m_Value(0.0)
 {
 }
@@ -49,7 +49,7 @@ void MeterRoundLine::ReadOptions(ConfigParser::OptionReader& reader)
 	m_RotationAngle = reader.ReadFloat<"RotationAngle">(6.2832);
 	m_ValueRemainder = reader.ReadUInt<"ValueReminder">(0);		// Typo
 	m_ValueRemainder = reader.ReadUInt<"ValueRemainder">(m_ValueRemainder);
-	m_LineColor = reader.ReadColor<"LineColor">(D2D1::ColorF(D2D1::ColorF::Black));
+	m_LineColor = reader.ReadColor<"LineColor">(Gfx::Color(Gfx::Color::Black));
 	m_Solid = reader.ReadBool<"Solid">(false);
 	m_CntrlAngle = reader.ReadBool<"ControlAngle">(true);
 	m_CntrlLineStart = reader.ReadBool<"ControlStart">(false);
@@ -120,13 +120,14 @@ bool MeterRoundLine::Draw(Gfx::Canvas& canvas)
 
 		// Use a counter clockwise inner direction for sweep angles larger than 0 or
 		// smaller than -360 (-6.283 radians). Apply a small offset to account for rounding errors.
-		const D2D1_SWEEP_DIRECTION sweepInnerDir = ((sweepAngle > 0.0f) || (sweepAngle < -359.935f)) ?
-			D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE : D2D1_SWEEP_DIRECTION_CLOCKWISE;
+		const Gfx::SweepDirection sweepInnerDir = ((sweepAngle > 0.0f) || (sweepAngle < -359.935f)) ?
+			Gfx::SweepDirection::CounterClockwise : Gfx::SweepDirection::Clockwise;
 
-		const D2D1_SWEEP_DIRECTION sweepOuterDir = (D2D1_SWEEP_DIRECTION)(1 - sweepInnerDir);
+		const Gfx::SweepDirection sweepOuterDir = sweepInnerDir == Gfx::SweepDirection::Clockwise ?
+			Gfx::SweepDirection::CounterClockwise : Gfx::SweepDirection::Clockwise;
 
-		const D2D1_ARC_SIZE arcSize = std::abs(sweepAngle) < 180.0f ?
-			D2D1_ARC_SIZE_SMALL : D2D1_ARC_SIZE_LARGE;
+		const Gfx::ArcSize arcSize = std::abs(sweepAngle) < 180.0f ?
+			Gfx::ArcSize::Small : Gfx::ArcSize::Large;
 
 		const FLOAT s_cos = std::cos(startAngle + 0.001f);  // Offset angle in case drawing points are too close to each other
 		const FLOAT s_sin = std::sin(startAngle + 0.001f);
@@ -136,7 +137,7 @@ bool MeterRoundLine::Draw(Gfx::Canvas& canvas)
 		const FLOAT ox = lineLength * s_cos + cx;
 		const FLOAT oy = lineLength * s_sin + cy;
 
-		auto path = Gfx::Shape::Path(ix, iy, D2D1_FILL_MODE_ALTERNATE);
+		auto path = Gfx::Shape::Path(ix, iy, Gfx::FillMode::Alternate);
 		if (!path) return false;
 		path->SetFill(m_LineColor);
 		path->SetStrokeWidth(0.0f);
@@ -147,7 +148,7 @@ bool MeterRoundLine::Draw(Gfx::Canvas& canvas)
 		path->AddPathLine(sx, sy);
 		path->AddPathArc(ix, iy, lineStart, lineStart, sweepAngle, sweepInnerDir, arcSize);
 
-		path->ClosePath(D2D1_FIGURE_END_CLOSED);
+		path->ClosePath(Gfx::FigureEnd::Closed);
 		canvas.DrawGeometry(*path, 0, 0);
 	}
 	else

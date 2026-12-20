@@ -42,7 +42,8 @@
     <ClCompile Include="Gfx\TextFormat.cpp" />
     <ClCompile Include="Gfx\Util\BitmapLoader.cpp" />
     <ClCompile Include="Gfx\Util\EffectStream.cpp" />
-    <ClCompile Include="Gfx\Util\D2DUtil.cpp" />
+    <ClCompile Include="Gfx\Util\Geometry.cpp" />
+    <ClCompile Include="Gfx\Util\D2DGradientStops.cpp" />
     <ClCompile Include="Gfx\Util\DWriteFontCollectionLoader.cpp" />
     <ClCompile Include="Gfx\Util\DWriteFontFileEnumerator.cpp" />
     <ClCompile Include="Gfx\Util\DWriteHelpers.cpp" />
@@ -82,7 +83,11 @@
     <ClInclude Include="Gfx\TextInlineOption.h" />
     <ClInclude Include="Gfx\Util\BitmapLoader.h" />
     <ClInclude Include="Gfx\Util\EffectStream.h" />
-    <ClInclude Include="Gfx\Util\D2DUtil.h" />
+    <ClInclude Include="Gfx\Types.h" />
+    <ClInclude Include="Gfx\GradientStopCollection.h" />
+    <ClInclude Include="Gfx\Util\D2DConvert.h" />
+    <ClInclude Include="Gfx\Util\D2DGradientStops.h" />
+    <ClInclude Include="Gfx\Util\Geometry.h" />
     <ClInclude Include="Gfx\Util\DWriteFontCollectionLoader.h" />
     <ClInclude Include="Gfx\Util\DWriteFontFileEnumerator.h" />
     <ClInclude Include="Gfx\Util\DWriteHelpers.h" />

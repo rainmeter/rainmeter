@@ -193,13 +193,13 @@ uint64_t ParseUInt64(LPCTSTR str, uint64_t defValue, const MathParser& mathParse
 	return defValue;
 }
 
-D2D1_COLOR_F ParseColor(LPCTSTR str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+Gfx::Color ParseColor(LPCTSTR str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	assert(str);
 	return ParseColor(std::wstring_view(str), mathParser, errorCallback);
 }
 
-D2D1_COLOR_F ParseColor(std::wstring_view str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+Gfx::Color ParseColor(std::wstring_view str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	int R = 255, G = 255, B = 255, A = 255;
 
@@ -226,12 +226,12 @@ D2D1_COLOR_F ParseColor(std::wstring_view str, const MathParser& mathParser, For
 		}
 	}
 
-	return D2D1::ColorF(R / 255.0f, G / 255.0f, B / 255.0f, A / 255.0f);
+	return Gfx::Color(R / 255.0f, G / 255.0f, B / 255.0f, A / 255.0f);
 }
 
-D2D1_RECT_F ParseRect(LPCTSTR str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+Gfx::Rect ParseRect(LPCTSTR str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
-	D2D1_RECT_F r = D2D1::RectF();
+	Gfx::Rect r = Gfx::Rect();
 	ParseInt4(str, r.left, r.top, r.right, r.bottom, mathParser, errorCallback);
 	r.right += r.left;
 	r.bottom += r.top;

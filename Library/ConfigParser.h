@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
-#include <d2d1.h>
+#include "../Common/Gfx/Types.h"
 
 class MathParser;
 class Rainmeter;
@@ -110,13 +110,13 @@ public:
 		double ReadFloat(std::wstring_view option, double defValue) { return m_Parser.ReadFloat(*this, m_Parser.FindOptionID(option), defValue, option); }
 		template<FixedWString Name> double ReadFloat(double defValue) { return m_Parser.ReadFloat(*this, IniNameRegistry::InternOption<Name>(), defValue, Name.View()); }
 
-		D2D1_COLOR_F ReadColor(IniOptionID option, const D2D1_COLOR_F& defValue) { return m_Parser.ReadColor(*this, option, defValue); }
-		D2D1_COLOR_F ReadColor(std::wstring_view option, const D2D1_COLOR_F& defValue) { return ReadColor(m_Parser.FindOptionID(option), defValue); }
-		template<FixedWString Name> D2D1_COLOR_F ReadColor(const D2D1_COLOR_F& defValue) { return ReadColor(IniNameRegistry::InternOption<Name>(), defValue); }
+		Gfx::Color ReadColor(IniOptionID option, const Gfx::Color& defValue) { return m_Parser.ReadColor(*this, option, defValue); }
+		Gfx::Color ReadColor(std::wstring_view option, const Gfx::Color& defValue) { return ReadColor(m_Parser.FindOptionID(option), defValue); }
+		template<FixedWString Name> Gfx::Color ReadColor(const Gfx::Color& defValue) { return ReadColor(IniNameRegistry::InternOption<Name>(), defValue); }
 
-		D2D1_RECT_F ReadRect(IniOptionID option, const D2D1_RECT_F& defValue) { return m_Parser.ReadRect(*this, option, defValue); }
-		D2D1_RECT_F ReadRect(std::wstring_view option, const D2D1_RECT_F& defValue) { return ReadRect(m_Parser.FindOptionID(option), defValue); }
-		template<FixedWString Name> D2D1_RECT_F ReadRect(const D2D1_RECT_F& defValue) { return ReadRect(IniNameRegistry::InternOption<Name>(), defValue); }
+		Gfx::Rect ReadRect(IniOptionID option, const Gfx::Rect& defValue) { return m_Parser.ReadRect(*this, option, defValue); }
+		Gfx::Rect ReadRect(std::wstring_view option, const Gfx::Rect& defValue) { return ReadRect(m_Parser.FindOptionID(option), defValue); }
+		template<FixedWString Name> Gfx::Rect ReadRect(const Gfx::Rect& defValue) { return ReadRect(IniNameRegistry::InternOption<Name>(), defValue); }
 
 		RECT ReadRECT(IniOptionID option, const RECT& defValue) { return m_Parser.ReadRECT(*this, option, defValue); }
 		RECT ReadRECT(std::wstring_view option, const RECT& defValue) { return ReadRECT(m_Parser.FindOptionID(option), defValue); }
@@ -213,9 +213,9 @@ public:
 	int ParseInt(std::wstring_view str, int defValue);
 	uint32_t ParseUInt(LPCTSTR str, uint32_t defValue);
 	uint64_t ParseUInt64(LPCTSTR str, uint64_t defValue);
-	D2D1_COLOR_F ParseColor(LPCTSTR str);
-	D2D1_COLOR_F ParseColor(std::wstring_view str);
-	D2D1_RECT_F ParseRect(LPCTSTR str);
+	Gfx::Color ParseColor(LPCTSTR str);
+	Gfx::Color ParseColor(std::wstring_view str);
+	Gfx::Rect ParseRect(LPCTSTR str);
 	RECT ParseRECT(LPCTSTR str);
 
 private:
@@ -234,8 +234,8 @@ private:
 	uint32_t ReadUInt(OptionReader& reader, IniOptionID option, uint32_t defValue, std::wstring_view optionName);
 	uint64_t ReadUInt64(OptionReader& reader, IniOptionID option, uint64_t defValue, std::wstring_view optionName);
 	double ReadFloat(OptionReader& reader, IniOptionID option, double defValue, std::wstring_view optionName);
-	D2D1_COLOR_F ReadColor(OptionReader& reader, IniOptionID option, const D2D1_COLOR_F& defValue);
-	D2D1_RECT_F ReadRect(OptionReader& reader, IniOptionID option, const D2D1_RECT_F& defValue);
+	Gfx::Color ReadColor(OptionReader& reader, IniOptionID option, const Gfx::Color& defValue);
+	Gfx::Rect ReadRect(OptionReader& reader, IniOptionID option, const Gfx::Rect& defValue);
 	RECT ReadRECT(OptionReader& reader, IniOptionID option, const RECT& defValue);
 
 	void ReadVariables();

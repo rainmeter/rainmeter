@@ -37,7 +37,7 @@ namespace Gfx {
 Svg::Svg(const std::wstring& source) :
 	m_Source(source),
 	m_InlineData(IsInlineData(source)),
-	m_Size(D2D1::SizeF(0.0f, 0.0f))
+	m_Size(Gfx::Size(0.0f, 0.0f))
 {
 }
 
@@ -48,7 +48,7 @@ Svg::~Svg()
 HRESULT Svg::Load(const Canvas& canvas)
 {
 	m_Document.Reset();
-	m_Size = D2D1::SizeF(0.0f, 0.0f);
+	m_Size = Gfx::Size(0.0f, 0.0f);
 
 	Microsoft::WRL::ComPtr<IStream> stream;
 	if (m_InlineData)
@@ -78,7 +78,7 @@ HRESULT Svg::Load(const Canvas& canvas)
 	if (FAILED(hr))
 	{
 		m_Document.Reset();
-		m_Size = D2D1::SizeF(0.0f, 0.0f);
+		m_Size = Gfx::Size(0.0f, 0.0f);
 	}
 	return hr;
 }
@@ -119,9 +119,9 @@ HRESULT Svg::SetAttribute(const std::wstring& selector, const std::wstring& attr
 	return m_Document->SetViewportSize(m_Size);
 }
 
-D2D1_SIZE_F Svg::GetIntrinsicSize() const
+Gfx::Size Svg::GetIntrinsicSize() const
 {
-	D2D1_SIZE_F size = D2D1::SizeF(300.0f, 150.0f);
+	Gfx::Size size = Gfx::Size(300.0f, 150.0f);
 	Microsoft::WRL::ComPtr<ID2D1SvgElement> root;
 	m_Document->GetRoot(root.GetAddressOf());
 	if (!root) return size;
@@ -142,7 +142,7 @@ D2D1_SIZE_F Svg::GetIntrinsicSize() const
 	{
 		if (!hasWidth && !hasHeight)
 		{
-			size = D2D1::SizeF(viewBox.width, viewBox.height);
+			size = Gfx::Size(viewBox.width, viewBox.height);
 		}
 		else if (hasWidth && !hasHeight)
 		{

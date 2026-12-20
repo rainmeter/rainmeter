@@ -9,7 +9,7 @@ namespace Util {
 const FLOAT PI = 3.14159265f;
 constexpr FLOAT ToRadians(FLOAT deg) { return deg * (PI / 180.0f); }
 
-void EffectStream::Crop(const Canvas& canvas, const D2D1_RECT_F& crop)
+void EffectStream::Crop(const Canvas& canvas, const Gfx::Rect& crop)
 {
 	AddEffect(canvas, CLSID_D2D1Crop);
 	for (auto& effect : m_Effects)
@@ -25,12 +25,12 @@ void EffectStream::Crop(const Canvas& canvas, const D2D1_RECT_F& crop)
 	}
 }
 
-void EffectStream::Tint(const Canvas& canvas, const D2D1_MATRIX_5X4_F& matrix)
+void EffectStream::Tint(const Canvas& canvas, const Gfx::ColorMatrix& matrix)
 {
 	AddEffect(canvas, CLSID_D2D1ColorMatrix);
 	for (auto& effect : m_Effects)
 	{
-		effect->SetValue(D2D1_COLORMATRIX_PROP_COLOR_MATRIX, matrix);
+		effect->SetValue(D2D1_COLORMATRIX_PROP_COLOR_MATRIX, matrix.m_Matrix);
 	}
 }
 
@@ -107,7 +107,7 @@ void EffectStream::ApplyExifOrientation(const Canvas& canvas)
 	}
 }
 
-Bitmap* EffectStream::ToBitmap(Canvas& canvas, const D2D1_SIZE_F* imageSize)
+Bitmap* EffectStream::ToBitmap(Canvas& canvas, const Gfx::Size* imageSize)
 {
 	bool changed = false;
 	for (const auto& effect : m_Effects)
@@ -216,9 +216,9 @@ Bitmap* EffectStream::ToBitmap(Canvas& canvas, const D2D1_SIZE_F* imageSize)
 	return bitmap.release();
 }
 
-D2D1_SIZE_F EffectStream::GetSize(const Canvas&)
+Gfx::Size EffectStream::GetSize(const Canvas&)
 {
-	D2D1_SIZE_F size = D2D1::SizeF(0.0f, 0.0f);
+	Gfx::Size size = Gfx::Size(0.0f, 0.0f);
 
 	auto target = Canvas::c_EffectTarget.Get();
 	if (!target) return size;

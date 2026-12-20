@@ -11,9 +11,9 @@ GeneralImageHelper_DefineOptionArray(MeterHistogram::c_SecondaryOptionArray, L"S
 GeneralImageHelper_DefineOptionArray(MeterHistogram::c_BothOptionArray, L"Both");
 
 MeterHistogram::MeterHistogram(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_PrimaryColor(D2D1::ColorF(D2D1::ColorF::Green)),
-	m_SecondaryColor(D2D1::ColorF(D2D1::ColorF::Red)),
-	m_OverlapColor(D2D1::ColorF(D2D1::ColorF::Yellow)),
+	m_PrimaryColor(Gfx::Color(Gfx::Color::Green)),
+	m_SecondaryColor(Gfx::Color(Gfx::Color::Red)),
+	m_OverlapColor(Gfx::Color(Gfx::Color::Yellow)),
 	m_MeterPos(0),
 	m_Autoscale(false),
 	m_Flip(false),
@@ -165,9 +165,9 @@ void MeterHistogram::ReadOptions(ConfigParser::OptionReader& reader)
 
 	Meter::ReadOptions(reader);
 
-	m_PrimaryColor = reader.ReadColor<"PrimaryColor">(D2D1::ColorF(D2D1::ColorF::Green));
-	m_SecondaryColor = reader.ReadColor<"SecondaryColor">(D2D1::ColorF(D2D1::ColorF::Red));
-	m_OverlapColor = reader.ReadColor<"BothColor">(D2D1::ColorF(D2D1::ColorF::Yellow));
+	m_PrimaryColor = reader.ReadColor<"PrimaryColor">(Gfx::Color(Gfx::Color::Green));
+	m_SecondaryColor = reader.ReadColor<"SecondaryColor">(Gfx::Color(Gfx::Color::Red));
+	m_OverlapColor = reader.ReadColor<"BothColor">(Gfx::Color(Gfx::Color::Yellow));
 
 	reader.ReadString<"PrimaryImage">(m_PrimaryImageName, L"");
 	if (!m_PrimaryImageName.empty())
@@ -333,7 +333,7 @@ bool MeterHistogram::Draw(Gfx::Canvas& canvas)
 	Gfx::Bitmap* secondaryBitmap = m_SecondaryImage.GetImage();
 	Gfx::Bitmap* bothBitmap = m_OverlapImage.GetImage();
 
-	D2D1_RECT_F meterRect = GetMeterRectPadding();
+	Gfx::Rect meterRect = GetMeterRectPadding();
 	int displayW = (int)(meterRect.right - meterRect.left);
 	int displayH = (int)(meterRect.bottom - meterRect.top);
 
@@ -371,7 +371,7 @@ bool MeterHistogram::Draw(Gfx::Canvas& canvas)
 		}
 	}
 
-	auto draw = [&](Gfx::Bitmap* bitmap, const D2D1_COLOR_F& color, const D2D1_RECT_F& dst) -> void
+	auto draw = [&](Gfx::Bitmap* bitmap, const Gfx::Color& color, const Gfx::Rect& dst) -> void
 	{
 		if (!bitmap)
 		{
@@ -379,9 +379,9 @@ bool MeterHistogram::Draw(Gfx::Canvas& canvas)
 			return;
 		}
 
-		const D2D1_RECT_F src = [&]() -> D2D1_RECT_F
+		const Gfx::Rect src = [&]() -> Gfx::Rect
 		{
-			return D2D1::RectF(
+			return Gfx::Rect(
 				dst.left - meterRect.left,
 				dst.top - meterRect.top,
 				dst.right - meterRect.left,
@@ -424,7 +424,7 @@ bool MeterHistogram::Draw(Gfx::Canvas& canvas)
 
 				// Draw image/color rectangle for both lines
 				{
-					const D2D1_RECT_F& dst = m_GraphStartLeft ?
+					const Gfx::Rect& dst = m_GraphStartLeft ?
 						Gfx::Util::ToRectF(meterRect.left, meterRect.top + startStep, bothBarHeight, 1.0f) :
 						Gfx::Util::ToRectF(meterRect.right - bothBarHeight, meterRect.top + startStep, bothBarHeight, 1.0f);
 					draw(bothBitmap, m_OverlapColor, dst);
@@ -433,14 +433,14 @@ bool MeterHistogram::Draw(Gfx::Canvas& canvas)
 				// Draw image/color rectangle for the rest
 				if (secondaryBarHeight > primaryBarHeight)
 				{
-					const D2D1_RECT_F& dst = m_GraphStartLeft ?
+					const Gfx::Rect& dst = m_GraphStartLeft ?
 						Gfx::Util::ToRectF(meterRect.left + bothBarHeight, meterRect.top + startStep, secondaryBarHeightF - bothBarHeight, 1.0f) :
 						Gfx::Util::ToRectF(meterRect.right - secondaryBarHeightF, meterRect.top + startStep, secondaryBarHeightF - bothBarHeight, 1.0f);
 					draw(secondaryBitmap, m_SecondaryColor, dst);
 				}
 				else
 				{
-					const D2D1_RECT_F& dst = m_GraphStartLeft ?
+					const Gfx::Rect& dst = m_GraphStartLeft ?
 						Gfx::Util::ToRectF(meterRect.left + bothBarHeight, meterRect.top + startStep, primaryBarHeightF - bothBarHeight, 1.0f) :
 						Gfx::Util::ToRectF(meterRect.right - primaryBarHeightF, meterRect.top + startStep, primaryBarHeightF - bothBarHeight, 1.0f);
 					draw(primaryBitmap, m_PrimaryColor, dst);
@@ -448,7 +448,7 @@ bool MeterHistogram::Draw(Gfx::Canvas& canvas)
 			}
 			else
 			{
-				const D2D1_RECT_F& dst = m_GraphStartLeft ?
+				const Gfx::Rect& dst = m_GraphStartLeft ?
 					Gfx::Util::ToRectF(meterRect.left, meterRect.top + startStep, primaryBarHeightF, 1.0f) :
 					Gfx::Util::ToRectF(meterRect.right - primaryBarHeightF, meterRect.top + startStep, primaryBarHeightF, 1.0f);
 				draw(primaryBitmap, m_PrimaryColor, dst);
@@ -487,7 +487,7 @@ bool MeterHistogram::Draw(Gfx::Canvas& canvas)
 
 				// Draw image/color rectangle for both lines
 				{
-					const D2D1_RECT_F& dst = m_Flip ?
+					const Gfx::Rect& dst = m_Flip ?
 						Gfx::Util::ToRectF(meterRect.left + startStep, meterRect.top, 1.0f, bothBarHeight) :
 						Gfx::Util::ToRectF(meterRect.left + startStep, meterRect.bottom - bothBarHeight, 1.0f, bothBarHeight);
 					draw(bothBitmap, m_OverlapColor, dst);
@@ -496,14 +496,14 @@ bool MeterHistogram::Draw(Gfx::Canvas& canvas)
 				// Draw image/color rectangle for the rest
 				if (secondaryBarHeight > primaryBarHeight)
 				{
-					const D2D1_RECT_F& dst = m_Flip ?
+					const Gfx::Rect& dst = m_Flip ?
 						Gfx::Util::ToRectF(meterRect.left + startStep, meterRect.top + bothBarHeight, 1.0f, secondaryBarHeightF - bothBarHeight) :
 						Gfx::Util::ToRectF(meterRect.left + startStep, meterRect.bottom - secondaryBarHeightF, 1.0f, secondaryBarHeightF - bothBarHeight);
 					draw(secondaryBitmap, m_SecondaryColor, dst);
 				}
 				else
 				{
-					const D2D1_RECT_F& dst = m_Flip ?
+					const Gfx::Rect& dst = m_Flip ?
 						Gfx::Util::ToRectF(meterRect.left + startStep, meterRect.top + bothBarHeight, 1.0f, primaryBarHeightF - bothBarHeight) :
 						Gfx::Util::ToRectF(meterRect.left + startStep, meterRect.bottom - primaryBarHeightF, 1.0f, primaryBarHeightF - bothBarHeight);
 					draw(primaryBitmap, m_PrimaryColor, dst);
@@ -511,7 +511,7 @@ bool MeterHistogram::Draw(Gfx::Canvas& canvas)
 			}
 			else
 			{
-				const D2D1_RECT_F& dst = m_Flip ?
+				const Gfx::Rect& dst = m_Flip ?
 					Gfx::Util::ToRectF(meterRect.left + startStep, meterRect.top, 1.0f, primaryBarHeightF) :
 					Gfx::Util::ToRectF(meterRect.left + startStep, meterRect.bottom - primaryBarHeightF, 1.0f, primaryBarHeightF);
 				draw(primaryBitmap, m_PrimaryColor, dst);

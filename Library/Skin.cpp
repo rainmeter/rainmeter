@@ -139,8 +139,8 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_BackgroundMode(BGMODE_IMAGE),
 	m_SolidAngle(),
 	m_SolidBevel(BEVELTYPE_NONE),
-	m_BevelColor(Gfx::Util::c_Transparent_Color_F),
-	m_BevelColor2(Gfx::Util::c_Transparent_Color_F),
+	m_BevelColor(Gfx::Color{}),
+	m_BevelColor2(Gfx::Color{}),
 	m_OldWindowDraggable(false),
 	m_OldKeepOnScreen(false),
 	m_OldClickThrough(false),
@@ -171,8 +171,8 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_ToolTipHidden(false),
 	m_Favorite(false),
 	m_ResetRelativeMeters(true),
-	m_SolidColor(D2D1::ColorF(D2D1::ColorF::Gray)),
-	m_SolidColor2(D2D1::ColorF(D2D1::ColorF::Gray))
+	m_SolidColor(Gfx::Color(Gfx::Color::Gray)),
+	m_SolidColor2(Gfx::Color(Gfx::Color::Gray))
 {
 	if (c_InstanceCount == 0)
 	{
@@ -2699,10 +2699,10 @@ bool Skin::ReadSkin()
 
 	m_BackgroundMode = (BGMODE)reader.ReadInt<"BackgroundMode">(BGMODE_IMAGE);
 	m_SolidBevel = (BEVELTYPE)reader.ReadInt<"BevelType">(BEVELTYPE_NONE);
-	m_BevelColor = reader.ReadColor<"BevelColor">(D2D1::ColorF(D2D1::ColorF::White));
-	m_BevelColor2 = reader.ReadColor<"BevelColor2">(D2D1::ColorF(D2D1::ColorF::Black));
+	m_BevelColor = reader.ReadColor<"BevelColor">(Gfx::Color(Gfx::Color::White));
+	m_BevelColor2 = reader.ReadColor<"BevelColor2">(Gfx::Color(Gfx::Color::Black));
 
-	m_SolidColor = reader.ReadColor<"SolidColor">(D2D1::ColorF(D2D1::ColorF::Gray));
+	m_SolidColor = reader.ReadColor<"SolidColor">(Gfx::Color(Gfx::Color::Gray));
 	m_SolidColor2 = reader.ReadColor<"SolidColor2">(m_SolidColor);
 	m_SolidAngle = (FLOAT)reader.ReadFloat<"GradientAngle">(0.0);
 
@@ -3187,7 +3187,7 @@ void Skin::Redraw()
 	const bool selectionOverlayVisible = m_SelectionOverlay != nullptr;
 	if (selectionOverlayVisible)
 	{
-		m_Canvas.Clear(D2D1::ColorF(D2D1::ColorF::Black, 0.1f));
+		m_Canvas.Clear(Gfx::Color(Gfx::Color::Black, 0.1f));
 		m_Canvas.PushOpacityLayer(0.9f);
 	}
 	else
@@ -3209,8 +3209,8 @@ void Skin::Redraw()
 
 			if (m_BackgroundMode == BGMODE_IMAGE)
 			{
-				const D2D1_RECT_F dst = D2D1::RectF(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
-				const D2D1_RECT_F src = D2D1::RectF(0.0f, 0.0f, (FLOAT)bitmap->GetWidth(), (FLOAT)bitmap->GetHeight());
+				const Gfx::Rect dst = Gfx::Rect(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
+				const Gfx::Rect src = Gfx::Rect(0.0f, 0.0f, (FLOAT)bitmap->GetWidth(), (FLOAT)bitmap->GetHeight());
 				m_Canvas.DrawBitmap(bitmap, dst, src);
 			}
 			else if (m_BackgroundMode == BGMODE_SCALED_IMAGE)
@@ -3255,15 +3255,15 @@ void Skin::Redraw()
 			}
 			else if (m_BackgroundMode == BGMODE_TILED_IMAGE)
 			{
-				const D2D1_RECT_F dst = D2D1::RectF(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
-				const D2D1_RECT_F src = D2D1::RectF(0.0f, 0.0f, (FLOAT)bitmap->GetWidth(), (FLOAT)bitmap->GetHeight());
+				const Gfx::Rect dst = Gfx::Rect(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
+				const Gfx::Rect src = Gfx::Rect(0.0f, 0.0f, (FLOAT)bitmap->GetWidth(), (FLOAT)bitmap->GetHeight());
 				m_Canvas.DrawTiledBitmap(bitmap, dst, src);
 			}
 		}
 		else if (m_BackgroundMode == BGMODE_SOLID)
 		{
 			// Draw the solid color background
-			D2D1_RECT_F r = D2D1::RectF(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
+			Gfx::Rect r = Gfx::Rect(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
 
 			if (m_SolidColor.a != 0.0f || m_SolidColor2.a != 0.0f)
 			{
@@ -3280,8 +3280,8 @@ void Skin::Redraw()
 
 			if (m_SolidBevel != BEVELTYPE_NONE)
 			{
-				D2D1_COLOR_F lightColor = m_BevelColor;
-				D2D1_COLOR_F darkColor = m_BevelColor2;
+				Gfx::Color lightColor = m_BevelColor;
+				Gfx::Color darkColor = m_BevelColor2;
 
 				if (m_SolidBevel == BEVELTYPE_DOWN)
 				{
@@ -3297,10 +3297,8 @@ void Skin::Redraw()
 		{
 			if (DrawContainer(meter)) continue;
 
-			const D2D1_MATRIX_3X2_F matrix = meter->GetTransformationMatrix();
-			const D2D1::Matrix3x2F* reinterpretMatrix = D2D1::Matrix3x2F::ReinterpretBaseType(&matrix);
-
-			if (!reinterpretMatrix->IsIdentity())
+			const auto& matrix = meter->GetTransformationMatrix();
+			if (!matrix.IsIdentity())
 			{
 				m_Canvas.SetTransform(matrix);
 				meter->Draw(m_Canvas);
@@ -3379,7 +3377,7 @@ bool Skin::PrepareContainerTextures()
 		if (!mask->GetBitmap()->HasDeviceResources() || !m_Canvas.SetTarget(content)) continue;
 
 		m_Canvas.Clear();
-		const auto offset = D2D1::Matrix3x2F::Translation(-(FLOAT)container->GetX(), -(FLOAT)container->GetY());
+		const auto offset = Gfx::Transform::Translation(-(FLOAT)container->GetX(), -(FLOAT)container->GetY());
 		for (auto item : container->GetContainerItems())
 		{
 			m_Canvas.SetTransform(item->GetTransformationMatrix() * offset);
@@ -3411,7 +3409,7 @@ bool Skin::DrawContainer(Meter* container)
 
 	auto content = container->GetContainerContentTexture();
 	auto mask = container->GetContainerTexture();
-	const auto position = D2D1::Point2F((FLOAT)container->GetX(), (FLOAT)container->GetY());
+	const auto position = Gfx::Point((FLOAT)container->GetX(), (FLOAT)container->GetY());
 	m_Canvas.DrawMaskedTexture(*content, *mask, position);
 	return true;
 }

@@ -98,7 +98,7 @@ Util::EffectStream* Bitmap::CreateEffectStream()
 	return new Util::EffectStream(this);
 }
 
-bool Bitmap::GetPixel(Canvas& canvas, int px, int py, D2D1_COLOR_F& color)
+bool Bitmap::GetPixel(Canvas& canvas, int px, int py, Gfx::Color& color)
 {
 	// TODO: Create a duplicate bitmap for every one with CPU_READ instead of creating a small 1 px bitmap?
 	// Maybe have a 1px bitmap in Canvas since we won't ever check two different bitmaps at once and use that to fetch the pixel data?

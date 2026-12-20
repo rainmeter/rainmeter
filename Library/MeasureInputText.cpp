@@ -44,7 +44,7 @@ int ScaleCoordinate(int value, float scale)
 
 // A Rainmeter color into what GDI takes: the color, and the alpha that goes to the window rather
 // than into the brush.
-void SplitColor(const D2D1_COLOR_F& color, COLORREF& result, BYTE& alpha)
+void SplitColor(const Gfx::Color& color, COLORREF& result, BYTE& alpha)
 {
 	result = RGB((BYTE)(color.r * 255.0f + 0.5f), (BYTE)(color.g * 255.0f + 0.5f),
 		(BYTE)(color.b * 255.0f + 0.5f));

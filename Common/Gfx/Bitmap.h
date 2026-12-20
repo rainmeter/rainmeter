@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "Types.h"
 #include "Canvas.h"
 
 namespace Gfx {
@@ -21,7 +22,7 @@ public:
 	UINT GetWidth() { return m_Width; }
 	UINT GetHeight() { return m_Height; }
 
-	D2D1_RECT_F GetRect() { return D2D1::RectF((FLOAT)m_X, (FLOAT)m_Y, (FLOAT)m_Width, (FLOAT)m_Height); }
+	Gfx::Rect GetRect() { return Gfx::Rect((FLOAT)m_X, (FLOAT)m_Y, (FLOAT)m_Width, (FLOAT)m_Height); }
 
 	ID2D1Bitmap1* GetBitmap() { return m_Bitmap.Get(); }
 
@@ -80,7 +81,7 @@ public:
 	HRESULT LoadFromIcon(const Canvas& canvas, HICON icon, float scale = 1.0f);
 
 	Util::EffectStream* CreateEffectStream();
-	bool GetPixel(Canvas& canvas, int px, int py, D2D1_COLOR_F& color);
+	bool GetPixel(Canvas& canvas, int px, int py, Gfx::Color& color);
 	bool IsPixelOpaque(int px, int py) const;
 
 	bool HasDeviceResources() const { return !m_Segments.empty(); }

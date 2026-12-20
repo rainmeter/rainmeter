@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include <windows.h>
 #include <map>
 #include <vector>
@@ -195,7 +196,7 @@ public:
 	bool IsSkinAFavorite(const std::wstring& folder, const std::wstring& filename);
 	void UpdateFavorites(const std::wstring& folder, const std::wstring& file, bool favorite);
 
-	D2D1_COLOR_F& GetDefaultSelectionColor() { return m_DefaultSelectedColor; }
+	Gfx::Color& GetDefaultSelectionColor() { return m_DefaultSelectedColor; }
 
 	const std::wstring& GetBuildTime() { return m_BuildTime; }
 	const std::wstring& GetBuildHash() { return m_BuildHash; }
@@ -297,7 +298,7 @@ private:
 
 	std::wstring m_SkinEditor;
 
-	D2D1_COLOR_F m_DefaultSelectedColor;
+	Gfx::Color m_DefaultSelectedColor;
 
 	CommandHandler m_CommandHandler;
 	ContextMenu m_ContextMenu;

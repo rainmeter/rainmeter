@@ -2,18 +2,15 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "../Common/Gfx/Bitmap.h"
 #include "../Common/Gfx/Util/EffectStream.h"
 
 struct ImageOptions : Gfx::FileInfo
 {
 	ImageOptions() :
-		m_ColorMatrix(D2D1::Matrix5x4F(
-			-1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
-			-1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
-			-1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
-			-1.0f, -1.0f, -1.0f, -1.0f, -1.0f)),
-		m_Crop(D2D1::RectF(-1.0f, -1.0f, -1.0f, -1.0f)),
+		m_ColorMatrix(-1.0f),
+		m_Crop(Gfx::Rect(-1.0f, -1.0f, -1.0f, -1.0f)),
 		m_Rotate(0.0f),
 		m_Flip(Gfx::Util::FlipType::None),
 		m_CropMode(CROPMODE_TL),
@@ -33,15 +30,8 @@ struct ImageOptions : Gfx::FileInfo
 
 	bool operator==(const ImageOptions& other) const
 	{
-		for (int i = 0; i < 5; ++i)
-		{
-			for (int j = 0; j < 4; ++j)
-			{
-				if (m_ColorMatrix.m[i][j] != other.m_ColorMatrix.m[i][j]) return false;
-			}
-		}
-
-		return wcscmp(m_Path.c_str(), other.m_Path.c_str()) == 0 &&
+		return m_ColorMatrix == other.m_ColorMatrix &&
+			wcscmp(m_Path.c_str(), other.m_Path.c_str()) == 0 &&
 			m_FileSize == other.m_FileSize &&
 			m_FileTime == other.m_FileTime &&
 			m_Rotate == other.m_Rotate &&
@@ -56,8 +46,8 @@ struct ImageOptions : Gfx::FileInfo
 			m_Crop.bottom == other.m_Crop.bottom;
 	}
 
-	D2D1_MATRIX_5X4_F m_ColorMatrix;
-	D2D1_RECT_F m_Crop;
+	Gfx::ColorMatrix m_ColorMatrix;
+	Gfx::Rect m_Crop;
 	FLOAT m_Rotate;
 	Gfx::Util::FlipType m_Flip;
 	CROPMODE m_CropMode;
