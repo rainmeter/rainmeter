@@ -123,7 +123,7 @@ bool MeterBitmap::HitTest(int x, int y)
 
 		const FLOAT xF = (FLOAT)GetX();
 		const FLOAT yF = (FLOAT)GetY();
-		D2D1_RECT_F rect = D2D1::RectF(
+		Gfx::Rect rect = Gfx::Rect(
 			xF,
 			yF,
 			xF + (FLOAT)(m_W * numOfNums + (numOfNums - 1) * m_Separation),
@@ -142,7 +142,7 @@ bool MeterBitmap::HitTest(int x, int y)
 			rect.right += offset;
 		}
 
-		if (Gfx::Util::RectContains(rect, D2D1::Point2F((FLOAT)x, (FLOAT)y)))
+		if (Gfx::Util::RectContains(rect, Gfx::Point((FLOAT)x, (FLOAT)y)))
 		{
 			return true;
 		}
@@ -243,7 +243,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 
 	Gfx::Bitmap* bitmap = m_Image.GetImage();
 
-	D2D1_RECT_F meterRect = GetMeterRectPadding();
+	Gfx::Rect meterRect = GetMeterRectPadding();
 	FLOAT drawW = meterRect.right - meterRect.left;
 	FLOAT drawH = meterRect.bottom - meterRect.top;
 
@@ -367,12 +367,12 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 
 			canvas.DrawBitmap(
 				bitmap,
-				D2D1::RectF(
+				Gfx::Rect(
 					meterRect.left + (FLOAT)offset,
 					meterRect.top,
 					meterRect.right + (FLOAT)offset,
 					meterRect.bottom),
-				D2D1::RectF((FLOAT)newX, (FLOAT)newY, (FLOAT)newX + width, (FLOAT)newY + height));
+				Gfx::Rect((FLOAT)newX, (FLOAT)newY, (FLOAT)newX + width, (FLOAT)newY + height));
 
 			if (m_FrameCount == 1)
 			{
@@ -445,7 +445,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 		canvas.DrawBitmap(
 			bitmap,
 			meterRect,
-			D2D1::RectF((FLOAT)newX, (FLOAT)newY, (FLOAT)newX + drawW, (FLOAT)newY + drawH));
+			Gfx::Rect((FLOAT)newX, (FLOAT)newY, (FLOAT)newX + drawW, (FLOAT)newY + drawH));
 	}
 
 	return true;

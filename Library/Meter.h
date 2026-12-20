@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include <windows.h>
 #include <vector>
 #include <string>
@@ -40,7 +41,7 @@ public:
 	virtual int GetH() { return m_Hidden ? 0 : m_H; }
 
 	RECT GetMeterRect();
-	D2D1_RECT_F GetMeterRectPadding();
+	Gfx::Rect GetMeterRectPadding();
 	int GetWidthPadding() { return (int)m_Padding.right; }
 	int GetHeightPadding() { return (int)m_Padding.bottom; }
 
@@ -81,7 +82,7 @@ public:
 	void Show();
 	bool IsHidden() { return m_Hidden; }
 
-	const D2D1_MATRIX_3X2_F& GetTransformationMatrix() { return m_Transformation; }
+	const Gfx::Transform& GetTransformationMatrix() { return m_Transformation; }
 
 	virtual bool HitTest(int x, int y);
 
@@ -90,7 +91,7 @@ public:
 
 	static Meter* Create(const WCHAR* meter, Skin* skin, const WCHAR* name);
 
-	static void DrawBevel(Gfx::Canvas& canvas, const D2D1_RECT_F& rect, const D2D1_COLOR_F& light, const D2D1_COLOR_F& dark, const bool offsetMode);
+	static void DrawBevel(Gfx::Canvas& canvas, const Gfx::Rect& rect, const Gfx::Color& light, const Gfx::Color& dark, const bool offsetMode);
 
 protected:
 
@@ -151,7 +152,7 @@ protected:
 	bool m_HDefined;
 	Meter* m_RelativeMeter;
 
-	D2D1_MATRIX_3X2_F m_Transformation;
+	Gfx::Transform m_Transformation;
 
 	std::unique_ptr<ToolTipData> m_ToolTip;
 	bool m_ToolTipDisabled;  // Selected skins disable all tooltips
@@ -163,13 +164,13 @@ protected:
 	METER_POSITION m_RelativeY;
 
 	BEVELTYPE m_SolidBevel;
-	D2D1_COLOR_F m_BevelColor;
-	D2D1_COLOR_F m_BevelColor2;
+	Gfx::Color m_BevelColor;
+	Gfx::Color m_BevelColor2;
 
-	D2D1_COLOR_F m_SolidColor;
-	D2D1_COLOR_F m_SolidColor2;
+	Gfx::Color m_SolidColor;
+	Gfx::Color m_SolidColor2;
 	FLOAT m_SolidAngle;
-	D2D1_RECT_F m_Padding;
+	Gfx::Rect m_Padding;
 	bool m_AntiAlias;
 	bool m_Initialized;
 

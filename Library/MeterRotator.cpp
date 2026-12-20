@@ -106,26 +106,25 @@ bool MeterRotator::Draw(Gfx::Canvas& canvas)
 		const FLOAT width = (FLOAT)drawBitmap->GetWidth();
 		const FLOAT height = (FLOAT)drawBitmap->GetHeight();
 
-		D2D1_RECT_F meterRect = GetMeterRectPadding();
+		Gfx::Rect meterRect = GetMeterRectPadding();
 
 		FLOAT cx = meterRect.left + m_W / 2.0f;
 		FLOAT cy = meterRect.top + m_H / 2.0f;
-		D2D1_POINT_2F center = D2D1::Point2F(cx, cy);
 
 		// Calculate the rotation
 		FLOAT angle = (FLOAT)(CONVERT_TO_DEGREES(m_RotationAngle * m_Value + m_StartAngle));
 
 		// Get current transform
-		D2D1_MATRIX_3X2_F matrix = D2D1::Matrix3x2F::Identity();
+		Gfx::Transform matrix = Gfx::Transform::Identity();
 		canvas.GetTransform(&matrix);
 
 		canvas.SetTransform(
-			D2D1::Matrix3x2F::Translation((FLOAT)(-m_OffsetX), (FLOAT)(-m_OffsetY)) *
-			D2D1::Matrix3x2F::Rotation(angle) *
-			D2D1::Matrix3x2F::Translation(cx, cy) *
+			Gfx::Transform::Translation((FLOAT)(-m_OffsetX), (FLOAT)(-m_OffsetY)) *
+			Gfx::Transform::Rotation(angle) *
+			Gfx::Transform::Translation(cx, cy) *
 			matrix);
 
-		const D2D1_RECT_F rect = D2D1::RectF(0.0f, 0.0f, width, height);
+		const Gfx::Rect rect = Gfx::Rect(0.0f, 0.0f, width, height);
 		canvas.DrawBitmap(drawBitmap, rect, rect);
 
 		canvas.ResetTransform();

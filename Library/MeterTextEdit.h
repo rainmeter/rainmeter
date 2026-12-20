@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "MeterStringBase.h"
 
 class Pcre;
@@ -243,11 +244,11 @@ private:
 	TEXTCASE m_InputCase;
 
 	bool m_CaretDrawnVisible;
-	D2D1_COLOR_F m_CaretColor;
-	D2D1_COLOR_F m_SelectionColor;
+	Gfx::Color m_CaretColor;
+	Gfx::Color m_SelectionColor;
 
 	// Transparent turns the focus border off, which is the default.
-	D2D1_COLOR_F m_FocusBorderColor;
+	Gfx::Color m_FocusBorderColor;
 	FLOAT m_FocusBorderWidth;
 
 	// Run by Enter and by !TextEdit:Submit.
@@ -263,7 +264,7 @@ private:
 	// Drawn in place of the text while nothing has been typed. Never enters m_Text, so it cannot
 	// reach [$Input] and the caret can never index into it.
 	std::wstring m_PlaceholderText;
-	D2D1_COLOR_F m_PlaceholderColor;
+	Gfx::Color m_PlaceholderColor;
 	std::wstring m_PlaceholderFontFace;
 	FLOAT m_PlaceholderFontSize;
 	TEXTSTYLE m_PlaceholderStyle;

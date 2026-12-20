@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "Types.h"
 #include <d2d1_3.h>
 #include <string>
 #include <string_view>
@@ -33,11 +34,11 @@ public:
 private:
 	friend class Canvas;
 
-	D2D1_SIZE_F GetIntrinsicSize() const;
+	Gfx::Size GetIntrinsicSize() const;
 
 	std::wstring m_Source;
 	bool m_InlineData;
-	D2D1_SIZE_F m_Size;
+	Gfx::Size m_Size;
 	Microsoft::WRL::ComPtr<ID2D1SvgDocument> m_Document;
 };
 

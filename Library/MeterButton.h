@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "Meter.h"
 #include "GeneralImage.h"
 
@@ -43,7 +44,7 @@ private:
 	GeneralImage m_Image;
 	std::wstring m_ImageName;
 
-	D2D1_RECT_F m_BitmapsRects[BUTTON_FRAMES];	// Cached bitmaps
+	Gfx::Rect m_BitmapsRects[BUTTON_FRAMES];	// Cached bitmaps
 	std::wstring m_Command;
 	int m_State;
 	bool m_Clicked;

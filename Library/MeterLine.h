@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "Meter.h"
 
 class MeterLine : public Meter
@@ -24,16 +25,16 @@ protected:
 	void BindMeasures(ConfigParser::OptionReader& reader) override;
 
 private:
-	std::vector<D2D1_COLOR_F> m_Colors;
+	std::vector<Gfx::Color> m_Colors;
 	std::vector<double> m_ScaleValues;
 
 	bool m_Autoscale;
 	bool m_HorizontalLines;
 	bool m_Flip;
 	double m_LineWidth;
-	D2D1_COLOR_F m_HorizontalColor;
-	D2D1_STROKE_TRANSFORM_TYPE m_StrokeType;
-	D2D1_LINE_JOIN m_LineJoin;
+	Gfx::Color m_HorizontalColor;
+	Gfx::StrokeTransform m_StrokeType;
+	Gfx::LineJoin m_LineJoin;
 	FLOAT m_MiterLimit;
 
 	std::vector<std::vector<double>> m_AllValues;

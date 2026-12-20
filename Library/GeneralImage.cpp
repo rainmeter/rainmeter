@@ -93,21 +93,21 @@ HRESULT LoadSystemImage(const SystemImage& systemImage, Gfx::Bitmap* bitmap, con
 }  // namespace
 
 // GrayScale Matrix
-const D2D1_MATRIX_5X4_F GeneralImage::c_GreyScaleMatrix = {
+const Gfx::ColorMatrix GeneralImage::c_GreyScaleMatrix({
 	0.299f, 0.299f, 0.299f, 0.0f,
 	0.587f, 0.587f, 0.587f, 0.0f,
 	0.114f, 0.114f, 0.114f, 0.0f,
 	  0.0f,   0.0f,   0.0f, 1.0f,
 	  0.0f,   0.0f,   0.0f, 0.0f
-};
+});
 
-const D2D1_MATRIX_5X4_F GeneralImage::c_IdentityMatrix = {
+const Gfx::ColorMatrix GeneralImage::c_IdentityMatrix({
 	1.0f, 0.0f, 0.0f, 0.0f,
 	0.0f, 1.0f, 0.0f, 0.0f,
 	0.0f, 0.0f, 1.0f, 0.0f,
 	0.0f, 0.0f, 0.0f, 1.0f,
 	0.0f, 0.0f, 0.0f, 0.0f
-};
+});
 
 GeneralImageHelper_DefineOptionArray(GeneralImage::c_DefaultOptionArray, L"");
 
@@ -226,7 +226,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 
 	m_Options.m_GreyScale = reader.ReadBool(m_OptionArray[OptionIndexGreyscale], false);
 
-	D2D1_COLOR_F tint = reader.ReadColor(m_OptionArray[OptionIndexImageTint], D2D1::ColorF(D2D1::ColorF::White));
+	Gfx::Color tint = reader.ReadColor(m_OptionArray[OptionIndexImageTint], Gfx::Color(Gfx::Color::White));
 	int alpha = reader.ReadInt(m_OptionArray[OptionIndexImageAlpha], (INT)(tint.a * 255));  // for backwards compatibility
 	alpha = std::min(255, alpha);
 	alpha = std::max(0, alpha);
@@ -253,15 +253,15 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 
 		for (int i = 0; i < 4; ++i)  // The fifth column is fixed.
 		{
-			m_Options.m_ColorMatrix.m[row][i] = parsed[i];
+			m_Options.m_ColorMatrix[row][i] = parsed[i];
 		}
 		return true;
 	};
 
-	if (!readMatrixRow(OptionIndexColorMatrix1, 0)) m_Options.m_ColorMatrix.m[0][0] = tint.r;
-	if (!readMatrixRow(OptionIndexColorMatrix2, 1)) m_Options.m_ColorMatrix.m[1][1] = tint.g;
-	if (!readMatrixRow(OptionIndexColorMatrix3, 2)) m_Options.m_ColorMatrix.m[2][2] = tint.b;
-	if (!readMatrixRow(OptionIndexColorMatrix4, 3)) m_Options.m_ColorMatrix.m[3][3] = alpha / 255.0f;
+	if (!readMatrixRow(OptionIndexColorMatrix1, 0)) m_Options.m_ColorMatrix[0][0] = tint.r;
+	if (!readMatrixRow(OptionIndexColorMatrix2, 1)) m_Options.m_ColorMatrix[1][1] = tint.g;
+	if (!readMatrixRow(OptionIndexColorMatrix3, 2)) m_Options.m_ColorMatrix[2][2] = tint.b;
+	if (!readMatrixRow(OptionIndexColorMatrix4, 3)) m_Options.m_ColorMatrix[3][3] = alpha / 255.0f;
 	readMatrixRow(OptionIndexColorMatrix5, 4);
 
 	static constexpr ConfigParser::EnumOption<Gfx::Util::FlipType> s_Flips[] =
@@ -375,7 +375,7 @@ bool GeneralImage::LoadImage(const std::wstring& imageName, bool createAlphaMask
 	});
 }
 
-D2D1_SIZE_F GeneralImage::ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* bitmap) const
+Gfx::Size GeneralImage::ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* bitmap) const
 {
 	const FLOAT imageW = (FLOAT)bitmap->GetWidth();
 	const FLOAT imageH = (FLOAT)bitmap->GetHeight();
@@ -430,7 +430,7 @@ D2D1_SIZE_F GeneralImage::ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap
 			break;
 		}
 
-		const D2D1_RECT_F rect = D2D1::RectF(x, y, crop.right - crop.left + x, crop.bottom - crop.top + y);
+		const Gfx::Rect rect = Gfx::Rect(x, y, crop.right - crop.left + x, crop.bottom - crop.top + y);
 		stream->Crop(canvas, rect);
 
 		size.width = rect.right - rect.left;
@@ -487,7 +487,7 @@ void GeneralImage::ApplyTransforms()
 
 		if (m_Options.m_GreyScale) stream->Tint(canvas, c_GreyScaleMatrix);
 
-		if (!CompareColorMatrix(m_Options.m_ColorMatrix, c_IdentityMatrix)) stream->Tint(canvas, m_Options.m_ColorMatrix);
+		if (m_Options.m_ColorMatrix != c_IdentityMatrix) stream->Tint(canvas, m_Options.m_ColorMatrix);
 
 		stream->Flip(canvas, m_Options.m_Flip);
 
@@ -537,22 +537,7 @@ bool GeneralImage::HasActiveTransforms(Gfx::Bitmap* bitmap) const
 	}
 
 	return m_Options.m_GreyScale ||
-		!CompareColorMatrix(m_Options.m_ColorMatrix, c_IdentityMatrix) ||
+		m_Options.m_ColorMatrix != c_IdentityMatrix ||
 		m_Options.m_Flip != Gfx::Util::FlipType::None ||
 		m_Options.m_Rotate != 0.0f;
-}
-
-bool GeneralImage::CompareColorMatrix(const D2D1_MATRIX_5X4_F& a, const D2D1_MATRIX_5X4_F& b)
-{
-	for (int i = 0; i < 5; ++i)
-	{
-		for (int j = 0; j < 4; ++j)
-		{
-			if (a.m[i][j] != b.m[i][j])
-			{
-				return false;
-			}
-		}
-	}
-	return true;
 }

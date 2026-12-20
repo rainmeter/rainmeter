@@ -17,11 +17,11 @@
 #include <DXGI1_2.h>
 
 template <>
-struct ankerl::unordered_dense::hash<D2D1_COLOR_F>
+struct ankerl::unordered_dense::hash<Gfx::Color>
 {
 	using is_avalanching = void;
 
-	[[nodiscard]] auto operator()(const D2D1_COLOR_F& color) const noexcept -> uint64_t
+	[[nodiscard]] auto operator()(const Gfx::Color& color) const noexcept -> uint64_t
 	{
 		const auto normalizeFloatBits = [](FLOAT value) -> uint32_t
 		{
@@ -37,14 +37,6 @@ struct ankerl::unordered_dense::hash<D2D1_COLOR_F>
 		uint64_t hash = ankerl::unordered_dense::detail::wyhash::hash(combineFloat(color.r, color.g));
 		hash = ankerl::unordered_dense::detail::wyhash::mix(hash, combineFloat(color.b, color.a));
 		return hash;
-	}
-};
-
-struct D2D1ColorEqual
-{
-	bool operator()(const D2D1_COLOR_F& lhs, const D2D1_COLOR_F& rhs) const noexcept
-	{
-		return lhs.r == rhs.r && lhs.g == rhs.g && lhs.b == rhs.b && lhs.a == rhs.a;
 	}
 };
 
@@ -107,14 +99,14 @@ public:
 
 	bool IsDrawing() { return m_IsDrawing; }
 
-	void GetTransform(D2D1_MATRIX_3X2_F* matrix);
-	void SetTransform(const D2D1_MATRIX_3X2_F& matrix);
+	void GetTransform(Gfx::Transform* matrix);
+	void SetTransform(const Gfx::Transform& transform);
 	void ResetTransform();
 	void PushOpacityLayer(FLOAT opacity);
 	void PopLayer();
 
 	// Clips drawing to |rect| until the matching PopClip().
-	void PushClip(const D2D1_RECT_F& rect);
+	void PushClip(const Gfx::Rect& rect);
 	void PopClip();
 
 	bool SetTarget(Gfx::RenderTexture* texture);
@@ -124,12 +116,12 @@ public:
 	void SetAntiAliasing(bool enable);
 	void SetTextAntiAliasing(bool enable);
 
-	void Clear(const D2D1_COLOR_F& color = Util::c_Transparent_Color_F);
+	void Clear(const Gfx::Color& color = Gfx::Color{});
 
-	void DrawTextW(const std::wstring& srcStr, TextFormat& format, const D2D1_RECT_F& rect,
-		const D2D1_COLOR_F& color, bool applyInlineFormatting = false);
-	bool MeasureTextW(const std::wstring& srcStr, TextFormat& format, D2D1_SIZE_F& size);
-	bool MeasureTextLinesW(const std::wstring& srcStr, TextFormat& format, D2D1_SIZE_F& size, UINT32& lines);
+	void DrawTextW(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+		const Gfx::Color& color, bool applyInlineFormatting = false);
+	bool MeasureTextW(const std::wstring& srcStr, TextFormat& format, Gfx::Size& size);
+	bool MeasureTextLinesW(const std::wstring& srcStr, TextFormat& format, Gfx::Size& size, UINT32& lines);
 
 	// Caret hit-testing. These reuse the text layout and the draw origin that DrawTextW() would
 	// use for the same |srcStr|, |format| and |rect|, so the results line up exactly with the
@@ -140,41 +132,41 @@ public:
 	// surrogate pairs and combining marks are never split. |isTrailing| reports which side of the
 	// index the hit fell on; it only matters where the two are visually apart, which is at a
 	// boundary between text of opposing direction. See GetCaretRect().
-	bool HitTestTextPoint(const std::wstring& srcStr, TextFormat& format, const D2D1_RECT_F& rect,
-		const D2D1_POINT_2F& point, UINT32& caretIndex, bool& isTrailing);
+	bool HitTestTextPoint(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+		const Gfx::Point& point, UINT32& caretIndex, bool& isTrailing);
 
 	// Returns the rect the caret occupies at |caretIndex|, widened to |width|. A single index maps
 	// to two visual positions where text of opposing direction meets, so |trailing| picks between
 	// them: it selects the position adjacent to the text before |caretIndex| rather than after it.
 	// Callers should set it from the direction the caret arrived from.
-	bool GetCaretRect(const std::wstring& srcStr, TextFormat& format, const D2D1_RECT_F& rect,
-		UINT32 caretIndex, bool trailing, FLOAT width, D2D1_RECT_F& caretRect);
+	bool GetCaretRect(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+		UINT32 caretIndex, bool trailing, FLOAT width, Gfx::Rect& caretRect);
 
 	// Returns the caret index one cluster after (or before) |caretIndex|. Stepping by cluster
 	// rather than by code unit is what keeps a caret out of the middle of a surrogate pair or of a
 	// base character and its combining marks.
 	bool GetAdjacentCaretIndex(const std::wstring& srcStr, TextFormat& format,
-		const D2D1_RECT_F& rect, UINT32 caretIndex, bool forward, UINT32& adjacentIndex);
+		const Gfx::Rect& rect, UINT32 caretIndex, bool forward, UINT32& adjacentIndex);
 
 	// Returns the range of the line |caretIndex| sits on, excluding its newline.
-	bool GetLineRange(const std::wstring& srcStr, TextFormat& format, const D2D1_RECT_F& rect,
+	bool GetLineRange(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
 		UINT32 caretIndex, UINT32& lineStart, UINT32& lineEnd);
 
 	// Returns the rects covering [|start|, |start| + |length|), one per line the range spans.
-	bool GetTextRangeRects(const std::wstring& srcStr, TextFormat& format, const D2D1_RECT_F& rect,
-		UINT32 start, UINT32 length, std::vector<D2D1_RECT_F>& rects);
+	bool GetTextRangeRects(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+		UINT32 start, UINT32 length, std::vector<Gfx::Rect>& rects);
 
-	void DrawBitmap(Bitmap* bitmap, const D2D1_RECT_F& dstRect, const D2D1_RECT_F& srcRect);
-	void DrawTiledBitmap(Bitmap* bitmap, const D2D1_RECT_F& dstRect, const D2D1_RECT_F& srcRect);
-	void DrawMaskedTexture(RenderTexture& content, RenderTexture& mask, const D2D1_POINT_2F& logicalPosition);
-	void DrawMaskedBitmap(Bitmap* bitmap, Bitmap* maskBitmap, const D2D1_RECT_F& dstRect,
-		const D2D1_RECT_F& srcRect, const D2D1_RECT_F& srcRect2);
-	bool DrawSvg(Svg* svg, const D2D1_RECT_F& dstRect, const D2D1_RECT_F* clipRect = nullptr);
+	void DrawBitmap(Bitmap* bitmap, const Gfx::Rect& dstRect, const Gfx::Rect& srcRect);
+	void DrawTiledBitmap(Bitmap* bitmap, const Gfx::Rect& dstRect, const Gfx::Rect& srcRect);
+	void DrawMaskedTexture(RenderTexture& content, RenderTexture& mask, const Gfx::Point& logicalPosition);
+	void DrawMaskedBitmap(Bitmap* bitmap, Bitmap* maskBitmap, const Gfx::Rect& dstRect,
+		const Gfx::Rect& srcRect, const Gfx::Rect& srcRect2);
+	bool DrawSvg(Svg* svg, const Gfx::Rect& dstRect, const Gfx::Rect* clipRect = nullptr);
 
-	void FillRectangle(const D2D1_RECT_F& rect, const D2D1_COLOR_F& color);
-	void FillGradientRectangle(const D2D1_RECT_F& rect, const D2D1_COLOR_F& color1, const D2D1_COLOR_F& color2, const FLOAT& angle);
+	void FillRectangle(const Gfx::Rect& rect, const Gfx::Color& color);
+	void FillGradientRectangle(const Gfx::Rect& rect, const Gfx::Color& color1, const Gfx::Color& color2, const FLOAT& angle);
 
-	void DrawLine(const D2D1_COLOR_F& color, FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT strokeWidth = 1.0f);
+	void DrawLine(const Gfx::Color& color, FLOAT x1, FLOAT y1, FLOAT x2, FLOAT y2, FLOAT strokeWidth = 1.0f);
 
 	void DrawGeometry(Shape& shape, int x, int y);
 
@@ -197,14 +189,14 @@ private:
 	// Computes the origin DrawTextW() passes to DrawTextLayout(). This is not |rect|'s top-left:
 	// it carries the GDI+ compatibility offsets, so anything positioned against the rendered
 	// glyphs (e.g. a caret) must go through here rather than recomputing them.
-	D2D1_POINT_2F GetTextDrawPosition(TextFormat& format, const D2D1_RECT_F& rect) const;
+	Gfx::Point GetTextDrawPosition(TextFormat& format, const Gfx::Rect& rect) const;
 
 	// Creates (or reuses) the text layout for |srcStr| exactly as DrawTextW() would, and reports
 	// the draw origin along with the length of the string the layout was built over.
-	bool PrepareTextLayout(const std::wstring& srcStr, TextFormat& format, const D2D1_RECT_F& rect,
-		D2D1_POINT_2F& drawPosition, UINT32& strLen);
+	bool PrepareTextLayout(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+		Gfx::Point& drawPosition, UINT32& strLen);
 
-	Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> GetCachedSolidColorBrush(const D2D1_COLOR_F& color);
+	Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> GetCachedSolidColorBrush(const Gfx::Color& color);
 
 	Microsoft::WRL::ComPtr<ID2D1DeviceContext5> m_Target;
 	Microsoft::WRL::ComPtr<IDXGISwapChain1> m_SwapChain;
@@ -233,7 +225,7 @@ private:
 	// |true| if PushAxisAlignedClip()/PopAxisAlignedClip() can be used.
 	bool m_CanUseAxisAlignClip;
 
-	ankerl::unordered_dense::map<D2D1_COLOR_F, Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>, ankerl::unordered_dense::hash<D2D1_COLOR_F>, D2D1ColorEqual> m_SolidColorBrushCache;
+	ankerl::unordered_dense::map<Gfx::Color, Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>> m_SolidColorBrushCache;
 
 	static bool c_HardwareAccelerated;
 	static DeviceLostCallback c_DeviceLostCallback;
