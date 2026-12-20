@@ -25,6 +25,16 @@ jobs:
         uses: ./.github/actions/install-nsis
         background: true
 
+      - name: Check upload endpoint without credentials
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $response = Invoke-WebRequest -Method Put -Uri 'https://admin.rainmeter.net/UploadBuild.php?name=Rainmeter-0.0.0.0.exe' -ContentType 'application/octet-stream' -SkipHttpErrorCheck -MaximumRedirection 0 -TimeoutSec 15
+          Write-Host "HTTP $($response.StatusCode)"
+          foreach ($header in 'WWW-Authenticate', 'CF-Mitigated', 'CF-Ray', 'Content-Type') {
+            Write-Host "${header}: $($response.Headers[$header])"
+          }
+
       - name: Validate and generate language files
         id: generate-languages
         run: |
