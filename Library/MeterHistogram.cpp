@@ -3,8 +3,12 @@
 #include "StdAfx.h"
 #include "MeterHistogram.h"
 #include "Measure.h"
-#include "Rainmeter.h"
+#include "Logger.h"
+#include "Skin.h"
+#include <algorithm>
+#include <cmath>
 #include "../Common/Gfx/Canvas.h"
+#include "../Common/Gfx/Util/Geometry.h"
 
 GeneralImageHelper_DefineOptionArray(MeterHistogram::c_PrimaryOptionArray, "Primary");
 GeneralImageHelper_DefineOptionArray(MeterHistogram::c_SecondaryOptionArray, "Secondary");

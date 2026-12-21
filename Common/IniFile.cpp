@@ -1,10 +1,13 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "WideString.h"
 #include "IniFile.h"
 #include "FileUtil.h"
 #include "StringUtil.h"
 
+#include <climits>
+#include <iterator>
 #include <optional>
 #include <vector>
 
@@ -33,13 +36,7 @@ DetectedEncoding DetectEncoding(const BYTE* data, size_t size)
 		return DetectedEncoding::UTF8;
 	}
 
-	// UTF-16LE is detected by content too, so a file without a BOM reads exactly like one with it.
-	// Both tests below need a 0x00 byte to pass, and ANSI text has none, so neither can claim an
-	// ANSI file. IS_TEXT_UNICODE_STATISTICS is left out because it decides from byte frequency
-	// alone and does say yes to some plain ASCII. A file wrongly taken for UTF-16 decodes to
-	// garbage, which means no sections, no keys, and nothing in the log to say why.
-	int flags = IS_TEXT_UNICODE_ASCII16 | IS_TEXT_UNICODE_CONTROLS;
-	if (size >= 2 && IsTextUnicode(data, (int)std::min<size_t>(size, INT_MAX), &flags))
+	if (size >= 2 && FileUtil::LooksLikeUtf16LE(data, size))
 	{
 		return (size % 2 == 0) ? DetectedEncoding::UTF16 : DetectedEncoding::Unreadable;
 	}
@@ -68,8 +65,9 @@ std::unique_ptr<WCHAR[]> Decode(const BYTE* data, size_t size, size_t& textLengt
 		std::unique_ptr<WCHAR[]> text(new (std::nothrow) WCHAR[count]);
 		if (!text) return nullptr;
 
-		memcpy(text.get(), data + offset, count * sizeof(WCHAR));
-		textLength = count;
+		textLength = FileUtil::DecodeText(data + offset, size - offset, FileUtil::Encoding::UTF16LE, text.get());
+		if (!textLength) return nullptr;
+
 		return text;
 	}
 	const bool utf8Bom = encoding == DetectedEncoding::UTF8;
@@ -83,23 +81,18 @@ std::unique_ptr<WCHAR[]> Decode(const BYTE* data, size_t size, size_t& textLengt
 	// directly into this buffer validates the whole file and produces the result in one pass.
 	std::unique_ptr<WCHAR[]> text(new (std::nothrow) WCHAR[byteCount]);
 	if (!text) return nullptr;
-	const int utf8Count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, (const char*)data + offset, (int)byteCount, text.get(), (int)byteCount);
-	if (utf8Count > 0)
+	textLength = FileUtil::DecodeText(data + offset, byteCount, FileUtil::Encoding::UTF8, text.get());
+	if (textLength)
 	{
 		fileEncoding = IniFile::Encoding::UTF8;
-		textLength = (size_t)utf8Count;
 		return text;
 	}
+
 	if (utf8Bom) return nullptr;
 
-	// Match the profile API fallback by decoding with the process ANSI codepage and accepting
-	// invalid input. CP1252 maps its undefined bytes to C1 controls, while codepage 65001 replaces
-	// each invalid UTF-8 byte with U+FFFD. The output cannot have more characters than the input has
-	// bytes, so the same buffer is large enough.
-	const int count = MultiByteToWideChar(CP_ACP, 0, (const char*)data, (int)size, text.get(), (int)size);
-	if (count <= 0) return nullptr;
+	textLength = FileUtil::DecodeText(data, size, FileUtil::Encoding::ANSI, text.get());
+	if (!textLength) return nullptr;
 
-	textLength = (size_t)count;
 	return text;
 }
 
@@ -113,7 +106,7 @@ bool IsEmptyUnicodeBom(size_t size, const IniFile::DecodedText& decoded)
 struct Document
 {
 	UString text;
-	IniFile::Encoding encoding = IniFile::Encoding::ANSI;
+	IniFile::Encoding encoding = FileUtil::DefaultEncoding == FileUtil::Encoding::UTF8 ? IniFile::Encoding::UTF8 : IniFile::Encoding::ANSI;
 	bool hasBom = false;
 };
 
@@ -147,15 +140,6 @@ UStringView TrimRequest(UStringView value)
 	while (end > begin && value[end - 1] == USTR(' ')) --end;
 
 	return value.substr(begin, end - begin);
-}
-
-bool EqualsNoCase(UStringView left, UStringView right)
-{
-	if (left.empty() || right.empty()) return left.empty() && right.empty();
-	if (left.length() > INT_MAX || right.length() > INT_MAX) return false;
-
-	return CompareStringOrdinal(
-		left.data(), (int)left.length(), right.data(), (int)right.length(), TRUE) == CSTR_EQUAL;
 }
 
 std::vector<Line> ParseLines(const UString& text)
@@ -194,7 +178,7 @@ std::optional<SectionRange> FindSection(const UString& text, const std::vector<L
 	for (size_t i = 0; i < lines.size(); ++i)
 	{
 		UStringView name;
-		if (!IniFile::ParseSection(GetLine(text, lines[i]), name) || !EqualsNoCase(name, requested)) continue;
+		if (!IniFile::ParseSection(GetLine(text, lines[i]), name) || !StringUtil::EqualsOrdinalIgnoreCase(name, requested)) continue;
 
 		size_t end = i + 1;
 		for (; end < lines.size(); ++end)
@@ -225,166 +209,55 @@ std::optional<size_t> FindKey(const UString& text, const std::vector<Line>& line
 
 		UStringView key;
 		UStringView value;
-		if (IniFile::ParseKeyValue(line, key, value) && EqualsNoCase(key, requested)) return i;
+		if (IniFile::ParseKeyValue(line, key, value) && StringUtil::EqualsOrdinalIgnoreCase(key, requested)) return i;
 	}
 
 	return std::nullopt;
 }
 
-bool ReadBytes(const UString& path, std::vector<BYTE>& bytes)
-{
-	HANDLE file = CreateFile(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-	if (file == INVALID_HANDLE_VALUE) return false;
-
-	LARGE_INTEGER fileSize;
-	if (!GetFileSizeEx(file, &fileSize))
-	{
-		CloseHandle(file);
-		return false;
-	}
-	if (fileSize.QuadPart < 0 || (uint64_t)fileSize.QuadPart > SIZE_MAX)
-	{
-		CloseHandle(file);
-		return false;
-	}
-
-	bytes.resize((size_t)fileSize.QuadPart);
-	size_t offset = 0;
-	while (offset < bytes.size())
-	{
-		const DWORD count = (DWORD)std::min<size_t>(bytes.size() - offset, MAXDWORD);
-		DWORD read = 0;
-		if (!ReadFile(file, bytes.data() + offset, count, &read, nullptr) || read != count)
-		{
-			CloseHandle(file);
-			return false;
-		}
-		offset += read;
-	}
-
-	CloseHandle(file);
-	return true;
-}
-
 bool LoadDocument(const UString& path, Document& document)
 {
-	const DWORD attributes = GetFileAttributes(path.c_str());
-	if (attributes == INVALID_FILE_ATTRIBUTES)
-	{
-		const DWORD error = GetLastError();
-		if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) return true;
-		return false;
-	}
-	if (attributes & FILE_ATTRIBUTE_DIRECTORY) return false;
+	const auto type = FileUtil::GetPathType(path);
+	if (type == FileUtil::PathType::Missing) return true;
+	if (type != FileUtil::PathType::File) return false;
 
+#ifdef _WIN32
 	std::vector<BYTE> bytes;
-	if (!ReadBytes(path, bytes)) return false;
+	if (!FileUtil::ReadBytes(path, bytes)) return false;
 
-	IniFile::DecodedText decoded = IniFile::DecodedText::FromMemory(bytes.data(), bytes.size());
-
-	// A BOM by itself is a valid empty Unicode file, not a decoding failure.
-	if (!bytes.empty() && decoded.IsEmpty() && !IsEmptyUnicodeBom(bytes.size(), decoded))
-	{
-		return false;
-	}
+	const auto decoded = IniFile::DecodedText::FromMemory(bytes.data(), bytes.size());
+	if (!bytes.empty() && decoded.IsEmpty() && !IsEmptyUnicodeBom(bytes.size(), decoded)) return false;
 
 	document.text.assign(decoded.GetText());
 	document.encoding = decoded.GetEncoding();
 	document.hasBom = decoded.HasBom();
-	return true;
-}
+#else
+	const auto decoded = IniFile::ReadFileText(path);
+	if (!decoded) return false;
 
-bool Encode(const Document& document, std::vector<BYTE>& bytes)
-{
-	if (document.encoding == IniFile::Encoding::UTF16)
-	{
-		const size_t bomSize = document.hasBom ? 2 : 0;
-		if (document.text.length() > (SIZE_MAX - bomSize) / sizeof(WCHAR))
-		{
-			return false;
-		}
-
-		bytes.resize(bomSize + document.text.length() * sizeof(WCHAR));
-		if (document.hasBom)
-		{
-			bytes[0] = 0xFF;
-			bytes[1] = 0xFE;
-		}
-		if (!document.text.empty()) memcpy(bytes.data() + bomSize, document.text.data(), document.text.length() * sizeof(WCHAR));
-		return true;
-	}
-
-	if (document.encoding == IniFile::Encoding::UTF8)
-	{
-		if (document.text.length() > INT_MAX) return false;
-
-		const int size = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, document.text.data(), (int)document.text.length(), nullptr, 0, nullptr, nullptr);
-		if (size == 0 && !document.text.empty()) return false;
-
-		const size_t bomSize = document.hasBom ? 3 : 0;
-		bytes.resize(bomSize + (size_t)size);
-		if (document.hasBom)
-		{
-			bytes[0] = 0xEF;
-			bytes[1] = 0xBB;
-			bytes[2] = 0xBF;
-		}
-		if (size != 0 && WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, document.text.data(), (int)document.text.length(), (char*)bytes.data() + bomSize, size, nullptr, nullptr) != size)
-		{
-			return false;
-		}
-
-		return true;
-	}
-
-	if (document.text.length() > INT_MAX)
-	{
-		return false;
-	}
-
-	// This is intentionally lossy to preserve the behavior of files that failed strict UTF-8
-	// validation and were therefore detected as ANSI.
-	const int size = WideCharToMultiByte(CP_ACP, 0, document.text.data(), (int)document.text.length(), nullptr, 0, nullptr, nullptr);
-	if (size == 0 && !document.text.empty()) return false;
-
-	bytes.resize((size_t)size);
-	if (size != 0 && WideCharToMultiByte(CP_ACP, 0, document.text.data(), (int)document.text.length(), (char*)bytes.data(), size, nullptr, nullptr) == 0)
-	{
-		return false;
-	}
-
-	return true;
-}
-
-bool WriteBytes(const UString& path, const std::vector<BYTE>& bytes)
-{
-	HANDLE file = CreateFile(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-	if (file == INVALID_HANDLE_VALUE) return false;
-
-	size_t offset = 0;
-	while (offset < bytes.size())
-	{
-		const DWORD count = (DWORD)std::min<size_t>(bytes.size() - offset, MAXDWORD);
-		DWORD written = 0;
-		if (!WriteFile(file, bytes.data() + offset, count, &written, nullptr) || written != count)
-		{
-			CloseHandle(file);
-			return false;
-		}
-		offset += written;
-	}
-
-	if (!CloseHandle(file)) return false;
+	document.text.assign(decoded->GetText());
+	if (!decoded->IsEmpty() || decoded->HasBom()) document.encoding = decoded->GetEncoding();
+	document.hasBom = decoded->HasBom();
+#endif
 	return true;
 }
 
 bool SaveDocument(const UString& path, const Document& document)
 {
 	std::vector<BYTE> bytes;
-	if (!Encode(document, bytes)) return false;
-	if (!WriteBytes(path, bytes)) return false;
+	auto encoding = FileUtil::Encoding::ANSI;
+	if (document.encoding == IniFile::Encoding::UTF16)
+	{
+		encoding = FileUtil::Encoding::UTF16LE;
+		if (document.hasBom) bytes = { 0xFF, 0xFE };
+	}
+	else if (document.encoding == IniFile::Encoding::UTF8)
+	{
+		encoding = FileUtil::Encoding::UTF8;
+		if (document.hasBom) bytes = { 0xEF, 0xBB, 0xBF };
+	}
 
-	return true;
+	return FileUtil::AppendEncodedText(document.text, encoding, bytes) && FileUtil::WriteFullFile(path, bytes);
 }
 
 void AppendLine(UString& text, size_t offset, UStringView line)
@@ -549,7 +422,7 @@ std::optional<DecodedText> ReadFileText(const UString& path)
 std::optional<UStringView> Section::GetKey(UStringView key) const
 {
 	WCHAR buffer[256];
-	if (!StringUtil::ToUpperCase(key, buffer, _countof(buffer))) return std::nullopt;
+	if (!StringUtil::ToUpperCase(key, buffer, std::size(buffer))) return std::nullopt;
 
 	const auto iter = m_Values.find(buffer);
 	if (iter == m_Values.end()) return std::nullopt;
@@ -581,7 +454,7 @@ Section ReadSection(const UString& path, UStringView section)
 	text->Parse(
 		[&](UStringView name)
 		{
-			inSection = !foundSection && EqualsNoCase(name, section);
+			inSection = !foundSection && StringUtil::EqualsOrdinalIgnoreCase(name, section);
 			if (inSection) foundSection = true;
 		},
 		[&](UStringView key, UStringView value)
@@ -589,7 +462,7 @@ Section ReadSection(const UString& path, UStringView section)
 			if (!inSection) return;
 
 			WCHAR buffer[256];
-			if (StringUtil::ToUpperCase(key, buffer, _countof(buffer)))
+			if (StringUtil::ToUpperCase(key, buffer, std::size(buffer)))
 			{
 				result.m_Values.emplace(buffer, UString(value));
 			}
@@ -610,7 +483,7 @@ OrderedSection ReadSectionInOrder(const UString& path, UStringView section)
 	text->Parse(
 		[&](UStringView name)
 		{
-			inSection = !foundSection && EqualsNoCase(name, section);
+			inSection = !foundSection && StringUtil::EqualsOrdinalIgnoreCase(name, section);
 			if (inSection) foundSection = true;
 		},
 		[&](UStringView key, UStringView value)
@@ -632,7 +505,7 @@ std::vector<UString> ReadSectionNames(const UString& path)
 		{
 			for (const auto& existing : names)
 			{
-				if (EqualsNoCase(existing, name)) return;
+				if (StringUtil::EqualsOrdinalIgnoreCase(existing, name)) return;
 			}
 
 			names.emplace_back(name);
@@ -653,12 +526,12 @@ std::optional<UString> ReadKey(const UString& path, UStringView section, UString
 	text->Parse(
 		[&](UStringView name)
 		{
-			inSection = !foundSection && EqualsNoCase(name, section);
+			inSection = !foundSection && StringUtil::EqualsOrdinalIgnoreCase(name, section);
 			if (inSection) foundSection = true;
 		},
 		[&](UStringView found, UStringView foundValue)
 		{
-			if (inSection && !value && EqualsNoCase(found, key))
+			if (inSection && !value && StringUtil::EqualsOrdinalIgnoreCase(found, key))
 			{
 				value.emplace(foundValue);
 			}

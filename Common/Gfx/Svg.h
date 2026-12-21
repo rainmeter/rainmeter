@@ -32,6 +32,7 @@ public:
 
 private:
 	friend class Canvas;
+	friend class PlatformCanvas;
 
 	Gfx::Size GetIntrinsicSize() const;
 

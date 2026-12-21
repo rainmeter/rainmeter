@@ -16,18 +16,18 @@ public:
 	MeterHistogram(const MeterHistogram& other) = delete;
 	MeterHistogram& operator=(MeterHistogram other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeterHistogram>(); }
+	UINT GetTypeID() override { return TypeID<MeterHistogram>(); }
 
-	virtual void Initialize();
+	void Initialize() override;
 	virtual void InvalidateDeviceResources() override;
-	virtual bool Update();
-	virtual bool Draw(Gfx::Canvas& canvas);
+	bool Update() override;
+	bool Draw(Gfx::Canvas& canvas) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	void BindMeasures(ConfigParser::OptionReader& reader) override;
 
-	virtual bool IsFixedSize(bool overwrite = false) { return m_PrimaryImageName.empty(); }
+	bool IsFixedSize(bool overwrite = false) override { return m_PrimaryImageName.empty(); }
 
 private:
 	void DisposeBuffer();

@@ -3,8 +3,9 @@
 #include "StdAfx.h"
 #include "MeterRotator.h"
 #include "Measure.h"
-#include "Util.h"
-#include "Rainmeter.h"
+#include "Skin.h"
+#include <algorithm>
+#include <cmath>
 #include "../Common/Gfx/Canvas.h"
 
 #define PI	(3.14159265358979323846)
@@ -127,7 +128,7 @@ bool MeterRotator::Draw(Gfx::Canvas& canvas)
 		const Gfx::Rect rect = Gfx::Rect(0.0f, 0.0f, width, height);
 		canvas.DrawBitmap(drawBitmap, rect, rect);
 
-		canvas.ResetTransform();
+		canvas.SetTransform(matrix);
 	}
 
 	return true;

@@ -1,6 +1,8 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+
+#include <iterator>
 #include "../Common/StringUtil.h"
 #include "IniNameRegistry.h"
 #include <cstdlib>
@@ -8,8 +10,18 @@
 
 namespace {
 
-StringMap<IniSectionID> g_Sections;
-StringMap<IniOptionID> g_Options;
+// Options may be interned by another translation unit during static initialization.
+StringMap<IniSectionID>& GetSections()
+{
+	static StringMap<IniSectionID> sections;
+	return sections;
+}
+
+StringMap<IniOptionID>& GetOptions()
+{
+	static StringMap<IniOptionID> options;
+	return options;
+}
 
 template <typename ID>
 ID InternName(StringMap<ID>& names, UStringView name)
@@ -44,29 +56,29 @@ namespace IniNameRegistry {
 IniSectionID InternSection(UStringView name)
 {
 	WCHAR buffer[256];
-	const auto normalized = NormalizeName(name, buffer, _countof(buffer));
-	return normalized ? InternName(g_Sections, *normalized) : IniSectionID{};
+	const auto normalized = NormalizeName(name, buffer, std::size(buffer));
+	return normalized ? InternName(GetSections(), *normalized) : IniSectionID{};
 }
 
 IniOptionID InternOption(UStringView name)
 {
 	WCHAR buffer[256];
-	const auto normalized = NormalizeName(name, buffer, _countof(buffer));
-	return normalized ? InternName(g_Options, *normalized) : IniOptionID{};
+	const auto normalized = NormalizeName(name, buffer, std::size(buffer));
+	return normalized ? InternName(GetOptions(), *normalized) : IniOptionID{};
 }
 
 std::optional<IniSectionID> FindSection(UStringView name)
 {
 	WCHAR buffer[256];
-	const auto normalized = NormalizeName(name, buffer, _countof(buffer));
-	return normalized ? FindName(g_Sections, *normalized) : std::nullopt;
+	const auto normalized = NormalizeName(name, buffer, std::size(buffer));
+	return normalized ? FindName(GetSections(), *normalized) : std::nullopt;
 }
 
 std::optional<IniOptionID> FindOption(UStringView name)
 {
 	WCHAR buffer[256];
-	const auto normalized = NormalizeName(name, buffer, _countof(buffer));
-	return normalized ? FindName(g_Options, *normalized) : std::nullopt;
+	const auto normalized = NormalizeName(name, buffer, std::size(buffer));
+	return normalized ? FindName(GetOptions(), *normalized) : std::nullopt;
 }
 
 }  // namespace IniNameRegistry

@@ -320,7 +320,7 @@ void Skin::Initialize()
 	// Mark the window to ignore the Aero peek
 	IgnoreAeroPeek();
 
-	const auto hr = m_Canvas.InitializeDeviceContextForWindow(m_Window);
+	const auto hr = Gfx::PlatformCanvas::InitializeDeviceContextForWindow(m_Canvas, m_Window);
 	if (FAILED(hr))
 	{
 		LogErrorF(this, L"Render target initialization failed, error: %s (0x%08x)", _com_error(hr).ErrorMessage(), hr);
@@ -357,7 +357,7 @@ void Skin::Initialize()
 
 bool Skin::ReinitializeCanvasDeviceContext()
 {
-	if (FAILED(m_Canvas.InitializeDeviceContextForWindow(m_Window)))
+	if (FAILED(Gfx::PlatformCanvas::InitializeDeviceContextForWindow(m_Canvas, m_Window)))
 	{
 		return false;
 	}
@@ -714,6 +714,13 @@ POINT Skin::PhysicalToRelativeLogical(POINT point) const
 	point.x -= windowPos.x;
 	point.y -= windowPos.y;
 	return PhysicalToLogical(point);
+}
+
+POINT Skin::GetMousePosition() const
+{
+	POINT point = {};
+	GetCursorPos(&point);
+	return PhysicalToRelativeLogical(point);
 }
 
 void Skin::UpdateWindowBounds(UINT flags)
@@ -3328,7 +3335,7 @@ void Skin::UpdateWindowContents()
 	POINT ptSrc = { 0 };
 	SIZE szWindow = { m_Canvas.GetW(), m_Canvas.GetH() };
 
-	HDC dcMemory = m_Canvas.GetDC();
+	HDC dcMemory = Gfx::PlatformCanvas::GetDC(m_Canvas);
 	if (!dcMemory) return;
 
 	if (!UpdateLayeredWindow(m_Window, nullptr, &ptWindowScreenPosition, &szWindow, dcMemory, &ptSrc, 0, &blendPixelFunction, ULW_ALPHA))
@@ -3339,7 +3346,7 @@ void Skin::UpdateWindowContents()
 		UpdateLayeredWindow(m_Window, nullptr, &ptWindowScreenPosition, &szWindow, dcMemory, &ptSrc, 0, &blendPixelFunction, ULW_ALPHA);
 	}
 
-	m_Canvas.ReleaseDC();
+	Gfx::PlatformCanvas::ReleaseDC(m_Canvas);
 }
 
 void Skin::UpdateWindowTransparency(int alpha)
@@ -3371,25 +3378,7 @@ bool Skin::PrepareContainerTextures()
 			drawing = true;
 		}
 
-		container->ResizeContainerTextures();
-		auto content = container->GetContainerContentTexture();
-		auto mask = container->GetContainerTexture();
-		if (!mask->GetBitmap()->HasDeviceResources() || !m_Canvas.SetTarget(content)) continue;
-
-		m_Canvas.Clear();
-		const auto offset = Gfx::Transform::Translation(-(FLOAT)container->GetX(), -(FLOAT)container->GetY());
-		for (auto item : container->GetContainerItems())
-		{
-			m_Canvas.SetTransform(item->GetTransformationMatrix() * offset);
-			item->Draw(m_Canvas);
-		}
-		m_Canvas.ResetTransform();
-
-		m_Canvas.SetTarget(mask);
-		m_Canvas.Clear();
-		m_Canvas.SetTransform(container->GetTransformationMatrix() * offset);
-		container->Draw(m_Canvas);
-		m_Canvas.ResetTransform();
+		DrawContainerTextures(container);
 	}
 
 	if (!drawing) return true;
@@ -3414,47 +3403,6 @@ bool Skin::DrawContainer(Meter* container)
 	return true;
 }
 
-void Skin::UpdateRelativeMeters()
-{
-	if (!m_ResetRelativeMeters) return;
-
-	ankerl::unordered_dense::map<Meter*, Meter*> containers;
-	Meter* previousMeter = nullptr;
-
-	for (auto* meter : m_Meters)
-	{
-		if (meter->IsContained())
-		{
-			// Contained meters can only be relative to other meters contained
-			// in the same container, or to the container itself.
-			Meter* container = meter->GetContainerMeter();
-			auto item = containers.find(container);
-			if (item != containers.end())
-			{
-				meter->SetRelativeMeter(item->second);
-			}
-			else
-			{
-				meter->SetRelativeMeter(container);
-			}
-
-			containers[container] = meter;
-			continue;
-		}
-
-		if (meter->IsContainer())
-		{
-			// Container meters can only be relative to other non-contained meters
-			containers[meter] = meter;
-		}
-
-		meter->SetRelativeMeter(previousMeter);
-		previousMeter = meter;
-	}
-
-	m_ResetRelativeMeters = false;
-}
-
 void Skin::PostUpdate(bool bActiveTransition)
 {
 	// Start/stop the transition timer if necessary
@@ -3470,45 +3418,9 @@ void Skin::PostUpdate(bool bActiveTransition)
 	}
 }
 
-bool Skin::UpdateMeasure(Measure* measure, bool force)
-{
-	bool bUpdate = false;
-
-	if (force)
-	{
-		measure->ResetUpdateCounter();
-	}
-
-	int updateDivider = measure->GetUpdateDivider();
-	if (updateDivider >= 0 || force)
-	{
-		const bool rereadOptions = measure->HasDynamicVariables() && (measure->GetUpdateCounter() + 1) >= updateDivider;
-		bUpdate = measure->Update(rereadOptions);
-	}
-
-	return bUpdate;
-}
-
 bool Skin::UpdateMeter(Meter* meter, bool& bActiveTransition, bool force)
 {
-	bool bUpdate = false;
-
-	if (force)
-	{
-		meter->ResetUpdateCounter();
-	}
-
-	int updateDivider = meter->GetUpdateDivider();
-	if (updateDivider >= 0 || force)
-	{
-		if (meter->HasDynamicVariables() &&
-			(meter->GetUpdateCounter() + 1) >= updateDivider)
-		{
-			meter->ReadOptions(m_Parser, true);
-		}
-
-		bUpdate = meter->Update();
-	}
+	const bool bUpdate = UpdateMeterValue(meter, force);
 
 	meter->UpdateToolTip();
 	meter->ResizeContainerTextures();
@@ -5668,8 +5580,8 @@ bool Skin::SetInputFocus(MeterTextEdit* meter, UString* dismissCommand)
 		// The caret is drawn by the normal redraw path, which only runs on skin updates, so it
 		// needs a timer of its own to blink. The timer is polled faster than the blink interval
 		// and only redraws on the ticks where the phase actually flipped.
-		const UINT blinkTime = GetCaretBlinkTime();
-		if (blinkTime != 0U && blinkTime != INFINITE)
+		const UINT blinkTime = InputUtil::GetCaretBlinkTime();
+		if (blinkTime != 0U)
 		{
 			SetTimer(m_Window, TIMER_CARET, std::max(blinkTime / 4U, 25U), nullptr);
 		}
@@ -6068,14 +5980,14 @@ LRESULT Skin::OnKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam)
 			return 0;
 		}
 
-		if (!IsShiftKeyDown() && m_InputFocusMeter->IsSubmitKey(wParam))
+		if (!IsShiftKeyDown() && m_InputFocusMeter->IsSubmitKey((InputUtil::Key)wParam))
 		{
 			// Note that this may refresh or close the skin.
 			m_InputFocusMeter->Submit();
 			return 0;
 		}
 
-		if (m_InputFocusMeter->HandleKeyDown(wParam, IsCtrlKeyDown(), IsShiftKeyDown()))
+		if (m_InputFocusMeter->HandleKeyDown((InputUtil::Key)wParam, IsCtrlKeyDown(), IsShiftKeyDown()))
 		{
 			if (m_DynamicWindowSize)
 			{

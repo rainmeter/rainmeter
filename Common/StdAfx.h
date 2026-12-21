@@ -2,6 +2,8 @@
 
 #pragma once
 
+#ifdef _WIN32
+
 // Common is used by projects that don't link to msvcpNNN.dll at all so this header should include
 // only C compatible headers.
 
@@ -27,3 +29,5 @@
 #include "String.h"
 
 #include "ankerl/unordered_dense.h"
+
+#endif

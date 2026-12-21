@@ -30,6 +30,7 @@ constexpr ConfigParser::EnumOption<MOUSECURSOR> g_Cursors[] =
 	{ USTR("WAIT"), MOUSECURSOR_WAIT },
 };
 
+#ifdef _WIN32
 HCURSOR GetCursorHandle(MOUSECURSOR cursorType, HCURSOR customCursor)
 {
 	LPCWSTR name = IDC_ARROW;
@@ -104,6 +105,8 @@ HCURSOR GetCursorHandle(MOUSECURSOR cursorType, HCURSOR customCursor)
 	return LoadCursor(nullptr, name);
 }
 
+#endif  // _WIN32
+
 }  // namespace
 
 const struct { IniOptionID option; MOUSEACTION type; } g_MouseActionTable[] =
@@ -142,7 +145,9 @@ IniOptionID OptionForMouseActionType(MOUSEACTION type)
 
 Mouse::Mouse(Skin* skin, Meter* meter) : m_Skin(skin), m_Meter(meter),
 	m_CursorType(MOUSECURSOR_HAND),
+#ifdef _WIN32
 	m_CustomCursor(),
+#endif  // _WIN32
 	m_CursorState(true),
 	m_MouseActionTypes(0)
 {
@@ -177,10 +182,13 @@ void Mouse::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader
 		mouseAction.action = action;
 	}
 
+#ifdef _WIN32
 	if (HasScrollAction())
 	{
 		m_Skin->SetHasMouseScrollAction();
 	}
+
+#endif  // _WIN32
 
 	const bool defaultState = isSkinLevel ? true : m_Skin->GetMouse().GetCursorState();
 	m_CursorState = reader.ReadBool<"MouseActionCursor">(defaultState);
@@ -200,7 +208,7 @@ void Mouse::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader
 		}
 	};
 
-	if (wcschr(mouseCursor, USTR('.')))
+	if (UStringView(mouseCursor).find(USTR('.')) != UStringView::npos)
 	{
 		m_CursorType = MOUSECURSOR_CUSTOM;
 	}
@@ -220,6 +228,7 @@ void Mouse::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader
 		}
 	}
 
+#ifdef _WIN32
 	if (m_CursorType == MOUSECURSOR_CUSTOM)
 	{
 		UString cursorPath = m_Skin->GetResourcesPath();
@@ -232,8 +241,10 @@ void Mouse::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader
 			LogErrorF(m_Skin, USTR("Invalid cursor: %s"), cursorPath.c_str());
 		}
 	}
+#endif  // _WIN32
 }
 
+#ifdef _WIN32
 HCURSOR Mouse::GetCursor(bool isButton) const
 {
 	if (!isButton)
@@ -261,13 +272,17 @@ HCURSOR Mouse::GetCursor(bool isButton) const
 	return GetCursorHandle(m_CursorType, m_CustomCursor);
 }
 
+#endif  // _WIN32
+
 void Mouse::DestroyCustomCursor()
 {
+#ifdef _WIN32
 	if (m_CustomCursor)
 	{
 		DestroyCursor(m_CustomCursor);
 		m_CustomCursor = nullptr;
 	}
+#endif  // _WIN32
 }
 
 void Mouse::ReplaceMouseVariables(UString& result) const
@@ -451,7 +466,7 @@ MOUSEACTION Mouse::OptionStringToMouseActions(const UString& options) const
 
 		if (!found)
 		{
-			LogErrorF(m_Meter, L"Invalid action: %.*s", (int)action.length(), action.data());
+			LogErrorF(m_Meter, USTR("Invalid action: %ls"), UString(action).c_str());
 			invalid = true;
 		}
 	});
@@ -469,11 +484,13 @@ MOUSECURSOR Mouse::GetCursorTypeFromName(Skin* skin, UStringView cursorName)
 		}
 	}
 
-	LogErrorF(skin, L"Invalid cursor: %.*s", (int)cursorName.size(), cursorName.data());
+	LogErrorF(skin, USTR("Invalid cursor: %ls"), UString(cursorName).c_str());
 	return MOUSECURSOR_ARROW;
 }
 
+#ifdef _WIN32
 HCURSOR Mouse::GetSystemCursor(MOUSECURSOR cursorType)
 {
 	return GetCursorHandle(cursorType, nullptr);
 }
+#endif  // _WIN32

@@ -4,7 +4,11 @@
 
 #include "StdAfx.h"
 #include "MathParser.h"
-
+#include "WideString.h"
+#include "fmt/xchar.h"
+#include <climits>
+#include <cmath>
+#include <iterator>
 #include <algorithm>
 #include <numbers>
 #include <string>
@@ -239,7 +243,6 @@ const WCHAR* eSyntax = USTR("Syntax error");
 const WCHAR* eInternal = USTR("Internal error");
 const WCHAR* eExtraOp = USTR("Extra operation");
 const WCHAR* eInfinity = USTR("Division by 0");
-const WCHAR* eUnknFunc = L"\"%s\" is unknown";
 const WCHAR* eLogicErr = USTR("Logical expression error");
 const WCHAR* eInvPrmCnt = USTR("Invalid function parameter count");
 
@@ -281,7 +284,6 @@ const WCHAR* MathParser::CheckedParse(UStringView formula, double* result) const
 
 const WCHAR* MathParser::Parse(UStringView formula, double* result, ParseMode mode, const WCHAR** parseEnd) const
 {
-	static WCHAR errorBuffer[128];
 	if (parseEnd) *parseEnd = formula.data();
 	if (mode == ParseMode::MatchingClosingBracket)
 	{
@@ -303,8 +305,8 @@ const WCHAR* MathParser::Parse(UStringView formula, double* result, ParseMode mo
 	const WCHAR* error;
 	for (;;)
 	{
-		if ((parser.opTop == _countof(parser.opStack) - 2) ||
-			(parser.valTop == _countof(parser.numStack) - 2))
+		if ((parser.opTop == std::size(parser.opStack) - 2) ||
+			(parser.valTop == std::size(parser.numStack) - 2))
 		{
 			return eInternal;
 		}
@@ -413,6 +415,9 @@ const WCHAR* MathParser::Parse(UStringView formula, double* result, ParseMode mo
 					case Operator::ConditionalSeparator:
 						parser.obrDist = 2;
 						break;
+
+					default:
+						break;
 					}
 
 					while (g_OpPriorities[(int)op.type] <= g_OpPriorities[(int)parser.opStack[parser.opTop].type])
@@ -466,8 +471,10 @@ const WCHAR* MathParser::Parse(UStringView formula, double* result, ParseMode mo
 						break;
 					}
 
-					const UString name(lexer.name, lexer.nameLen);
-					_snwprintf_s(errorBuffer, _TRUNCATE, eUnknFunc, name.c_str());
+					static WCHAR errorBuffer[128];
+					const size_t length = std::min<size_t>(lexer.nameLen, std::size(errorBuffer) - std::size(USTR("\"\" is unknown")));
+					const auto result = fmt::format_to_n(errorBuffer, std::size(errorBuffer) - 1, USTR("\"{}\" is unknown"), UStringView(lexer.name, length));
+					*result.out = USTR('\0');
 					return errorBuffer;
 				}
 				break;
@@ -650,18 +657,25 @@ static const WCHAR* CalcToObr(Parser& parser)
 template <typename T, typename ParseFunc>
 static T ParseBounded(const WCHAR* start, const WCHAR* end, WCHAR** outEnd, ParseFunc parseFunc)
 {
+#ifndef _WIN32
+	const UString bounded(start, end);
+	const T value = parseFunc(bounded.c_str(), outEnd);
+	*outEnd = (WCHAR*)start + (*outEnd - bounded.c_str());
+	return value;
+#else
 	T value = parseFunc(start, outEnd);
 	if (*outEnd <= end) return value;
 
 	WCHAR buffer[64];
-	size_t len = std::min<size_t>(end - start, _countof(buffer) - 1);
-	wmemcpy(buffer, start, len);
+	size_t len = std::min<size_t>(end - start, std::size(buffer) - 1);
+	std::char_traits<UChar>::copy(buffer, start, len);
 	buffer[len] = USTR('\0');
 
 	WCHAR* boundedEnd = nullptr;
 	value = parseFunc(buffer, &boundedEnd);
 	*outEnd = const_cast<WCHAR*>(start) + (boundedEnd - buffer);
 	return value;
+#endif
 }
 
 Token GetNextToken(Lexer& lexer)

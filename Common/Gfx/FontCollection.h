@@ -2,16 +2,20 @@
 
 #pragma once
 
-#include "../String.h"
-#include <Windows.h>
-#include <vector>
-#include <dwrite_1.h>
-#include <wrl/client.h>
+#include "../WinTypes.h"
+
+#ifdef _WIN32
+#include "FontCollection_Win.h"
+#else
+#include "FontCollection_Mac.h"
+#endif  // _WIN32
 
 namespace Gfx {
 
-// Wraps the DirectWrite IDWriteFontCollection for use with Canvas.
-class FontCollection final
+UINT32 FormatFontFamilies(std::vector<UString>& names, UString& families);
+
+// Stores fonts supplied by a skin.
+class FontCollection final : private PlatformFontCollection
 {
 public:
 	~FontCollection();
@@ -19,7 +23,7 @@ public:
 	FontCollection(const FontCollection& other) = delete;
 	FontCollection& operator=(FontCollection other) = delete;
 
-	bool AddFile(const WCHAR* file);
+	bool AddFile(const UChar* file);
 
 	bool InitializeCollection();
 
@@ -32,16 +36,6 @@ protected:
 private:
 	friend class Canvas;
 	friend class TextFormat;
-
-	void Dispose();
-
-	bool GetFontFamiliesFromCollection(IDWriteFontCollection* collection, UINT32& familyCount,
-		UString & families, bool isSystemCollection);
-
-	std::vector<IDWriteFontFile*> m_FileReferences;
-	IDWriteFontCollection* m_Collection;
-
-	static Microsoft::WRL::ComPtr<IDWriteFontCollection> c_SystemCollection;
 };
 
 }  // namespace Gfx

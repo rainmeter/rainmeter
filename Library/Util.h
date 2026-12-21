@@ -6,11 +6,7 @@
 #include <comdef.h>
 #include "../Common/String.h"
 #include "../Common/StringUtil.h"
-
-UINT GetUniqueID();
-
-template <typename T>
-UINT TypeID() { static UINT id = GetUniqueID(); return id; }
+#include "TypeID.h"
 
 const WCHAR* GetString(UINT id);
 UString GetFormattedString(UINT id, ...);

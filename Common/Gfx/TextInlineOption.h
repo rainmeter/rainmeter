@@ -4,12 +4,19 @@
 
 #include "GradientStopCollection.h"
 #include "Types.h"
-#include <Windows.h>
 #include "../String.h"
 #include <variant>
-#include <dwrite_1.h>
 
 namespace Gfx {
+
+using FontStretch = int;
+using FontWeight = int;
+using FontFeatureTag = uint32_t;
+
+constexpr FontFeatureTag MakeFontFeatureTag(UChar a, UChar b, UChar c, UChar d)
+{
+	return (FontFeatureTag)((uint32_t)(uint8_t)a | ((uint32_t)(uint8_t)b << 8) | ((uint32_t)(uint8_t)c << 16) | ((uint32_t)(uint8_t)d << 24));
+}
 
 enum class CaseType : BYTE
 {
@@ -97,7 +104,7 @@ struct Size
 
 struct Stretch
 {
-	DWRITE_FONT_STRETCH stretch;
+	FontStretch stretch;
 	bool operator==(const Stretch& other) const = default;
 };
 
@@ -108,7 +115,7 @@ struct Strikethrough
 
 struct Typography
 {
-	DWRITE_FONT_FEATURE_TAG tag;
+	FontFeatureTag tag;
 	UINT32 parameter;
 	bool operator==(const Typography& other) const = default;
 };
@@ -120,7 +127,7 @@ struct Underline
 
 struct Weight
 {
-	DWRITE_FONT_WEIGHT weight;
+	FontWeight weight;
 	bool operator==(const Weight& other) const = default;
 };
 
@@ -156,6 +163,7 @@ struct TextInlineRange
 {
 	UINT32 start;
 	UINT32 length;
+	bool operator==(const TextInlineRange& other) const = default;
 };
 
 }  // namespace Gfx

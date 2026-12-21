@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <Windows.h>
+#include "WinTypes.h"
 #include <cstdint>
 #include "Gfx/Types.h"
 #include "String.h"

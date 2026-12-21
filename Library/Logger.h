@@ -2,12 +2,12 @@
 
 #pragma once
 
-#include <Windows.h>
+#include "../Common/CriticalSection.h"
+#include "../Common/WinTypes.h"
 #include <cstdarg>
 #include "../Common/String.h"
 #include <list>
 #include <chrono>
-#include "../Common/CriticalSection.h"
 
 class Section;
 class Skin;
@@ -59,7 +59,7 @@ public:
 
 private:
 	void LogInternal(Level level, std::chrono::system_clock::time_point timestamp, const WCHAR* source, const WCHAR* msg);
-	void WriteToLogFile(const Entry& entry);
+	void WriteToLogFile(const UString& message);
 
 	Logger();
 	~Logger();

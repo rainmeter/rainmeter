@@ -15,15 +15,15 @@ public:
 	MeterBitmap(const MeterBitmap& other) = delete;
 	MeterBitmap& operator=(MeterBitmap other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeterBitmap>(); }
+	UINT GetTypeID() override { return TypeID<MeterBitmap>(); }
 
-	virtual bool HitTest(int x, int y);
+	bool HitTest(int x, int y) override;
 
-	virtual void Initialize();
+	void Initialize() override;
 	virtual void InvalidateDeviceResources() override;
-	virtual bool Update();
-	virtual bool Draw(Gfx::Canvas& canvas);
-	virtual bool HasActiveTransition();
+	bool Update() override;
+	bool Draw(Gfx::Canvas& canvas) override;
+	bool HasActiveTransition() override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;

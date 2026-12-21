@@ -5,116 +5,74 @@
 #include "../String.h"
 #include "Types.h"
 #include "Canvas.h"
+#include <vector>
+
+#ifdef _WIN32
+#include "Bitmap_Win.h"
+#else
+#include "Bitmap_Mac.h"
+#endif  // _WIN32
 
 namespace Gfx {
 
 class Canvas;
 
-class BitmapSegment
-{
-public:
-	BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height);
-	BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, D2D1_RECT_U& rect);
-	BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRect& rect);
-	~BitmapSegment() { }
-
-	UINT GetX() { return m_X; }
-	UINT GetY() { return m_Y; }
-	UINT GetWidth() { return m_Width; }
-	UINT GetHeight() { return m_Height; }
-
-	Gfx::Rect GetRect() { return Gfx::Rect((FLOAT)m_X, (FLOAT)m_Y, (FLOAT)m_Width, (FLOAT)m_Height); }
-
-	ID2D1Bitmap1* GetBitmap() { return m_Bitmap.Get(); }
-
-private:
-	BitmapSegment() = delete;
-
-	UINT m_X;
-	UINT m_Y;
-	UINT m_Width;
-	UINT m_Height;
-
-	Microsoft::WRL::ComPtr<ID2D1Bitmap1> m_Bitmap;
-};
-
 struct FileInfo
 {
-	FileInfo() : m_Path(), m_FileSize(), m_FileTime()
-	{}
-
 	UString m_Path;
-	DWORD m_FileSize;
-	ULONGLONG m_FileTime;
+	uint64_t m_FileSize = 0;
+	ULONGLONG m_FileTime = 0;
 
-	bool isValid() { return !m_Path.empty() && m_FileSize != 0 && m_FileTime != 0; }
+	bool isValid() const;
 };
 
-class Bitmap
+class Bitmap : private PlatformBitmap
 {
 public:
 	Bitmap(const UString& path, int exifOrientation = 0, bool createAlphaMask = false);
 	~Bitmap();
 
-	UINT GetWidth() const{ return m_Width; }
-	UINT GetHeight() const{ return m_Height; }
+	Bitmap(const Bitmap&) = delete;
+	Bitmap& operator=(const Bitmap&) = delete;
 
-	void AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height);
-	void AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, D2D1_RECT_U& rect);
-	void AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRect& rect);
+	using PlatformBitmap::GetWidth;
+	using PlatformBitmap::GetHeight;
+	using PlatformBitmap::HasDeviceResources;
 
-	void SetSize(UINT width, UINT height) { m_Width = width; m_Height = height; }
+	int GetOrientation() const { return m_ExifOrientation; }
+	void SetOrientation(int orientation) { m_ExifOrientation = orientation; }
 
-	int GetOrientation() { return m_ExifOrientation; }
-	void SetOrientation(const int orientation) { m_ExifOrientation = orientation; }
-
-	DWORD GetFileSize() { return m_FileSize; }
-	void SetFileSize(const DWORD& fileSize) { m_FileSize = fileSize; }
-
-	ULONGLONG GetFileTime() { return m_FileTime; }
-	void SetFileTime(const ULONGLONG& fileTime) { m_FileTime= fileTime; }
+	uint64_t GetFileSize() const { return m_FileInfo.m_FileSize; }
+	ULONGLONG GetFileTime() const { return m_FileInfo.m_FileTime; }
+	UString& GetPath() { return m_FileInfo.m_Path; }
 
 	bool HasFileChanged(const UString& file);
-
-	UString& GetPath() { return m_Path; }
-
-	HRESULT Load(const Canvas& canvas);
-	HRESULT LoadFromIcon(const Canvas& canvas, HICON icon, float scale = 1.0f);
-
+	bool Load(const Canvas& canvas);
 	Util::EffectStream* CreateEffectStream();
 	bool GetPixel(Canvas& canvas, int px, int py, Gfx::Color& color);
 	bool IsPixelOpaque(int px, int py) const;
 
-	bool HasDeviceResources() const { return !m_Segments.empty(); }
-	void InvalidateDeviceResources() { m_Segments.clear(); }
+	void InvalidateDeviceResources();
 
-	static HRESULT GetFileInfo(const UString& path, FileInfo* fileInfo);
+	static bool GetFileInfo(const UString& path, FileInfo* fileInfo);
 
 private:
 	friend class Canvas;
+	friend struct PlatformBitmap;
 	friend class Util::BitmapLoader;
+	friend class RenderTexture;
 	friend class Util::EffectStream;
-	friend class Gfx::RenderTexture;
 
-	Bitmap();
-	Bitmap(const Bitmap& other) = delete;
-	Bitmap& operator=(Bitmap other) = delete;
+	void SetFileSize(DWORD fileSize) { m_FileInfo.m_FileSize = fileSize; }
+	void SetFileTime(ULONGLONG fileTime) { m_FileInfo.m_FileTime = fileTime; }
+
 	bool GetCreateAlphaMask() const { return m_CreateAlphaMask; }
 	void SetAlphaMask(std::vector<BYTE>& alphaMask) { m_AlphaMask.swap(alphaMask); }
-	bool BuildAlphaMask(Canvas& canvas);
 
-	UINT m_Width;
-	UINT m_Height;
-
+	FileInfo m_FileInfo;
 	int m_ExifOrientation;
-
-	UString m_Path;
-	DWORD m_FileSize;
-	ULONGLONG m_FileTime;
-
-	std::vector<BitmapSegment> m_Segments;
-	std::vector<BYTE> m_AlphaMask;
 	bool m_CreateAlphaMask;
+	std::vector<BYTE> m_AlphaMask;
 };
 
 }  // namespace Gfx

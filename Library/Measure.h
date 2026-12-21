@@ -2,14 +2,17 @@
 
 #pragma once
 
-#include <windows.h>
+#include "../Common/WinTypes.h"
 #include <vector>
 #include "../Common/String.h"
 #include <optional>
 #include <memory>
+#include "TypeID.h"
+#ifdef _WIN32
 #include "IfActions.h"
 #include "LocaleUtil.h"
 #include "Util.h"
+#endif
 #include "Section.h"
 
 enum AUTOSCALE
@@ -64,7 +67,9 @@ public:
 	void Unpause();
 	bool IsPaused() { return m_Paused; }
 
+#ifdef _WIN32
 	virtual void Command(const UString& command);
+#endif
 
 	double GetValue();
 	double GetRelativeValue();
@@ -79,8 +84,10 @@ public:
 	static void GetScaledValue(AUTOSCALE autoScale, int decimals, double theValue, WCHAR* buffer, size_t sizeInWords);
 	static void RemoveTrailingZero(WCHAR* str, int strLen);
 
+#ifdef _WIN32
 	const UString& GetOnChangeAction() { return m_OnChangeAction; }
 	void DoChangeAction(bool execute = true);
+#endif
 
 	static Measure* Create(const WCHAR* measure, Skin* skin, const WCHAR* name);
 
@@ -89,9 +96,11 @@ protected:
 
 	virtual void UpdateValue() = 0;
 
+#ifdef _WIN32
 	// Reads NumberConversionFormat, which selects the separators used by the measures that convert
 	// a string into their number value.
 	LocaleUtil::NumberFormat ReadNumberFormatOption(ConfigParser::OptionReader& reader);
+#endif
 
 	bool ParseSubstitute(UStringView buffer);
 	UStringView CheckSubstitute(UStringView buffer);
@@ -114,7 +123,9 @@ protected:
 
 		UString pattern;
 		UString replacement;
+#ifdef _WIN32
 		std::unique_ptr<Pcre> regexp;
+#endif
 	};
 
 	std::vector<Substitute> m_Substitute;
@@ -129,7 +140,9 @@ protected:
 
 	std::unique_ptr<AverageData> m_Average;
 
+#ifdef _WIN32
 	IfActions m_IfActions;
+#endif
 
 	bool m_Disabled;
 	bool m_Paused;

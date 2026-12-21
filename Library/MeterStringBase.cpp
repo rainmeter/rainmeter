@@ -2,13 +2,21 @@
 
 #include "StdAfx.h"
 #include "MeterStringBase.h"
+#include "Skin.h"
+#ifdef _WIN32
 #include "Rainmeter.h"
+#endif  // _WIN32
+#include "Logger.h"
+#include "../Common/WideString.h"
+#include <cstring>
 #include "Pcre.h"
 #include "../Common/Gfx/Canvas.h"
 #include "../Common/StringParser.h"
 #include "../Common/StringUtil.h"
 #include <algorithm>
 #include <cfloat>
+#include <cmath>
+#include <iterator>
 
 namespace {
 
@@ -211,9 +219,8 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 		const auto stretch = consumeNextValue();
 		if (stretch.empty()) return std::nullopt;
 
-		// DirectWrite supports 9 different stretch properties.
-		return Gfx::InlineSetting::Stretch{ (DWRITE_FONT_STRETCH)std::clamp(toInt(stretch),
-			(int)DWRITE_FONT_STRETCH_ULTRA_CONDENSED, (int)DWRITE_FONT_STRETCH_ULTRA_EXPANDED) };
+		// Stretch ranges from ultra-condensed to ultra-expanded.
+		return Gfx::InlineSetting::Stretch{ (Gfx::FontStretch)std::clamp(toInt(stretch), 1, 9) };
 	}
 	else if (strParser.Consume(USTR("Strikethrough"), skipWS))
 	{
@@ -229,8 +236,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 		const auto tag = consumeNextValue();
 		if (tag.size() != 4) return std::nullopt;
 
-		const auto tagValue = (DWRITE_FONT_FEATURE_TAG)
-			DWRITE_MAKE_OPENTYPE_TAG(tag[0], tag[1], tag[2], tag[3]);
+		const auto tagValue = Gfx::MakeFontFeatureTag(tag[0], tag[1], tag[2], tag[3]);
 		// A parameter that is not there is a parameter of 1.
 		const auto parameter = consumeNextValue();
 		return Gfx::InlineSetting::Typography{ tagValue, parameter.empty() ? 1u : toUInt(parameter) };
@@ -248,15 +254,32 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 		const auto weight = consumeNextValue();
 		if (weight.empty()) return std::nullopt;
 
-		// DirectWrite supports weight from 1 to 999.
-		return Gfx::InlineSetting::Weight{ (DWRITE_FONT_WEIGHT)std::clamp(toInt(weight), 1, 999) };
+		// Font weight ranges from 1 to 999.
+		return Gfx::InlineSetting::Weight{ (Gfx::FontWeight)std::clamp(toInt(weight), 1, 999) };
 	}
 
 	return std::nullopt;
 }
 
-std::vector<std::vector<Gfx::TextInlineRange>> FindInlineRanges(
-	const UString& str, const Gfx::TextFormat& format)
+std::vector<Gfx::TextInlineOption> ReadTextInlineOptions(ConfigParser::OptionReader& reader, ConfigParser& parser)
+{
+	std::vector<Gfx::TextInlineOption> options;
+	for (int i = 1; ; ++i)
+	{
+		const UString suffix = i == 1 ? UString() : ToUString(i);
+		const auto& value = reader.ReadString(USTR("InlineSetting") + suffix);
+		if (value.empty()) break;
+		auto setting = ParseInlineSetting(value, parser);
+		if (!setting) break;
+
+		UString pattern = reader.ReadString(USTR("InlinePattern") + suffix);
+		if (pattern.empty()) pattern = USTR(".*");
+		options.push_back({ std::move(pattern), std::move(*setting) });
+	}
+	return options;
+}
+
+std::vector<std::vector<Gfx::TextInlineRange>> FindInlineRanges(const UString& str, const Gfx::TextFormat& format)
 {
 	const size_t count = format.GetInlineOptionCount();
 
@@ -285,16 +308,12 @@ std::vector<std::vector<Gfx::TextInlineRange>> FindInlineRanges(
 		int ovector[300];
 		const char* error;
 		Pcre re(pattern.c_str(), &error);
-		if (!re)
-		{
-			//LogNoticeF(this, L"InlinePattern%i error at offset %d: %S", re.GetErrorOffset(), error);
-		}
-		else
+		if (re)
 		{
 			do
 			{
 				// Empty string is not a valid match.
-				const int rc = re.Execute(str, PCRE_NOTEMPTY, ovector, (int)_countof(ovector));
+				const int rc = re.Execute(str, PCRE_NOTEMPTY, ovector, (int)std::size(ovector));
 				if (rc <= 0)
 				{
 					break;
@@ -381,6 +400,7 @@ int MeterStringBase::GetX(bool abs)
 		case Gfx::HorizontalAlignment::Right:
 			x -= m_W;
 			break;
+		default: break;
 		}
 	}
 
@@ -402,6 +422,7 @@ int MeterStringBase::GetY(bool abs)
 		case Gfx::VerticalAlignment::Bottom:
 			y -= m_H;
 			break;
+		default: break;
 		}
 	}
 
@@ -542,29 +563,7 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 	};
 	m_Effect = reader.ReadEnum<"StringEffect">(EFFECT_NONE, s_Effects);
 
-	std::vector<Gfx::TextInlineOption> inlineOptions;
-	inlineOptions.reserve(m_TextFormat->GetInlineOptionCount());
-
-	for (int i = 1; ; ++i)
-	{
-		WCHAR num[8] = { 0 };
-		if (i > 1) _itow_s(i, num, 10);
-
-		WCHAR settingKey[32] = L"InlineSetting";
-		wcscat_s(settingKey, num);
-		const auto& option = reader.ReadString(settingKey, L"");
-		if (option.empty()) break;
-
-		auto setting = ParseInlineSetting(option, parser);
-		if (!setting) break;
-
-		WCHAR patternKey[32] = USTR("InlinePattern");
-		wcscat_s(patternKey, num);
-		UString pattern = reader.ReadString(patternKey, L"");
-		if (pattern.empty()) pattern = USTR(".*");
-
-		inlineOptions.push_back({ std::move(pattern), std::move(*setting) });
-	}
+	const auto inlineOptions = ReadTextInlineOptions(reader, parser);
 
 	if (m_TextFormat->SetInlineOptions(inlineOptions))
 	{
@@ -636,6 +635,7 @@ void MeterStringBase::ApplyCase(UString& text, TEXTCASE textCase) const
 	case TEXTCASE_PROPER:
 		StringUtil::ToProperCase(text);
 		break;
+	case TEXTCASE_NONE: break;
 	}
 }
 
@@ -870,6 +870,7 @@ bool MeterStringBase::DrawString(Gfx::Canvas& canvas, const UString* str, Gfx::T
 
 void MeterStringBase::InitializeStatic()
 {
+#ifdef _WIN32
 	if (GetRainmeter().GetDebug())
 	{
 		LogDebug(USTR("------------------------------"));
@@ -889,6 +890,7 @@ void MeterStringBase::InitializeStatic()
 
 		LogDebug(USTR("------------------------------"));
 	}
+#endif  // _WIN32
 }
 
 void MeterStringBase::FinalizeStatic()

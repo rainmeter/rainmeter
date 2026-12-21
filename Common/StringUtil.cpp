@@ -10,7 +10,7 @@ namespace {
 
 // Is the character a end of sentence punctuation character?
 // English only?
-bool IsEOSPunct(wchar_t ch)
+bool IsEOSPunct(UChar ch)
 {
 	return ch == '?' || ch == '!' || ch == '.';
 }
@@ -18,6 +18,25 @@ bool IsEOSPunct(wchar_t ch)
 }
 
 namespace StringUtil {
+
+CharClass ClassifyChar(UChar ch)
+{
+	// GetStringTypeW recognizes Unicode characters independently of the process locale.
+	WORD type = 0;
+	if (!GetStringTypeW(CT_CTYPE1, &ch, 1, &type)) return CharClass::Punctuation;
+
+	if ((type & C1_SPACE) != 0) return CharClass::Space;
+	if ((type & (C1_ALPHA | C1_DIGIT)) != 0 || ch == USTR('_')) return CharClass::Word;
+	return CharClass::Punctuation;
+}
+
+bool EqualsOrdinalIgnoreCase(UStringView left, UStringView right)
+{
+	if (left.empty() || right.empty()) return left.empty() && right.empty();
+	if (left.size() > INT_MAX || right.size() > INT_MAX) return false;
+
+	return CompareStringOrdinal(left.data(), (int)left.size(), right.data(), (int)right.size(), TRUE) == CSTR_EQUAL;
+}
 
 std::string Narrow(const WCHAR* str, int strLen, int cp)
 {
@@ -61,35 +80,6 @@ UString Widen(const char* str, int strLen, int cp)
 	return wideStr;
 }
 
-UStringView StripLeadingAndTrailingQuotes(UStringView str, bool single)
-{
-	if (str.size() > 1)
-	{
-		WCHAR first = str.front();
-		WCHAR last = str.back();
-		if ((first == L'"' && last == L'"') ||				// "some string"
-			(single && first == L'\'' && last == L'\''))	// 'some string'
-		{
-			str.remove_prefix(1);
-			str.remove_suffix(1);
-		}
-	}
-	return str;
-}
-
-bool ToUpperCase(UStringView str, WCHAR* dstBuffer, size_t dstCount)
-{
-	if (dstCount <= str.length()) return false;
-	for (size_t i = 0; i < str.length(); ++i)
-	{
-		WCHAR ch = str[i];
-		if (ch >= L'a' && ch <= L'z') ch = (WCHAR)(ch - 0x20);
-		dstBuffer[i] = ch;
-	}
-	dstBuffer[str.length()] = L'\0';
-	return true;
-}
-
 void ToLowerCase(WCHAR* str, size_t count)
 {
 	LCMapString(LOCALE_USER_DEFAULT, LCMAP_LOWERCASE, str, (int)count, str, (int)count);
@@ -121,16 +111,6 @@ void ToSentenceCase(WCHAR* str, size_t count)
 			LCMapString(LOCALE_USER_DEFAULT, LCMAP_UPPERCASE, &str[i], 1, &str[i], 1);
 			isCapped = true;
 		}
-	}
-}
-
-void EscapeRegExp(UString& str)
-{
-	size_t start = 0;
-	while ((start = str.find_first_of(L"\\^$|()[{.+*?", start)) != UString::npos)
-	{
-		str.insert(start, L"\\");
-		start += 2;
 	}
 }
 
@@ -176,7 +156,7 @@ UString TruncateWithEllipsis(UStringView str, size_t maxLength)
 struct IsEqualCaseInsensitive
 {
 	IsEqualCaseInsensitive() {}
-	bool operator()(wchar_t ch1, wchar_t ch2) { return std::toupper(ch1) == std::toupper(ch2); }
+	bool operator()(UChar ch1, UChar ch2) { return std::toupper(ch1) == std::toupper(ch2); }
 };
 
 std::size_t CaseInsensitiveFind(const UString& str1, const UString& str2)

@@ -1,0 +1,653 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		F17000000000000000000001 /* format.cc in Sources */ = {isa = PBXBuildFile; fileRef = F17000000000000000000004 /* format.cc */; };
+		F17000000000000000000002 /* os.cc in Sources */ = {isa = PBXBuildFile; fileRef = F17000000000000000000005 /* os.cc */; };
+		F17000000000000000000003 /* libfmt.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F17000000000000000000006 /* libfmt.a */; };
+		ABDE91000000000000000008 /* MeterBitmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE90000000000000000008 /* MeterBitmap.cpp */; };
+		ABDE91000000000000000007 /* MeterRotator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE90000000000000000007 /* MeterRotator.cpp */; };
+		ABDE91000000000000000006 /* MeterRoundLine.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE90000000000000000006 /* MeterRoundLine.cpp */; };
+		ABDE91000000000000000005 /* MeterLine.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE90000000000000000005 /* MeterLine.cpp */; };
+		ABDE91000000000000000004 /* MeterHistogram.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE90000000000000000004 /* MeterHistogram.cpp */; };
+		ABDE91000000000000000003 /* MeterBar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE90000000000000000003 /* MeterBar.cpp */; };
+		ABDE91000000000000000002 /* MeterImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE90000000000000000002 /* MeterImage.cpp */; };
+		ABDE91000000000000000001 /* ImageCache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE90000000000000000001 /* ImageCache.cpp */; };
+		ABDE91000000000000000000 /* GeneralImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE90000000000000000000 /* GeneralImage.cpp */; };
+		ABDE71000000000000000003 /* MeterShape.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE80000000000000000003 /* MeterShape.cpp */; };
+		ABDE71000000000000000002 /* MeterStringBase.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE80000000000000000002 /* MeterStringBase.cpp */; };
+		ABDE71000000000000000030 /* MeterTextEdit.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE80000000000000000030 /* MeterTextEdit.cpp */; };
+		ABDE71000000000000000001 /* MeterString.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE80000000000000000001 /* MeterString.cpp */; };
+		ABDE71000000000000000000 /* Meter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE80000000000000000000 /* Meter.cpp */; };
+		ABDE71000000000000000099 /* Mouse.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE80000000000000000099 /* Mouse.cpp */; };
+		317660F62F1014D800AC26E0 /* Rainmeter.mm in Sources */ = {isa = PBXBuildFile; fileRef = 317660F52F1014D800AC26E0 /* Rainmeter.mm */; };
+		317661102F1014D800AC26E0 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 317661002F1014D800AC26E0 /* AppKit.framework */; };
+		317661112F1014D800AC26E0 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 317661012F1014D800AC26E0 /* CoreGraphics.framework */; };
+		317661122F1014D800AC26E0 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 317661022F1014D800AC26E0 /* Foundation.framework */; };
+		317661132F1014D800AC26E0 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 317661032F1014D800AC26E0 /* CoreFoundation.framework */; };
+		317663022F1014D800AC26E0 /* Skin_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662022F1014D800AC26E0 /* Skin_Mac.cpp */; };
+		CBDE10000000000000000006 /* SkinCommon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CBDE00000000000000000006 /* SkinCommon.cpp */; };
+		317663032F1014D800AC26E0 /* IniNameRegistry.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662032F1014D800AC26E0 /* IniNameRegistry.cpp */; };
+		317663042F1014D800AC26E0 /* StringParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662042F1014D800AC26E0 /* StringParser.cpp */; };
+		317663062F1014D800AC26E0 /* SkinView_Mac.mm in Sources */ = {isa = PBXBuildFile; fileRef = 317662062F1014D800AC26E0 /* SkinView_Mac.mm */; };
+		317663082F1014D800AC26E0 /* Group.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662082F1014D800AC26E0 /* Group.cpp */; };
+		317663092F1014D800AC26E0 /* Section.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662092F1014D800AC26E0 /* Section.cpp */; };
+		3176630A2F1014D800AC26E0 /* Measure.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3176620A2F1014D800AC26E0 /* Measure.cpp */; };
+		3176630C2F1014D800AC26E0 /* MeasureTime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3176620C2F1014D800AC26E0 /* MeasureTime.cpp */; };
+		3176630B2F1014D800AC26E0 /* MeasureCalc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3176620B2F1014D800AC26E0 /* MeasureCalc.cpp */; };
+		317663A12F1014D800AC26E0 /* MeasureCPU.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662A12F1014D800AC26E0 /* MeasureCPU.cpp */; };
+		317663A32F1014D800AC26E0 /* MeasureMemory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662A32F1014D800AC26E0 /* MeasureMemory.cpp */; };
+		317663A42F1014D800AC26E0 /* MeasurePhysicalMemory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662A42F1014D800AC26E0 /* MeasurePhysicalMemory.cpp */; };
+		317663A52F1014D800AC26E0 /* MeasureVirtualMemory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662A52F1014D800AC26E0 /* MeasureVirtualMemory.cpp */; };
+		3176630D2F1014D800AC26E0 /* TimeUtil.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3176620D2F1014D800AC26E0 /* TimeUtil.cpp */; };
+		CF76630E2F1014D800AC26E0 /* CriticalSection_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CF76620E2F1014D800AC26E0 /* CriticalSection_Mac.cpp */; };
+		3176630E2F1014D800AC26E0 /* TimeUtil_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3176620E2F1014D800AC26E0 /* TimeUtil_Mac.cpp */; };
+		317663A22F1014D800AC26E0 /* HardwareUtil_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662A22F1014D800AC26E0 /* HardwareUtil_Mac.cpp */; };
+		3176630F2F1014D800AC26E0 /* MathParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3176620F2F1014D800AC26E0 /* MathParser.cpp */; };
+		317663102F1014D800AC26E0 /* ParseUtil.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662102F1014D800AC26E0 /* ParseUtil.cpp */; };
+		317663112F1014D800AC26E0 /* ConfigParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662112F1014D800AC26E0 /* ConfigParser.cpp */; };
+		AB7663112F1014D800AC26E0 /* Logger.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AB7662112F1014D800AC26E0 /* Logger.cpp */; };
+		AC7663112F1014D800AC26E0 /* Logger_Mac.mm in Sources */ = {isa = PBXBuildFile; fileRef = AC7662112F1014D800AC26E0 /* Logger_Mac.mm */; };
+		317663122F1014D800AC26E0 /* ConfigParser_Mac.mm in Sources */ = {isa = PBXBuildFile; fileRef = 317662122F1014D800AC26E0 /* ConfigParser_Mac.mm */; };
+		317663142F1014D800AC26E0 /* IniFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 317662142F1014D800AC26E0 /* IniFile.cpp */; };
+		DC7663142F1014D800AC26E0 /* FileUtil.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DC7662142F1014D800AC26E0 /* FileUtil.cpp */; };
+		DD7663142F1014D800AC26E0 /* FileUtil_Mac.mm in Sources */ = {isa = PBXBuildFile; fileRef = DD7662142F1014D800AC26E0 /* FileUtil_Mac.mm */; };
+		DE7663142F1014D800AC26E0 /* StringUtil_Mac.mm in Sources */ = {isa = PBXBuildFile; fileRef = DE7662142F1014D800AC26E0 /* StringUtil_Mac.mm */; };
+		ABDE71000000000000000031 /* InputUtil_Mac.mm in Sources */ = {isa = PBXBuildFile; fileRef = ABDE80000000000000000031 /* InputUtil_Mac.mm */; };
+		ABDE71000000000000000032 /* Clipboard_Mac.mm in Sources */ = {isa = PBXBuildFile; fileRef = ABDE80000000000000000032 /* Clipboard_Mac.mm */; };
+		ABDE10000000000000000000 /* Canvas_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE00000000000000000000 /* Canvas_Mac.cpp */; };
+		CBDE10000000000000000003 /* Canvas.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CBDE00000000000000000003 /* Canvas.cpp */; };
+		ABDE10000000000000000001 /* TextFormat_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE00000000000000000001 /* TextFormat_Mac.cpp */; };
+		CBDE10000000000000000005 /* TextFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CBDE00000000000000000005 /* TextFormat.cpp */; };
+		ABDE10000000000000000002 /* Geometry.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE00000000000000000002 /* Geometry.cpp */; };
+		ABDE10000000000000000003 /* CoreText.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ABDE00000000000000000003 /* CoreText.framework */; };
+		ABDE10000000000000000004 /* FontCollection_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE00000000000000000004 /* FontCollection_Mac.cpp */; };
+		CBDE10000000000000000004 /* FontCollection.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CBDE00000000000000000004 /* FontCollection.cpp */; };
+		ABDE30000000000000000000 /* pcre16_byte_order.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000000 /* pcre16_byte_order.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000001 /* pcre16_chartables.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000001 /* pcre16_chartables.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000002 /* pcre16_compile.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000002 /* pcre16_compile.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000003 /* pcre16_config.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000003 /* pcre16_config.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000004 /* pcre16_dfa_exec.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000004 /* pcre16_dfa_exec.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000005 /* pcre16_exec.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000005 /* pcre16_exec.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000006 /* pcre16_fullinfo.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000006 /* pcre16_fullinfo.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000007 /* pcre16_get.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000007 /* pcre16_get.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000008 /* pcre16_globals.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000008 /* pcre16_globals.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000009 /* pcre16_maketables.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000009 /* pcre16_maketables.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE3000000000000000000A /* pcre16_newline.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE2000000000000000000A /* pcre16_newline.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE3000000000000000000B /* pcre16_ord2utf16.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE2000000000000000000B /* pcre16_ord2utf16.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE3000000000000000000D /* pcre16_refcount.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE2000000000000000000D /* pcre16_refcount.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE3000000000000000000E /* pcre16_string_utils.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE2000000000000000000E /* pcre16_string_utils.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE3000000000000000000F /* pcre16_study.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE2000000000000000000F /* pcre16_study.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000010 /* pcre16_tables.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000010 /* pcre16_tables.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000011 /* pcre16_ucd.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000011 /* pcre16_ucd.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000012 /* pcre16_utf16_utils.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000012 /* pcre16_utf16_utils.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000013 /* pcre16_valid_utf16.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000013 /* pcre16_valid_utf16.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000014 /* pcre16_version.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000014 /* pcre16_version.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE30000000000000000015 /* pcre16_xclass.c in Sources */ = {isa = PBXBuildFile; fileRef = ABDE20000000000000000015 /* pcre16_xclass.c */; settings = {COMPILER_FLAGS = "-DHAVE_CONFIG_H"; }; };
+		ABDE50000000000000000000 /* Bitmap_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE40000000000000000000 /* Bitmap_Mac.cpp */; };
+		CBDE10000000000000000001 /* Bitmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CBDE00000000000000000001 /* Bitmap.cpp */; };
+		ABDE50000000000000000001 /* EffectStream_Mac.mm in Sources */ = {isa = PBXBuildFile; fileRef = ABDE40000000000000000001 /* EffectStream_Mac.mm */; };
+		ABDE50000000000000000002 /* ImageIO.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ABDE40000000000000000002 /* ImageIO.framework */; };
+		ABDE50000000000000000003 /* CoreImage.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ABDE40000000000000000003 /* CoreImage.framework */; };
+		ABDE70000000000000000000 /* RenderTexture_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE60000000000000000000 /* RenderTexture_Mac.cpp */; };
+		CBDE10000000000000000002 /* RenderTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CBDE00000000000000000002 /* RenderTexture.cpp */; };
+		ABDE70000000000000000001 /* Shape_Mac.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABDE60000000000000000001 /* Shape_Mac.cpp */; };
+		C5796989FE39493FBB104B96 /* Shape.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1CA5BF9B4ED14062A96F4824 /* Shape.cpp */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F17000000000000000000004 /* format.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../ThirdParty/fmt/src/format.cc"; sourceTree = "<group>"; };
+		F17000000000000000000005 /* os.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../ThirdParty/fmt/src/os.cc"; sourceTree = "<group>"; };
+		F17000000000000000000006 /* libfmt.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libfmt.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		ABDE90000000000000000008 /* MeterBitmap.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterBitmap.cpp"; sourceTree = "<group>"; };
+		ABDE90000000000000000007 /* MeterRotator.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterRotator.cpp"; sourceTree = "<group>"; };
+		ABDE90000000000000000006 /* MeterRoundLine.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterRoundLine.cpp"; sourceTree = "<group>"; };
+		ABDE90000000000000000005 /* MeterLine.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterLine.cpp"; sourceTree = "<group>"; };
+		ABDE90000000000000000004 /* MeterHistogram.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterHistogram.cpp"; sourceTree = "<group>"; };
+		ABDE90000000000000000003 /* MeterBar.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterBar.cpp"; sourceTree = "<group>"; };
+		ABDE90000000000000000002 /* MeterImage.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterImage.cpp"; sourceTree = "<group>"; };
+		ABDE90000000000000000001 /* ImageCache.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/ImageCache.cpp"; sourceTree = "<group>"; };
+		ABDE90000000000000000000 /* GeneralImage.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/GeneralImage.cpp"; sourceTree = "<group>"; };
+		ABDE80000000000000000003 /* MeterShape.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterShape.cpp"; sourceTree = "<group>"; };
+		ABDE80000000000000000002 /* MeterStringBase.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterStringBase.cpp"; sourceTree = "<group>"; };
+		ABDE80000000000000000030 /* MeterTextEdit.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterTextEdit.cpp"; sourceTree = "<group>"; };
+		ABDE80000000000000000001 /* MeterString.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeterString.cpp"; sourceTree = "<group>"; };
+		ABDE80000000000000000000 /* Meter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/Meter.cpp"; sourceTree = "<group>"; };
+		ABDE80000000000000000099 /* Mouse.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/Mouse.cpp"; sourceTree = "<group>"; };
+		317660F32F1014D800AC26E0 /* Rainmeter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Rainmeter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		317660F52F1014D800AC26E0 /* Rainmeter.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Rainmeter.mm; sourceTree = "<group>"; };
+		317661002F1014D800AC26E0 /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
+		317661012F1014D800AC26E0 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		317661022F1014D800AC26E0 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		317661032F1014D800AC26E0 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
+		317662012F1014D800AC26E0 /* Skin.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Library/Skin.h"; sourceTree = "<group>"; };
+		CBDE000000000000000000F0 /* Skin_Mac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Library/Skin_Mac.h"; sourceTree = "<group>"; };
+		317662022F1014D800AC26E0 /* Skin_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/Skin_Mac.cpp"; sourceTree = "<group>"; };
+		CBDE00000000000000000006 /* SkinCommon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/SkinCommon.cpp"; sourceTree = "<group>"; };
+		317662032F1014D800AC26E0 /* IniNameRegistry.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/IniNameRegistry.cpp"; sourceTree = "<group>"; };
+		317662042F1014D800AC26E0 /* StringParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/StringParser.cpp"; sourceTree = "<group>"; };
+		317662052F1014D800AC26E0 /* SkinView_Mac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Library/SkinView_Mac.h"; sourceTree = "<group>"; };
+		317662062F1014D800AC26E0 /* SkinView_Mac.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../Library/SkinView_Mac.mm"; sourceTree = "<group>"; };
+		317662082F1014D800AC26E0 /* Group.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/Group.cpp"; sourceTree = "<group>"; };
+		317662092F1014D800AC26E0 /* Section.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/Section.cpp"; sourceTree = "<group>"; };
+		3176620A2F1014D800AC26E0 /* Measure.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/Measure.cpp"; sourceTree = "<group>"; };
+		3176620C2F1014D800AC26E0 /* MeasureTime.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeasureTime.cpp"; sourceTree = "<group>"; };
+		3176620B2F1014D800AC26E0 /* MeasureCalc.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeasureCalc.cpp"; sourceTree = "<group>"; };
+		317662A12F1014D800AC26E0 /* MeasureCPU.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeasureCPU.cpp"; sourceTree = "<group>"; };
+		317662A32F1014D800AC26E0 /* MeasureMemory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeasureMemory.cpp"; sourceTree = "<group>"; };
+		317662A42F1014D800AC26E0 /* MeasurePhysicalMemory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeasurePhysicalMemory.cpp"; sourceTree = "<group>"; };
+		317662A52F1014D800AC26E0 /* MeasureVirtualMemory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/MeasureVirtualMemory.cpp"; sourceTree = "<group>"; };
+		3176620D2F1014D800AC26E0 /* TimeUtil.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/TimeUtil.cpp"; sourceTree = "<group>"; };
+		CF76620E2F1014D800AC26E0 /* CriticalSection_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/CriticalSection_Mac.cpp"; sourceTree = "<group>"; };
+		3176620E2F1014D800AC26E0 /* TimeUtil_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/TimeUtil_Mac.cpp"; sourceTree = "<group>"; };
+		317662A22F1014D800AC26E0 /* HardwareUtil_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/HardwareUtil_Mac.cpp"; sourceTree = "<group>"; };
+		3176620F2F1014D800AC26E0 /* MathParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/MathParser.cpp"; sourceTree = "<group>"; };
+		317662102F1014D800AC26E0 /* ParseUtil.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/ParseUtil.cpp"; sourceTree = "<group>"; };
+		317662112F1014D800AC26E0 /* ConfigParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/ConfigParser.cpp"; sourceTree = "<group>"; };
+		AB7662112F1014D800AC26E0 /* Logger.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Library/Logger.cpp"; sourceTree = "<group>"; };
+		AC7662112F1014D800AC26E0 /* Logger_Mac.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../Library/Logger_Mac.mm"; sourceTree = "<group>"; };
+		317662122F1014D800AC26E0 /* ConfigParser_Mac.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../Library/ConfigParser_Mac.mm"; sourceTree = "<group>"; };
+		317662132F1014D800AC26E0 /* IniFile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Common/IniFile.h"; sourceTree = "<group>"; };
+		317662142F1014D800AC26E0 /* IniFile.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/IniFile.cpp"; sourceTree = "<group>"; };
+		DC7662142F1014D800AC26E0 /* FileUtil.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/FileUtil.cpp"; sourceTree = "<group>"; };
+		DD7662142F1014D800AC26E0 /* FileUtil_Mac.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../Common/FileUtil_Mac.mm"; sourceTree = "<group>"; };
+		DE7662142F1014D800AC26E0 /* StringUtil_Mac.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../Common/StringUtil_Mac.mm"; sourceTree = "<group>"; };
+		ABDE80000000000000000031 /* InputUtil_Mac.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../Common/InputUtil_Mac.mm"; sourceTree = "<group>"; };
+		ABDE80000000000000000032 /* Clipboard_Mac.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../Common/Clipboard_Mac.mm"; sourceTree = "<group>"; };
+		ABDE00000000000000000000 /* Canvas_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/Canvas_Mac.cpp"; sourceTree = "<group>"; };
+		CBDE00000000000000000003 /* Canvas.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/Canvas.cpp"; sourceTree = "<group>"; };
+		7F449F7B69A4448396B63EFF /* Canvas_Mac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Common/Gfx/Canvas_Mac.h"; sourceTree = "<group>"; };
+		ABDE00000000000000000001 /* TextFormat_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/TextFormat_Mac.cpp"; sourceTree = "<group>"; };
+		CBDE00000000000000000005 /* TextFormat.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/TextFormat.cpp"; sourceTree = "<group>"; };
+		7B948AE3FC8144848CA504E5 /* TextFormat_Mac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Common/Gfx/TextFormat_Mac.h"; sourceTree = "<group>"; };
+		ABDE00000000000000000002 /* Geometry.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/Util/Geometry.cpp"; sourceTree = "<group>"; };
+		ABDE00000000000000000003 /* CoreText.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreText.framework; path = System/Library/Frameworks/CoreText.framework; sourceTree = SDKROOT; };
+		ABDE00000000000000000004 /* FontCollection_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/FontCollection_Mac.cpp"; sourceTree = "<group>"; };
+		CBDE00000000000000000004 /* FontCollection.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/FontCollection.cpp"; sourceTree = "<group>"; };
+		ABDE20000000000000000000 /* pcre16_byte_order.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_byte_order.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000001 /* pcre16_chartables.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_chartables.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000002 /* pcre16_compile.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_compile.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000003 /* pcre16_config.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_config.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000004 /* pcre16_dfa_exec.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_dfa_exec.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000005 /* pcre16_exec.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_exec.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000006 /* pcre16_fullinfo.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_fullinfo.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000007 /* pcre16_get.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_get.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000008 /* pcre16_globals.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_globals.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000009 /* pcre16_maketables.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_maketables.c"; sourceTree = "<group>"; };
+		ABDE2000000000000000000A /* pcre16_newline.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_newline.c"; sourceTree = "<group>"; };
+		ABDE2000000000000000000B /* pcre16_ord2utf16.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_ord2utf16.c"; sourceTree = "<group>"; };
+		ABDE2000000000000000000D /* pcre16_refcount.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_refcount.c"; sourceTree = "<group>"; };
+		ABDE2000000000000000000E /* pcre16_string_utils.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_string_utils.c"; sourceTree = "<group>"; };
+		ABDE2000000000000000000F /* pcre16_study.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_study.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000010 /* pcre16_tables.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_tables.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000011 /* pcre16_ucd.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_ucd.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000012 /* pcre16_utf16_utils.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_utf16_utils.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000013 /* pcre16_valid_utf16.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_valid_utf16.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000014 /* pcre16_version.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_version.c"; sourceTree = "<group>"; };
+		ABDE20000000000000000015 /* pcre16_xclass.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "../ThirdParty/pcre/pcre16_xclass.c"; sourceTree = "<group>"; };
+		ABDE40000000000000000000 /* Bitmap_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/Bitmap_Mac.cpp"; sourceTree = "<group>"; };
+		CBDE00000000000000000001 /* Bitmap.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/Bitmap.cpp"; sourceTree = "<group>"; };
+		26ED95423AA74F1F8D543F12 /* Bitmap_Mac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Common/Gfx/Bitmap_Mac.h"; sourceTree = "<group>"; };
+		ABDE40000000000000000001 /* EffectStream_Mac.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "../Common/Gfx/Util/EffectStream_Mac.mm"; sourceTree = "<group>"; };
+		ABDE40000000000000000002 /* ImageIO.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ImageIO.framework; path = System/Library/Frameworks/ImageIO.framework; sourceTree = SDKROOT; };
+		ABDE40000000000000000003 /* CoreImage.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreImage.framework; path = System/Library/Frameworks/CoreImage.framework; sourceTree = SDKROOT; };
+		ABDE60000000000000000000 /* RenderTexture_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/RenderTexture_Mac.cpp"; sourceTree = "<group>"; };
+		CBDE00000000000000000002 /* RenderTexture.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/RenderTexture.cpp"; sourceTree = "<group>"; };
+		ABDE60000000000000000001 /* Shape_Mac.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/Shape_Mac.cpp"; sourceTree = "<group>"; };
+		C4A2D93CFE1541EC8003E746 /* Shape_Mac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Common/Gfx/Shape_Mac.h"; sourceTree = "<group>"; };
+		1CA5BF9B4ED14062A96F4824 /* Shape.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "../Common/Gfx/Shape.cpp"; sourceTree = "<group>"; };
+		7F923AD605AB4716957CD903 /* FontCollection_Mac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Common/Gfx/FontCollection_Mac.h"; sourceTree = "<group>"; };
+		3FA4119736284F99BFF8A48E /* RenderTexture_Mac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "../Common/Gfx/RenderTexture_Mac.h"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		317660F02F1014D800AC26E0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				317661102F1014D800AC26E0 /* AppKit.framework in Frameworks */,
+				317661112F1014D800AC26E0 /* CoreGraphics.framework in Frameworks */,
+				F17000000000000000000003 /* libfmt.a in Frameworks */,
+				ABDE10000000000000000003 /* CoreText.framework in Frameworks */,
+				ABDE50000000000000000003 /* CoreImage.framework in Frameworks */,
+				ABDE50000000000000000002 /* ImageIO.framework in Frameworks */,
+				317661122F1014D800AC26E0 /* Foundation.framework in Frameworks */,
+				317661132F1014D800AC26E0 /* CoreFoundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		317660EA2F1014D800AC26E0 = {
+			isa = PBXGroup;
+			children = (
+				317660F52F1014D800AC26E0 /* Rainmeter.mm */,
+				F17000000000000000000004 /* format.cc */,
+				F17000000000000000000005 /* os.cc */,
+				317662012F1014D800AC26E0 /* Skin.h */,
+				CBDE000000000000000000F0 /* Skin_Mac.h */,
+				317662022F1014D800AC26E0 /* Skin_Mac.cpp */,
+				CBDE00000000000000000006 /* SkinCommon.cpp */,
+				317662032F1014D800AC26E0 /* IniNameRegistry.cpp */,
+				317662042F1014D800AC26E0 /* StringParser.cpp */,
+				317662052F1014D800AC26E0 /* SkinView_Mac.h */,
+				317662062F1014D800AC26E0 /* SkinView_Mac.mm */,
+				ABDE00000000000000000000 /* Canvas_Mac.cpp */,
+				CBDE00000000000000000003 /* Canvas.cpp */,
+				7F449F7B69A4448396B63EFF /* Canvas_Mac.h */,
+				ABDE60000000000000000001 /* Shape_Mac.cpp */,
+				C4A2D93CFE1541EC8003E746 /* Shape_Mac.h */,
+				1CA5BF9B4ED14062A96F4824 /* Shape.cpp */,
+				7F923AD605AB4716957CD903 /* FontCollection_Mac.h */,
+				3FA4119736284F99BFF8A48E /* RenderTexture_Mac.h */,
+				ABDE60000000000000000000 /* RenderTexture_Mac.cpp */,
+				CBDE00000000000000000002 /* RenderTexture.cpp */,
+				ABDE40000000000000000001 /* EffectStream_Mac.mm */,
+				ABDE40000000000000000000 /* Bitmap_Mac.cpp */,
+				CBDE00000000000000000001 /* Bitmap.cpp */,
+				26ED95423AA74F1F8D543F12 /* Bitmap_Mac.h */,
+				ABDE00000000000000000001 /* TextFormat_Mac.cpp */,
+				CBDE00000000000000000005 /* TextFormat.cpp */,
+				7B948AE3FC8144848CA504E5 /* TextFormat_Mac.h */,
+				ABDE00000000000000000004 /* FontCollection_Mac.cpp */,
+				CBDE00000000000000000004 /* FontCollection.cpp */,
+				ABDE20000000000000000000 /* pcre16_byte_order.c */,
+				ABDE20000000000000000001 /* pcre16_chartables.c */,
+				ABDE20000000000000000002 /* pcre16_compile.c */,
+				ABDE20000000000000000003 /* pcre16_config.c */,
+				ABDE20000000000000000004 /* pcre16_dfa_exec.c */,
+				ABDE20000000000000000005 /* pcre16_exec.c */,
+				ABDE20000000000000000006 /* pcre16_fullinfo.c */,
+				ABDE20000000000000000007 /* pcre16_get.c */,
+				ABDE20000000000000000008 /* pcre16_globals.c */,
+				ABDE20000000000000000009 /* pcre16_maketables.c */,
+				ABDE2000000000000000000A /* pcre16_newline.c */,
+				ABDE2000000000000000000B /* pcre16_ord2utf16.c */,
+				ABDE2000000000000000000D /* pcre16_refcount.c */,
+				ABDE2000000000000000000E /* pcre16_string_utils.c */,
+				ABDE2000000000000000000F /* pcre16_study.c */,
+				ABDE20000000000000000010 /* pcre16_tables.c */,
+				ABDE20000000000000000011 /* pcre16_ucd.c */,
+				ABDE20000000000000000012 /* pcre16_utf16_utils.c */,
+				ABDE20000000000000000013 /* pcre16_valid_utf16.c */,
+				ABDE20000000000000000014 /* pcre16_version.c */,
+				ABDE20000000000000000015 /* pcre16_xclass.c */,
+				ABDE00000000000000000002 /* Geometry.cpp */,
+				317662082F1014D800AC26E0 /* Group.cpp */,
+				ABDE80000000000000000000 /* Meter.cpp */,
+				ABDE80000000000000000099 /* Mouse.cpp */,
+				ABDE80000000000000000001 /* MeterString.cpp */,
+				ABDE80000000000000000002 /* MeterStringBase.cpp */,
+				ABDE80000000000000000030 /* MeterTextEdit.cpp */,
+				ABDE80000000000000000003 /* MeterShape.cpp */,
+				ABDE90000000000000000000 /* GeneralImage.cpp */,
+				ABDE90000000000000000001 /* ImageCache.cpp */,
+				ABDE90000000000000000002 /* MeterImage.cpp */,
+				ABDE90000000000000000003 /* MeterBar.cpp */,
+				ABDE90000000000000000004 /* MeterHistogram.cpp */,
+				ABDE90000000000000000005 /* MeterLine.cpp */,
+				ABDE90000000000000000006 /* MeterRoundLine.cpp */,
+				ABDE90000000000000000007 /* MeterRotator.cpp */,
+				ABDE90000000000000000008 /* MeterBitmap.cpp */,
+				317662092F1014D800AC26E0 /* Section.cpp */,
+				3176620A2F1014D800AC26E0 /* Measure.cpp */,
+				3176620C2F1014D800AC26E0 /* MeasureTime.cpp */,
+				3176620B2F1014D800AC26E0 /* MeasureCalc.cpp */,
+				317662A12F1014D800AC26E0 /* MeasureCPU.cpp */,
+				317662A32F1014D800AC26E0 /* MeasureMemory.cpp */,
+				317662A42F1014D800AC26E0 /* MeasurePhysicalMemory.cpp */,
+				317662A52F1014D800AC26E0 /* MeasureVirtualMemory.cpp */,
+				3176620D2F1014D800AC26E0 /* TimeUtil.cpp */,
+				CF76620E2F1014D800AC26E0 /* CriticalSection_Mac.cpp */,
+				3176620E2F1014D800AC26E0 /* TimeUtil_Mac.cpp */,
+				317662A22F1014D800AC26E0 /* HardwareUtil_Mac.cpp */,
+				3176620F2F1014D800AC26E0 /* MathParser.cpp */,
+				317662102F1014D800AC26E0 /* ParseUtil.cpp */,
+				317662112F1014D800AC26E0 /* ConfigParser.cpp */,
+				AB7662112F1014D800AC26E0 /* Logger.cpp */,
+				AC7662112F1014D800AC26E0 /* Logger_Mac.mm */,
+				317662122F1014D800AC26E0 /* ConfigParser_Mac.mm */,
+				317662132F1014D800AC26E0 /* IniFile.h */,
+				317662142F1014D800AC26E0 /* IniFile.cpp */,
+				DC7662142F1014D800AC26E0 /* FileUtil.cpp */,
+				DD7662142F1014D800AC26E0 /* FileUtil_Mac.mm */,
+				DE7662142F1014D800AC26E0 /* StringUtil_Mac.mm */,
+				ABDE80000000000000000031 /* InputUtil_Mac.mm */,
+				ABDE80000000000000000032 /* Clipboard_Mac.mm */,
+				317661202F1014D800AC26E0 /* Frameworks */,
+				317660F42F1014D800AC26E0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		317660F42F1014D800AC26E0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				317660F32F1014D800AC26E0 /* Rainmeter.app */,
+				F17000000000000000000006 /* libfmt.a */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		317661202F1014D800AC26E0 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				317661002F1014D800AC26E0 /* AppKit.framework */,
+				317661012F1014D800AC26E0 /* CoreGraphics.framework */,
+				ABDE00000000000000000003 /* CoreText.framework */,
+				ABDE40000000000000000003 /* CoreImage.framework */,
+				ABDE40000000000000000002 /* ImageIO.framework */,
+				317661022F1014D800AC26E0 /* Foundation.framework */,
+				317661032F1014D800AC26E0 /* CoreFoundation.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F17000000000000000000007 /* fmt */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1700000000000000000000B /* Build configuration list for PBXNativeTarget "fmt" */;
+			buildPhases = (
+				F17000000000000000000008 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = fmt;
+			productName = fmt;
+			productReference = F17000000000000000000006 /* libfmt.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		317660F22F1014D800AC26E0 /* Rainmeter */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 317660FD2F1014D800AC26E0 /* Build configuration list for PBXNativeTarget "Rainmeter" */;
+			buildPhases = (
+				317660EF2F1014D800AC26E0 /* Sources */,
+				317660F02F1014D800AC26E0 /* Frameworks */,
+				317660F12F1014D800AC26E0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F1700000000000000000000C /* PBXTargetDependency */,
+			);
+			name = Rainmeter;
+			productName = Rainmeter;
+			productReference = 317660F32F1014D800AC26E0 /* Rainmeter.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		317660EB2F1014D800AC26E0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 317660EE2F1014D800AC26E0 /* Build configuration list for PBXProject "Rainmeter" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 317660EA2F1014D800AC26E0;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 317660F42F1014D800AC26E0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				317660F22F1014D800AC26E0 /* Rainmeter */,
+				F17000000000000000000007 /* fmt */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		317660F12F1014D800AC26E0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F17000000000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F17000000000000000000001 /* format.cc in Sources */,
+				F17000000000000000000002 /* os.cc in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		317660EF2F1014D800AC26E0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				317663142F1014D800AC26E0 /* IniFile.cpp in Sources */,
+				DC7663142F1014D800AC26E0 /* FileUtil.cpp in Sources */,
+				DD7663142F1014D800AC26E0 /* FileUtil_Mac.mm in Sources */,
+				DE7663142F1014D800AC26E0 /* StringUtil_Mac.mm in Sources */,
+				ABDE71000000000000000031 /* InputUtil_Mac.mm in Sources */,
+				ABDE71000000000000000032 /* Clipboard_Mac.mm in Sources */,
+				317663122F1014D800AC26E0 /* ConfigParser_Mac.mm in Sources */,
+				317663112F1014D800AC26E0 /* ConfigParser.cpp in Sources */,
+				AB7663112F1014D800AC26E0 /* Logger.cpp in Sources */,
+				AC7663112F1014D800AC26E0 /* Logger_Mac.mm in Sources */,
+				317663102F1014D800AC26E0 /* ParseUtil.cpp in Sources */,
+				3176630F2F1014D800AC26E0 /* MathParser.cpp in Sources */,
+				3176630D2F1014D800AC26E0 /* TimeUtil.cpp in Sources */,
+				CF76630E2F1014D800AC26E0 /* CriticalSection_Mac.cpp in Sources */,
+				3176630E2F1014D800AC26E0 /* TimeUtil_Mac.cpp in Sources */,
+				317663A22F1014D800AC26E0 /* HardwareUtil_Mac.cpp in Sources */,
+				3176630C2F1014D800AC26E0 /* MeasureTime.cpp in Sources */,
+				3176630B2F1014D800AC26E0 /* MeasureCalc.cpp in Sources */,
+				317663A12F1014D800AC26E0 /* MeasureCPU.cpp in Sources */,
+				317663A32F1014D800AC26E0 /* MeasureMemory.cpp in Sources */,
+				317663A42F1014D800AC26E0 /* MeasurePhysicalMemory.cpp in Sources */,
+				317663A52F1014D800AC26E0 /* MeasureVirtualMemory.cpp in Sources */,
+				3176630A2F1014D800AC26E0 /* Measure.cpp in Sources */,
+				ABDE71000000000000000000 /* Meter.cpp in Sources */,
+				ABDE71000000000000000099 /* Mouse.cpp in Sources */,
+				ABDE71000000000000000001 /* MeterString.cpp in Sources */,
+				ABDE71000000000000000002 /* MeterStringBase.cpp in Sources */,
+				ABDE71000000000000000030 /* MeterTextEdit.cpp in Sources */,
+				ABDE71000000000000000003 /* MeterShape.cpp in Sources */,
+				ABDE91000000000000000000 /* GeneralImage.cpp in Sources */,
+				ABDE91000000000000000001 /* ImageCache.cpp in Sources */,
+				ABDE91000000000000000002 /* MeterImage.cpp in Sources */,
+				ABDE91000000000000000003 /* MeterBar.cpp in Sources */,
+				ABDE91000000000000000004 /* MeterHistogram.cpp in Sources */,
+				ABDE91000000000000000005 /* MeterLine.cpp in Sources */,
+				ABDE91000000000000000006 /* MeterRoundLine.cpp in Sources */,
+				ABDE91000000000000000007 /* MeterRotator.cpp in Sources */,
+				ABDE91000000000000000008 /* MeterBitmap.cpp in Sources */,
+				317663092F1014D800AC26E0 /* Section.cpp in Sources */,
+				317663082F1014D800AC26E0 /* Group.cpp in Sources */,
+				317663062F1014D800AC26E0 /* SkinView_Mac.mm in Sources */,
+				ABDE10000000000000000000 /* Canvas_Mac.cpp in Sources */,
+				CBDE10000000000000000003 /* Canvas.cpp in Sources */,
+				ABDE70000000000000000001 /* Shape_Mac.cpp in Sources */,
+				C5796989FE39493FBB104B96 /* Shape.cpp in Sources */,
+				ABDE70000000000000000000 /* RenderTexture_Mac.cpp in Sources */,
+				CBDE10000000000000000002 /* RenderTexture.cpp in Sources */,
+				ABDE50000000000000000001 /* EffectStream_Mac.mm in Sources */,
+				ABDE50000000000000000000 /* Bitmap_Mac.cpp in Sources */,
+				CBDE10000000000000000001 /* Bitmap.cpp in Sources */,
+				ABDE10000000000000000001 /* TextFormat_Mac.cpp in Sources */,
+				CBDE10000000000000000005 /* TextFormat.cpp in Sources */,
+				ABDE10000000000000000004 /* FontCollection_Mac.cpp in Sources */,
+				CBDE10000000000000000004 /* FontCollection.cpp in Sources */,
+				ABDE30000000000000000000 /* pcre16_byte_order.c in Sources */,
+				ABDE30000000000000000001 /* pcre16_chartables.c in Sources */,
+				ABDE30000000000000000002 /* pcre16_compile.c in Sources */,
+				ABDE30000000000000000003 /* pcre16_config.c in Sources */,
+				ABDE30000000000000000004 /* pcre16_dfa_exec.c in Sources */,
+				ABDE30000000000000000005 /* pcre16_exec.c in Sources */,
+				ABDE30000000000000000006 /* pcre16_fullinfo.c in Sources */,
+				ABDE30000000000000000007 /* pcre16_get.c in Sources */,
+				ABDE30000000000000000008 /* pcre16_globals.c in Sources */,
+				ABDE30000000000000000009 /* pcre16_maketables.c in Sources */,
+				ABDE3000000000000000000A /* pcre16_newline.c in Sources */,
+				ABDE3000000000000000000B /* pcre16_ord2utf16.c in Sources */,
+				ABDE3000000000000000000D /* pcre16_refcount.c in Sources */,
+				ABDE3000000000000000000E /* pcre16_string_utils.c in Sources */,
+				ABDE3000000000000000000F /* pcre16_study.c in Sources */,
+				ABDE30000000000000000010 /* pcre16_tables.c in Sources */,
+				ABDE30000000000000000011 /* pcre16_ucd.c in Sources */,
+				ABDE30000000000000000012 /* pcre16_utf16_utils.c in Sources */,
+				ABDE30000000000000000013 /* pcre16_valid_utf16.c in Sources */,
+				ABDE30000000000000000014 /* pcre16_version.c in Sources */,
+				ABDE30000000000000000015 /* pcre16_xclass.c in Sources */,
+				ABDE10000000000000000002 /* Geometry.cpp in Sources */,
+				317663042F1014D800AC26E0 /* StringParser.cpp in Sources */,
+				317663032F1014D800AC26E0 /* IniNameRegistry.cpp in Sources */,
+				317663022F1014D800AC26E0 /* Skin_Mac.cpp in Sources */,
+				CBDE10000000000000000006 /* SkinCommon.cpp in Sources */,
+				317660F62F1014D800AC26E0 /* Rainmeter.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F1700000000000000000000C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F17000000000000000000007 /* fmt */;
+			targetProxy = F1700000000000000000000D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXContainerItemProxy section */
+		F1700000000000000000000D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 317660EB2F1014D800AC26E0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F17000000000000000000007;
+			remoteInfo = fmt;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin XCBuildConfiguration section */
+		F17000000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		F1700000000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		317660FB2F1014D800AC26E0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)",
+					"$(SRCROOT)/../ThirdParty",
+					"$(SRCROOT)/../Library",
+				);
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_CPLUSPLUSFLAGS = ("-fdeclspec", "-Wno-ignored-attributes", "-iquote", "$(SRCROOT)/../Common");
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		317660FC2F1014D800AC26E0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)",
+					"$(SRCROOT)/../ThirdParty",
+					"$(SRCROOT)/../Library",
+				);
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				OTHER_CPLUSPLUSFLAGS = ("-fdeclspec", "-Wno-ignored-attributes", "-iquote", "$(SRCROOT)/../Common");
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		317660FE2F1014D800AC26E0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = net.rainmeter.Rainmeter;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		317660FF2F1014D800AC26E0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = net.rainmeter.Rainmeter;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F1700000000000000000000B /* Build configuration list for PBXNativeTarget "fmt" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F17000000000000000000009 /* Debug */,
+				F1700000000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		317660EE2F1014D800AC26E0 /* Build configuration list for PBXProject "Rainmeter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				317660FB2F1014D800AC26E0 /* Debug */,
+				317660FC2F1014D800AC26E0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		317660FD2F1014D800AC26E0 /* Build configuration list for PBXNativeTarget "Rainmeter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				317660FE2F1014D800AC26E0 /* Debug */,
+				317660FF2F1014D800AC26E0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 317660EB2F1014D800AC26E0 /* Project object */;
+}

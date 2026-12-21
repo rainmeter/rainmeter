@@ -7,11 +7,11 @@
 #include <cstddef>
 #include <vector>
 
-#ifdef _WIN32
-#include "Util/D2DGradientStops.h"
-#endif
-
 namespace Gfx {
+
+namespace Util {
+struct GradientStopBackend;
+}
 
 class GradientStopCollection
 {
@@ -45,16 +45,19 @@ public:
 	}
 
 private:
-#ifdef _WIN32
 	friend struct Util::GradientStopBackend;
-	using Stop = Util::GradientStopBackend::Stop;
+	friend class Shape;
+	friend class TextFormat;
+
+#ifdef _WIN32
+	using Stop = D2D1_GRADIENT_STOP;
 #else
 	struct Stop
 	{
 		float position;
 		Color color;
 	};
-#endif
+#endif  // _WIN32
 
 	std::vector<Stop> m_Stops;
 };

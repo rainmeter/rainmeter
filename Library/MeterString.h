@@ -14,10 +14,10 @@ public:
 	MeterString(const MeterString& other) = delete;
 	MeterString& operator=(MeterString other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeterString>(); }
+	UINT GetTypeID() override { return TypeID<MeterString>(); }
 
-	virtual bool Update();
-	virtual bool Draw(Gfx::Canvas& canvas);
+	bool Update() override;
+	bool Draw(Gfx::Canvas& canvas) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;

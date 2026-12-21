@@ -2,6 +2,8 @@
 
 #pragma once
 
+#ifdef _WIN32
+
 #define _CRTDBG_MAP_ALLOC
 #include <crtdbg.h>
 
@@ -55,3 +57,5 @@
 #define IsCtrlKeyDown()     (GetKeyState(VK_CONTROL) < 0)
 #define IsShiftKeyDown()    (GetKeyState(VK_SHIFT) < 0)
 #define IsAltKeyDown()      (GetKeyState(VK_MENU) < 0)
+
+#endif

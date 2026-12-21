@@ -1,9 +1,9 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "Util/D2DGradientStops.h"
 #include "Util/D2DConvert.h"
 #include "Canvas.h"
-#include "TextFormat.h"
 #include "Bitmap.h"
 #include "Svg.h"
 #include "RenderTexture.h"
@@ -31,35 +31,22 @@ const DXGI_SWAP_CHAIN_DESC1 g_SwapChainDesc =
 	.Flags = DXGI_SWAP_CHAIN_FLAG_GDI_COMPATIBLE,
 };
 
-bool Canvas::c_HardwareAccelerated = true;
-Canvas::DeviceLostCallback Canvas::c_DeviceLostCallback = nullptr;
-Microsoft::WRL::ComPtr<ID3D11Device> Canvas::c_D3DDevice;
-Microsoft::WRL::ComPtr<ID3D11DeviceContext> Canvas::c_D3DContext;
-Microsoft::WRL::ComPtr<ID2D1Device> Canvas::c_D2DDevice;
-Microsoft::WRL::ComPtr<ID2D1DeviceContext5> Canvas::c_EffectTarget;
-Microsoft::WRL::ComPtr<IDXGIDevice1> Canvas::c_DxgiDevice;
-Microsoft::WRL::ComPtr<ID2D1Factory1> Canvas::c_D2DFactory;
-Microsoft::WRL::ComPtr<IDWriteFactory1> Canvas::c_DWFactory;
-Microsoft::WRL::ComPtr<IWICImagingFactory> Canvas::c_WICFactory;
-
-Canvas::Canvas() :
-	m_W(0),
-	m_H(0),
-	m_Dpi(96.0f),
-	m_MaxBitmapSize(0),
-	m_ValidDeviceContext(false),
-	m_IsDrawing(false),
-	m_EnableDrawAfterGdi(false),
-	m_TextAntiAliasing(false),
-	m_CanUseAxisAlignClip(true)
-{
-}
+bool PlatformCanvas::c_HardwareAccelerated = true;
+PlatformCanvas::DeviceLostCallback PlatformCanvas::c_DeviceLostCallback = nullptr;
+Microsoft::WRL::ComPtr<ID3D11Device> PlatformCanvas::c_D3DDevice;
+Microsoft::WRL::ComPtr<ID3D11DeviceContext> PlatformCanvas::c_D3DContext;
+Microsoft::WRL::ComPtr<ID2D1Device> PlatformCanvas::c_D2DDevice;
+Microsoft::WRL::ComPtr<ID2D1DeviceContext5> PlatformCanvas::c_EffectTarget;
+Microsoft::WRL::ComPtr<IDXGIDevice1> PlatformCanvas::c_DxgiDevice;
+Microsoft::WRL::ComPtr<ID2D1Factory1> PlatformCanvas::c_D2DFactory;
+Microsoft::WRL::ComPtr<IDWriteFactory1> PlatformCanvas::c_DWFactory;
+Microsoft::WRL::ComPtr<IWICImagingFactory> PlatformCanvas::c_WICFactory;
 
 Canvas::~Canvas()
 {
 }
 
-bool Canvas::Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostCallback)
+bool PlatformCanvas::Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostCallback)
 {
 	c_HardwareAccelerated = hardwareAccelerated;
 	c_DeviceLostCallback = deviceLostCallback;
@@ -86,12 +73,12 @@ bool Canvas::Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostC
 	return AttachDevice();
 }
 
-HRESULT Canvas::CreateCompositionDevice(IDCompositionDevice** device)
+HRESULT PlatformCanvas::CreateCompositionDevice(IDCompositionDevice** device)
 {
 	return DCompositionCreateDevice2(c_D2DDevice.Get(), __uuidof(IDCompositionDevice), (void**)device);
 }
 
-bool Canvas::AttachDevice()
+bool PlatformCanvas::AttachDevice()
 {
 	c_EffectTarget.Reset();
 	c_D2DDevice.Reset();
@@ -166,7 +153,7 @@ bool Canvas::AttachDevice()
 	return true;
 }
 
-ComPtr<ID2D1DeviceContext5> Canvas::CreateDeviceContext()
+ComPtr<ID2D1DeviceContext5> PlatformCanvas::CreateDeviceContext()
 {
 	if (!c_D2DDevice) return nullptr;
 
@@ -185,7 +172,7 @@ ComPtr<ID2D1DeviceContext5> Canvas::CreateDeviceContext()
 	return deviceContext5;
 }
 
-void Canvas::Finalize()
+void PlatformCanvas::Finalize()
 {
 // Dump extra dxgi debugging information (if needed)
 // On the following line, change |FALSE| to |TRUE|
@@ -222,24 +209,7 @@ void Canvas::Finalize()
 	c_WICFactory.Reset();
 }
 
-bool Canvas::EnumerateInstalledFontFamilies(UINT32& familyCount, UString& families)
-{
-	bool success = false;
-	FontCollection* collection = new FontCollection();
-	collection->InitializeCollection();
-
-	success = collection->GetSystemFontFamilies(familyCount, families);
-
-	if (collection)
-	{
-		delete collection;
-		collection = nullptr;
-	}
-
-	return success;
-}
-
-HRESULT Canvas::InitializeDeviceContextForWindow(HWND window)
+HRESULT PlatformCanvas::InitializeDeviceContextForWindow(Canvas& canvas, HWND window)
 {
 	ComPtr<ID2D1DeviceContext5> target = CreateDeviceContext();
 	if (!target) return E_FAIL;
@@ -256,19 +226,19 @@ HRESULT Canvas::InitializeDeviceContextForWindow(HWND window)
 	hr = dxgiAdapter->GetParent(IID_PPV_ARGS(dxgiFactory.GetAddressOf()));
 	if (FAILED(hr)) return hr;
 
-	decltype(m_SwapChain) swapChain;
+	decltype(canvas.m_SwapChain) swapChain;
 	hr = dxgiFactory->CreateSwapChainForHwnd(c_DxgiDevice.Get(), window, &g_SwapChainDesc, nullptr, nullptr, swapChain.GetAddressOf());
 	if (FAILED(hr)) return hr;
 
 	// Prevent DXGI from monitoring window changes through "alt + enter" (full screen mode)
 	dxgiFactory->MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
 
-	m_Target = std::move(target);
-	m_SwapChain = std::move(swapChain);
-	Resize(m_W, m_H);
+	canvas.m_Target = std::move(target);
+	canvas.m_SwapChain = std::move(swapChain);
+	canvas.Resize(canvas.m_W, canvas.m_H);
 
-	m_SolidColorBrushCache.clear();
-	m_ValidDeviceContext = true;
+	canvas.m_SolidColorBrushCache.clear();
+	canvas.m_ValidDeviceContext = true;
 	return hr;
 }
 
@@ -353,17 +323,17 @@ bool Canvas::EndDraw()
 	return SUCCEEDED(hr);
 }
 
-HDC Canvas::GetDC()
+HDC PlatformCanvas::GetDC(Canvas& canvas)
 {
-	if (m_IsDrawing)
+	if (canvas.m_IsDrawing)
 	{
-		m_EnableDrawAfterGdi = true;
-		m_IsDrawing = false;
-		EndDraw();
+		canvas.m_EnableDrawAfterGdi = true;
+		canvas.m_IsDrawing = false;
+		canvas.EndDraw();
 	}
 
 	HDC hdc;
-	if (m_BackBuffer && SUCCEEDED(m_BackBuffer->GetDC(FALSE, &hdc)))
+	if (canvas.m_BackBuffer && SUCCEEDED(canvas.m_BackBuffer->GetDC(FALSE, &hdc)))
 	{
 		return hdc;
 	}
@@ -371,19 +341,19 @@ HDC Canvas::GetDC()
 	return nullptr;
 }
 
-void Canvas::ReleaseDC()
+void PlatformCanvas::ReleaseDC(Canvas& canvas)
 {
-	if (m_BackBuffer)
+	if (canvas.m_BackBuffer)
 	{
 		RECT dirtyRect = { 0, 0, 0, 0 };
-		m_BackBuffer->ReleaseDC(&dirtyRect);
+		canvas.m_BackBuffer->ReleaseDC(&dirtyRect);
 	}
 
-	if (m_EnableDrawAfterGdi)
+	if (canvas.m_EnableDrawAfterGdi)
 	{
-		m_EnableDrawAfterGdi = false;
-		m_IsDrawing = true;
-		BeginDraw();
+		canvas.m_EnableDrawAfterGdi = false;
+		canvas.m_IsDrawing = true;
+		canvas.BeginDraw();
 	}
 }
 
@@ -391,11 +361,11 @@ bool Canvas::IsTransparentPixel(int x, int y)
 {
 	if (!(x >= 0 && y >= 0 && x < m_W && y < m_H)) return false;
 
-	auto hdc = GetDC();
+	auto hdc = GetDC(*this);
 	if (hdc)
 	{
 		const auto pixel = GetPixel(hdc, x, y);
-		ReleaseDC();
+		ReleaseDC(*this);
 		return (pixel & 0xFF000000) == 0;
 	}
 
@@ -424,11 +394,6 @@ void Canvas::SetTransform(const Gfx::Transform& transform)
 		(matrix.m11 ==  0.0f && matrix.m12 ==  1.0f && matrix.m21 == -1.0f && matrix.m22 ==  0.0f) ||	// Angle: 90
 		(matrix.m11 == -1.0f && matrix.m12 ==  0.0f && matrix.m21 ==  0.0f && matrix.m22 == -1.0f) ||	// Angle: 180
 		(matrix.m11 ==  0.0f && matrix.m12 == -1.0f && matrix.m21 ==  1.0f && matrix.m22 ==  0.0f);		// Angle: 270
-}
-
-void Canvas::ResetTransform()
-{
-	SetTransform(Gfx::Transform::Identity());
 }
 
 void Canvas::PushOpacityLayer(FLOAT opacity)
@@ -490,12 +455,6 @@ void Canvas::SetDpiScale(float dpiScale)
 	m_Target->SetDpi(m_Dpi, m_Dpi);
 }
 
-FLOAT Canvas::SnapToPixel(FLOAT value) const
-{
-	const FLOAT scale = m_Dpi / 96.0f;
-	return roundf(value * scale) / scale;
-}
-
 bool Canvas::SetTarget(RenderTexture* texture)
 {
 	auto bitmap = texture->GetBitmap();
@@ -511,6 +470,11 @@ void Canvas::ResetTarget()
 {
 	m_Target->SetTarget(m_TargetBitmap.Get());
 	m_Target->SetDpi(m_Dpi, m_Dpi);
+}
+
+bool Canvas::GetAntiAliasing() const
+{
+	return m_Target->GetAntialiasMode() == D2D1_ANTIALIAS_MODE_PER_PRIMITIVE;
 }
 
 void Canvas::SetAntiAliasing(bool enable)
@@ -532,14 +496,14 @@ void Canvas::Clear(const Gfx::Color& color)
 	m_Target->Clear(ToD2D(color));
 }
 
-Gfx::Point Canvas::GetTextDrawPosition(TextFormat& format, const Gfx::Rect& rect) const
+Gfx::Point PlatformCanvas::GetTextDrawPosition(const Canvas& canvas, TextFormat& format, const Gfx::Rect& rect)
 {
 	Gfx::Point drawPosition = Gfx::Point();
 	drawPosition.x = [&]()
 	{
-		if (!m_AccurateText)
+		if (!canvas.m_AccurateText)
 		{
-			const float xOffset = format.m_TextFormat->GetFontSize() / 6.0f;
+			const FLOAT xOffset = format.m_TextFormat->GetFontSize() / 6.0f;
 			switch (format.GetHorizontalAlignment())
 			{
 			// Justified text starts at the leading edge, just like left aligned text.
@@ -568,32 +532,30 @@ Gfx::Point Canvas::GetTextDrawPosition(TextFormat& format, const Gfx::Rect& rect
 	return drawPosition;
 }
 
-bool Canvas::PrepareTextLayout(const UString& srcStr, TextFormat& format,
-	const Gfx::Rect& rect, Gfx::Point& drawPosition, UINT32& strLen)
+bool PlatformCanvas::PrepareTextLayout(Canvas& canvas, const UString& srcStr, TextFormat& format, const Gfx::Rect& rect, Gfx::Point& drawPosition, UINT32& strLen)
 {
-	if (!m_Target || !format.IsInitialized()) return false;
+	if (!canvas.m_Target || !format.IsInitialized()) return false;
 
 	UString buffer;
 	const UString& str = format.ApplyInlineCase(srcStr, buffer);
 
 	if (!format.CreateLayout(
-		m_Target.Get(),
+		canvas.m_Target.Get(),
 		str,
 		rect.right - rect.left,
 		rect.bottom - rect.top,
-		!m_AccurateText && m_TextAntiAliasing)) return false;
+		!canvas.m_AccurateText && canvas.m_TextAntiAliasing)) return false;
 
-	drawPosition = GetTextDrawPosition(format, rect);
+	drawPosition = GetTextDrawPosition(canvas, format, rect);
 	strLen = (UINT32)str.length();
 	return true;
 }
 
-bool Canvas::HitTestTextPoint(const UString& srcStr, TextFormat& format,
-	const Gfx::Rect& rect, const Gfx::Point& point, UINT32& caretIndex, bool& isTrailing)
+bool Canvas::HitTestTextPoint(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect, const Gfx::Point& point, UINT32& caretIndex, bool& isTrailing)
 {
 	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
-	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
+	if (!PrepareTextLayout(*this, srcStr, format, rect, drawPosition, strLen)) return false;
 
 	BOOL isTrailingHit = FALSE;
 	BOOL isInside = FALSE;
@@ -611,12 +573,11 @@ bool Canvas::HitTestTextPoint(const UString& srcStr, TextFormat& format,
 	return true;
 }
 
-bool Canvas::GetCaretRect(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
-	UINT32 caretIndex, bool trailing, FLOAT width, Gfx::Rect& caretRect)
+bool Canvas::GetCaretRect(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect, UINT32 caretIndex, bool trailing, FLOAT width, Gfx::Rect& caretRect)
 {
 	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
-	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
+	if (!PrepareTextLayout(*this, srcStr, format, rect, drawPosition, strLen)) return false;
 
 	UINT32 position = std::min(caretIndex, strLen);
 	BOOL isTrailingHit = FALSE;
@@ -679,12 +640,11 @@ bool Canvas::GetCaretRect(const UString& srcStr, TextFormat& format, const Gfx::
 	return true;
 }
 
-bool Canvas::GetAdjacentCaretIndex(const UString& srcStr, TextFormat& format,
-	const Gfx::Rect& rect, UINT32 caretIndex, bool forward, UINT32& adjacentIndex)
+bool Canvas::GetAdjacentCaretIndex(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect, UINT32 caretIndex, bool forward, UINT32& adjacentIndex)
 {
 	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
-	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
+	if (!PrepareTextLayout(*this, srcStr, format, rect, drawPosition, strLen)) return false;
 
 	if (forward ? caretIndex >= strLen : caretIndex == 0U)
 	{
@@ -714,12 +674,11 @@ bool Canvas::GetAdjacentCaretIndex(const UString& srcStr, TextFormat& format,
 	return true;
 }
 
-bool Canvas::GetLineRange(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
-	UINT32 caretIndex, UINT32& lineStart, UINT32& lineEnd)
+bool Canvas::GetLineRange(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect, UINT32 caretIndex, UINT32& lineStart, UINT32& lineEnd)
 {
 	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
-	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
+	if (!PrepareTextLayout(*this, srcStr, format, rect, drawPosition, strLen)) return false;
 
 	// The first call reports how many lines there are; E_NOT_SUFFICIENT_BUFFER is expected here
 	// rather than a failure.
@@ -738,7 +697,7 @@ bool Canvas::GetLineRange(const UString& srcStr, TextFormat& format, const Gfx::
 	{
 		// length includes the newline; newlineLength is how much of it to exclude.
 		const UINT32 end = start + line.length;
-		if (caretIndex < end || end >= strLen)
+		if (caretIndex < end || &line == &lines.back())
 		{
 			lineStart = start;
 			lineEnd = end - line.newlineLength;
@@ -753,15 +712,14 @@ bool Canvas::GetLineRange(const UString& srcStr, TextFormat& format, const Gfx::
 	return true;
 }
 
-bool Canvas::GetTextRangeRects(const UString& srcStr, TextFormat& format,
-	const Gfx::Rect& rect, UINT32 start, UINT32 length, std::vector<Gfx::Rect>& rects)
+bool Canvas::GetTextRangeRects(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect, UINT32 start, UINT32 length, std::vector<Gfx::Rect>& rects)
 {
 	rects.clear();
 	if (length == 0U) return true;
 
 	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
-	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return false;
+	if (!PrepareTextLayout(*this, srcStr, format, rect, drawPosition, strLen)) return false;
 
 	// The first call reports how many metrics the range needs; E_NOT_SUFFICIENT_BUFFER is the
 	// expected result rather than a failure.
@@ -799,7 +757,7 @@ void Canvas::DrawTextW(const UString& srcStr, TextFormat& format, const Gfx::Rec
 
 	Gfx::Point drawPosition = Gfx::Point();
 	UINT32 strLen = 0U;
-	if (!PrepareTextLayout(srcStr, format, rect, drawPosition, strLen)) return;
+	if (!PrepareTextLayout(*this, srcStr, format, rect, drawPosition, strLen)) return;
 
 	// When different "effects" are used with inline coloring options, we need to
 	// remove the previous inline coloring, then reapply them (if needed) - instead
@@ -1025,24 +983,24 @@ void Canvas::DrawMaskedBitmap(Bitmap* bitmap, Bitmap* maskBitmap, const Gfx::Rec
 	}
 }
 
-bool Canvas::DrawSvg(Svg* svg, const Gfx::Rect& dstRect, const Gfx::Rect* clipRect)
+bool PlatformCanvas::DrawSvg(Canvas& canvas, Svg* svg, const Gfx::Rect& dstRect, const Gfx::Rect* clipRect)
 {
 	if (!svg || !svg->m_Document || svg->m_Size.width <= 0.0f || svg->m_Size.height <= 0.0f) return false;
 
 	D2D1_MATRIX_3X2_F oldTransform;
-	m_Target->GetTransform(&oldTransform);
+	canvas.m_Target->GetTransform(&oldTransform);
 
 	if (clipRect)
 	{
-		if (m_CanUseAxisAlignClip)
+		if (canvas.m_CanUseAxisAlignClip)
 		{
-			m_Target->PushAxisAlignedClip(*clipRect, D2D1_ANTIALIAS_MODE_ALIASED);
+			canvas.m_Target->PushAxisAlignedClip(*clipRect, D2D1_ANTIALIAS_MODE_ALIASED);
 		}
 		else
 		{
 			const D2D1_LAYER_PARAMETERS1 layerParams =
 				D2D1::LayerParameters1(*clipRect, nullptr, D2D1_ANTIALIAS_MODE_ALIASED);
-			m_Target->PushLayer(layerParams, nullptr);
+			canvas.m_Target->PushLayer(layerParams, nullptr);
 		}
 	}
 
@@ -1052,19 +1010,19 @@ bool Canvas::DrawSvg(Svg* svg, const Gfx::Rect& dstRect, const Gfx::Rect* clipRe
 			(dstRect.bottom - dstRect.top) / svg->m_Size.height) *
 		D2D1::Matrix3x2F::Translation(dstRect.left, dstRect.top) *
 		oldTransform;
-	m_Target->SetTransform(transform);
-	m_Target->DrawSvgDocument(svg->m_Document.Get());
-	m_Target->SetTransform(oldTransform);
+	canvas.m_Target->SetTransform(transform);
+	canvas.m_Target->DrawSvgDocument(svg->m_Document.Get());
+	canvas.m_Target->SetTransform(oldTransform);
 
 	if (clipRect)
 	{
-		if (m_CanUseAxisAlignClip)
+		if (canvas.m_CanUseAxisAlignClip)
 		{
-			m_Target->PopAxisAlignedClip();
+			canvas.m_Target->PopAxisAlignedClip();
 		}
 		else
 		{
-			m_Target->PopLayer();
+			canvas.m_Target->PopLayer();
 		}
 	}
 
@@ -1154,7 +1112,7 @@ void Canvas::DrawGeometry(Shape& shape, int xPos, int yPos)
 	m_Target->SetTransform(worldTransform);
 }
 
-Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> Canvas::GetCachedSolidColorBrush(const Gfx::Color& color)
+Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> PlatformCanvas::GetCachedSolidColorBrush(const Gfx::Color& color)
 {
 	auto iter = m_SolidColorBrushCache.find(color);
 	if (iter != m_SolidColorBrushCache.end()) return iter->second;

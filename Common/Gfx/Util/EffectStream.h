@@ -4,6 +4,7 @@
 
 #include "../Types.h"
 #include "../Bitmap.h"
+#include <memory>
 
 namespace Gfx {
 namespace Util {
@@ -19,6 +20,10 @@ enum class FlipType : uint8_t
 class EffectStream
 {
 public:
+	~EffectStream();
+	EffectStream(const EffectStream&) = delete;
+	EffectStream& operator=(const EffectStream&) = delete;
+
 	void Crop(const Canvas& canvas, const Gfx::Rect& crop);
 	void Tint(const Canvas& canvas, const Gfx::ColorMatrix& matrix);
 	void Rotate(const Canvas& canvas, const FLOAT& angle);
@@ -29,13 +34,12 @@ public:
 
 private:
 	friend class Canvas;
-	friend class Bitmap;
+	friend class Gfx::Bitmap;
 
 	EffectStream(Gfx::Bitmap* base);
 
-	void AddEffect(const Canvas& canvas, const IID& effectId);
-
-	std::vector<Microsoft::WRL::ComPtr<ID2D1Effect>> m_Effects;
+	struct State;
+	std::unique_ptr<State> m_State;
 	Gfx::Bitmap* m_BaseImage;
 };
 

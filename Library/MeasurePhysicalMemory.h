@@ -13,11 +13,11 @@ public:
 	MeasurePhysicalMemory(const MeasurePhysicalMemory& other) = delete;
 	MeasurePhysicalMemory& operator=(MeasurePhysicalMemory other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeasurePhysicalMemory>(); }
+	UINT GetTypeID() override { return TypeID<MeasurePhysicalMemory>(); }
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
-	virtual void UpdateValue();
+	void UpdateValue() override;
 
 private:
 	bool m_Total;

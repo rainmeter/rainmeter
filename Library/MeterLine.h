@@ -14,11 +14,11 @@ public:
 	MeterLine(const MeterLine& other) = delete;
 	MeterLine& operator=(MeterLine other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeterLine>(); }
+	UINT GetTypeID() override { return TypeID<MeterLine>(); }
 
-	virtual void Initialize();
-	virtual bool Update();
-	virtual bool Draw(Gfx::Canvas& canvas);
+	void Initialize() override;
+	bool Update() override;
+	bool Draw(Gfx::Canvas& canvas) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;

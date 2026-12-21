@@ -2,7 +2,8 @@
 
 #pragma once
 
-#include <Windows.h>
+#include "WinTypes.h"
+#include <string_view>
 #include <optional>
 #include "String.h"
 #include <vector>

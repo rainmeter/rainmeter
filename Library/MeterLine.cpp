@@ -3,6 +3,10 @@
 #include "StdAfx.h"
 #include "MeterLine.h"
 #include "Measure.h"
+#include "../Common/WideString.h"
+#include "Skin.h"
+#include <algorithm>
+#include <cmath>
 #include "Logger.h"
 #include "../Common/Gfx/Canvas.h"
 #include "../Common/Gfx/Shape.h"
@@ -60,7 +64,7 @@ void MeterLine::Initialize()
 		if (m_CurrentPos >= maxSize) m_CurrentPos = 0;
 
 		num = (maxSize < 0) ? 0 : maxSize;
-		for (size_t i = 0; i < allValuesSize; ++i)
+		for (size_t i = 0; i < m_AllValues.size(); ++i)
 		{
 			if (num != m_AllValues[i].size())
 			{
@@ -72,8 +76,6 @@ void MeterLine::Initialize()
 
 void MeterLine::ReadOptions(ConfigParser::OptionReader& reader)
 {
-	WCHAR tmpName[64] = { 0 };
-
 	// Store the current number of lines so we know if the buffer needs to be updated
 	int oldLineCount = (int)m_Colors.size();
 	int oldSize = m_GraphHorizontalOrientation ? m_H : m_W;
@@ -88,27 +90,9 @@ void MeterLine::ReadOptions(ConfigParser::OptionReader& reader)
 
 	for (int i = 0; i < lineCount; ++i)
 	{
-		if (i == 0)
-		{
-			wcsncpy_s(tmpName, L"LineColor", _TRUNCATE);
-		}
-		else
-		{
-			_snwprintf_s(tmpName, _TRUNCATE, L"LineColor%i", i + 1);
-		}
-
-		m_Colors.push_back(reader.ReadColor(tmpName, Gfx::Color(Gfx::Color::White)));
-
-		if (i == 0)
-		{
-			wcsncpy_s(tmpName, L"Scale", _TRUNCATE);
-		}
-		else
-		{
-			_snwprintf_s(tmpName, _TRUNCATE, L"Scale%i", i + 1);
-		}
-
-		m_ScaleValues.push_back(reader.ReadFloat(tmpName, 1.0));
+		const UString suffix = i == 0 ? UString() : ToUString(i + 1);
+		m_Colors.push_back(reader.ReadColor(USTR("LineColor") + suffix, Gfx::Color(Gfx::Color::White)));
+		m_ScaleValues.push_back(reader.ReadFloat(USTR("Scale") + suffix, 1.0));
 	}
 
 	m_Flip = reader.ReadBool<"Flip">(false);
@@ -154,7 +138,7 @@ void MeterLine::ReadOptions(ConfigParser::OptionReader& reader)
 	else
 	{
 		m_LineJoin = Gfx::LineJoin::Miter;
-		LogErrorF(this, USTR("LineJoin=%s is not valid"), join.c_str());
+		LogErrorF(this, USTR("LineJoin=%ls is not valid"), join.c_str());
 	}
 
 	m_MiterLimit = (FLOAT)reader.ReadFloat<"MiterLimit">(10.0);

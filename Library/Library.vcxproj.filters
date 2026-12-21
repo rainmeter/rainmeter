@@ -58,6 +58,7 @@
     <ClCompile Include="CommandHandler_Test.cpp" />
     <ClCompile Include="IniNameRegistry.cpp" />
     <ClCompile Include="ConfigParser.cpp" />
+    <ClCompile Include="ConfigParser_Win.cpp" />
     <ClCompile Include="ConfigParser_Test.cpp" />
     <ClCompile Include="ContextMenu.cpp" />
     <ClCompile Include="CoreTemp\CoreTempProxy.cpp" />
@@ -75,6 +76,7 @@
     <ClCompile Include="LocaleUtil.cpp" />
     <ClCompile Include="Language_Test.cpp" />
     <ClCompile Include="Logger.cpp" />
+    <ClCompile Include="Logger_Win.cpp" />
     <ClCompile Include="LuaBindingGlobal.cpp" />
     <ClCompile Include="LuaBindingMeasure.cpp" />
     <ClCompile Include="LuaBindingMeter.cpp" />
@@ -121,6 +123,7 @@
     <ClCompile Include="MeasureString.cpp" />
     <ClCompile Include="MeasureSysInfo.cpp" />
     <ClCompile Include="MeasureTime.cpp" />
+    <ClCompile Include="MeasureTime_Win.cpp" />
     <ClCompile Include="MeasureUptime.cpp" />
     <ClCompile Include="MeasureUsageMonitor.cpp" />
     <ClCompile Include="MeasureVirtualMemory.cpp" />
@@ -129,6 +132,7 @@
     <ClCompile Include="MeasureAudio.cpp" />
     <ClCompile Include="MeasureWindowMessage.cpp" />
     <ClCompile Include="Meter.cpp" />
+    <ClCompile Include="Meter_Win.cpp" />
     <ClCompile Include="MeterBar.cpp" />
     <ClCompile Include="MeterBitmap.cpp" />
     <ClCompile Include="MeterButton.cpp" />
@@ -147,7 +151,8 @@
     <ClCompile Include="Net.cpp" />
     <ClCompile Include="Rainmeter.cpp" />
     <ClCompile Include="Section.cpp" />
-    <ClCompile Include="Skin.cpp" />
+    <ClCompile Include="Skin_Win.cpp" />
+    <ClCompile Include="SkinCommon.cpp" />
     <ClCompile Include="SkinDropTarget.cpp" />
     <ClCompile Include="SkinPosition.cpp" />
     <ClCompile Include="SkinSelectionOverlay.cpp" />
@@ -204,6 +209,7 @@
       <Filter>NowPlaying</Filter>
     </ClInclude>
     <ClInclude Include="AspectRatioMode.h" />
+    <ClInclude Include="BevelType.h" />
     <ClInclude Include="AsyncTask.h" />
     <ClInclude Include="ClickCapture.h" />
     <ClInclude Include="CommandHandler.h" />
@@ -296,6 +302,7 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="Section.h" />
     <ClInclude Include="Skin.h" />
+    <ClInclude Include="Skin_Win.h" />
     <ClInclude Include="SkinDropTarget.h" />
     <ClInclude Include="SkinPosition.h" />
     <ClInclude Include="SkinSelectionOverlay.h" />
@@ -305,6 +312,7 @@
     <ClInclude Include="System.h" />
     <ClInclude Include="TrayIcon.h" />
     <ClInclude Include="UpdateCheck.h" />
+    <ClInclude Include="TypeID.h" />
     <ClInclude Include="Util.h" />
     <ClInclude Include="VersionInfo.h" />
     <ClInclude Include="WindowOcclusionTracker.h" />

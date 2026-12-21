@@ -3,7 +3,11 @@
 #include "StdAfx.h"
 #include "Section.h"
 #include "ConfigParser.h"
+#include <algorithm>
+#include "Skin.h"
+#ifdef _WIN32
 #include "Rainmeter.h"
+#endif
 
 Section::Section(Skin* skin, const WCHAR* name) :
 	m_Name(name),
@@ -59,6 +63,7 @@ bool Section::UpdateCounter()
 	return true;
 }
 
+#ifdef _WIN32
 void Section::DoUpdateAction()
 {
 	if (!m_OnUpdateAction.empty())
@@ -66,3 +71,4 @@ void Section::DoUpdateAction()
 		GetRainmeter().ExecuteActionCommand(m_OnUpdateAction.c_str(), this);
 	}
 }
+#endif

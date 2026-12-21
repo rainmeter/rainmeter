@@ -14,10 +14,10 @@ public:
 	MeterRoundLine(const MeterRoundLine& other) = delete;
 	MeterRoundLine& operator=(MeterRoundLine other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeterRoundLine>(); }
+	UINT GetTypeID() override { return TypeID<MeterRoundLine>(); }
 
-	virtual bool Update();
-	virtual bool Draw(Gfx::Canvas& canvas);
+	bool Update() override;
+	bool Draw(Gfx::Canvas& canvas) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;

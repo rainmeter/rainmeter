@@ -3,14 +3,15 @@
 #include "StdAfx.h"
 #include "MeasureVirtualMemory.h"
 #include "ConfigParser.h"
+#include "../Common/HardwareUtil.h"
 
 MeasureVirtualMemory::MeasureVirtualMemory(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_Total(false)
 {
-	MEMORYSTATUSEX stat;
-	stat.dwLength = sizeof(MEMORYSTATUSEX);
-	GlobalMemoryStatusEx(&stat);
-	m_MaxValue = (double)(__int64)stat.ullTotalPageFile;
+	if (const auto info = HardwareUtil::GetSwapMemoryInfo())
+	{
+		m_MaxValue = (double)info->total;
+	}
 }
 
 MeasureVirtualMemory::~MeasureVirtualMemory()
@@ -19,18 +20,10 @@ MeasureVirtualMemory::~MeasureVirtualMemory()
 
 void MeasureVirtualMemory::UpdateValue()
 {
-	MEMORYSTATUSEX stat;
-	stat.dwLength = sizeof(MEMORYSTATUSEX);
-	GlobalMemoryStatusEx(&stat);
-	m_MaxValue = (double)(__int64)stat.ullTotalPageFile;
-
-	if (m_Total)
+	if (const auto info = HardwareUtil::GetSwapMemoryInfo())
 	{
-		m_Value = m_MaxValue;
-	}
-	else
-	{
-		m_Value = (double)(__int64)(stat.ullTotalPageFile - stat.ullAvailPageFile);
+		m_MaxValue = (double)info->total;
+		m_Value = m_Total ? m_MaxValue : (double)info->used;
 	}
 }
 

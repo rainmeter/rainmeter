@@ -12,7 +12,7 @@ class Pcre
 public:
 	Pcre() : m_Pcre(nullptr), m_ErrorOffset(0), m_Offset(0) {}
 
-	Pcre(const WCHAR* pattern, const char** error) : m_Pcre(nullptr), m_ErrorOffset(0), m_Offset(0)
+	Pcre(const UChar* pattern, const char** error) : m_Pcre(nullptr), m_ErrorOffset(0), m_Offset(0)
 	{
 		Compile(pattern, error);
 	}
@@ -22,7 +22,7 @@ public:
 	Pcre(const Pcre&) = delete;
 	Pcre& operator=(const Pcre&) = delete;
 
-	void Compile(const WCHAR* pattern, const char** error)
+	void Compile(const UChar* pattern, const char** error)
 	{
 		Reset();
 		m_Pcre = pcre16_compile((PCRE_SPTR16)pattern, 0, error, &m_ErrorOffset, nullptr);

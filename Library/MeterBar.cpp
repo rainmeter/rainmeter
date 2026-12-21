@@ -3,9 +3,11 @@
 #include "StdAfx.h"
 #include "MeterBar.h"
 #include "Measure.h"
-#include "Util.h"
-#include "Rainmeter.h"
+#include "Skin.h"
+#include <algorithm>
+#include <cmath>
 #include "../Common/Gfx/Canvas.h"
+#include "../Common/Gfx/Util/Geometry.h"
 
 MeterBar::MeterBar(Skin* skin, const WCHAR* name) : Meter(skin, name),
 	m_Image(USTR("BarImage"), nullptr, false, skin),

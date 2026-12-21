@@ -4,7 +4,10 @@
 
 #include <bit>
 #include <string>
-#include <../Common/Gfx/Bitmap.h>
+#include <memory>
+#include "../Common/WinTypes.h"
+#include "../Common/Map.h"
+#include "../Common/Gfx/Bitmap.h"
 #include "ImageOptions.h"
 
 class ImageCachePool;

@@ -1,9 +1,15 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "WideString.h"
 #include "ParseUtil.h"
 #include "MathParser.h"
 #include "StringParser.h"
+#include <cassert>
+#include <iterator>
+#include <cwctype>
+#include <cerrno>
+#include <cwchar>
 
 namespace {
 
@@ -47,7 +53,7 @@ bool ParseInt4(UStringView str, T& v1, T& v2, T& v3, T& v4, const MathParser& ma
 	size_t index = 0;
 
 	StringParser parser(str);
-	while (index < _countof(values))
+	while (index < std::size(values))
 	{
 		// A trailing value consisting only of whitespace is not a value, and leaves the
 		// remaining components at their defaults.
@@ -111,10 +117,10 @@ int ParseInt(LPCTSTR str, int defValue, const MathParser& mathParser, FormulaErr
 	else if (*str)
 	{
 		errno = 0;
-		int value = wcstol(str, nullptr, 10);
-		if (errno != ERANGE)
+		const long value = wcstol(str, nullptr, 10);
+		if (errno != ERANGE && value >= INT32_MIN && value <= INT32_MAX)
 		{
-			return value;
+			return (int)value;
 		}
 	}
 
@@ -155,11 +161,23 @@ uint32_t ParseUInt(LPCTSTR str, uint32_t defValue, const MathParser& mathParser,
 	else if (*str)
 	{
 		errno = 0;
-		uint32_t value = wcstoul(str, nullptr, 10);
+#ifdef _WIN32
+		const uint32_t value = wcstoul(str, nullptr, 10);
 		if (errno != ERANGE)
 		{
 			return value;
 		}
+#else
+		while (iswspace(*str)) ++str;
+		const bool negative = *str == USTR('-');
+		if (negative && (str[1] < USTR('0') || str[1] > USTR('9'))) return 0;
+
+		const unsigned long value = wcstoul(negative ? str + 1 : str, nullptr, 10);
+		if (errno != ERANGE && value <= UINT32_MAX)
+		{
+			return negative ? (uint32_t)(0 - value) : (uint32_t)value;
+		}
+#endif
 	}
 
 	return defValue;
@@ -183,7 +201,7 @@ uint64_t ParseUInt64(LPCTSTR str, uint64_t defValue, const MathParser& mathParse
 	else if (*str)
 	{
 		errno = 0;
-		uint64_t value = _wcstoui64(str, nullptr, 10);
+		uint64_t value = wcstoull(str, nullptr, 10);
 		if (errno != ERANGE)
 		{
 			return value;

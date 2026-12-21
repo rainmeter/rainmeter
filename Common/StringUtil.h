@@ -3,14 +3,18 @@
 #pragma once
 
 #include "String.h"
-#include <Windows.h>
+#include "WinTypes.h"
+#include "WideString.h"
 #include <string>
 #include <string_view>
 
+#ifdef _WIN32
 #include "StringBuffer.h"
+#endif  // _WIN32
 
 namespace StringUtil {
 
+#ifdef _WIN32
 std::string Narrow(const WCHAR* str, int strLen = -1, int cp = CP_ACP);
 inline std::string Narrow(const UString& str, int cp = CP_ACP) { return Narrow(str.c_str(), (int)str.length(), cp); }
 
@@ -77,11 +81,26 @@ void Widen(const char* str, int strLen, int cp, StringBuffer<WCHAR, N>& out)
 
 template<size_t N>
 void WidenUTF8(const char* str, int strLen, StringBuffer<WCHAR, N>& out) { Widen(str, strLen, CP_UTF8, out); }
+#endif  // _WIN32
 
 inline bool EqualsIgnoreCase(UStringView str, UStringView other)
 {
 	return str.length() == other.length() && _wcsnicmp(str.data(), other.data(), other.length()) == 0;
 }
+
+enum class CharClass
+{
+	Space,
+	Word,
+	Punctuation
+};
+
+CharClass ClassifyChar(UChar ch);
+
+inline bool IsHighSurrogate(UChar ch) { return ch >= 0xD800 && ch <= 0xDBFF; }
+inline bool IsLowSurrogate(UChar ch) { return ch >= 0xDC00 && ch <= 0xDFFF; }
+
+bool EqualsOrdinalIgnoreCase(UStringView left, UStringView right);
 
 inline bool ConsumePrefixIgnoreCase(UStringView& str, UStringView prefix)
 {
@@ -92,25 +111,60 @@ inline bool ConsumePrefixIgnoreCase(UStringView& str, UStringView prefix)
 	return true;
 }
 
-// Removes a leading and trailing pair of double quotes, or of single quotes if |single| is set.
-UStringView StripLeadingAndTrailingQuotes(UStringView str, bool single = false);
+inline UStringView StripLeadingAndTrailingQuotes(UStringView str, bool single = false)
+{
+	if (str.size() > 1)
+	{
+		WCHAR first = str.front();
+		WCHAR last = str.back();
+		if ((first == USTR('"') && last == USTR('"')) ||				// "some string"
+			(single && first == USTR('\'') && last == USTR('\'')))	// 'some string'
+		{
+			str.remove_prefix(1);
+			str.remove_suffix(1);
+		}
+	}
+	return str;
+}
 
-bool ToUpperCase(UStringView str, WCHAR* dstBuffer, size_t dstCount);
+inline bool ToUpperCase(UStringView str, WCHAR* dstBuffer, size_t dstCount)
+{
+	if (dstCount <= str.length()) return false;
+	for (size_t i = 0; i < str.length(); ++i)
+	{
+		WCHAR ch = str[i];
+		if (ch >= USTR('a') && ch <= USTR('z')) ch = (WCHAR)(ch - 0x20);
+		dstBuffer[i] = ch;
+	}
+	dstBuffer[str.length()] = USTR('\0');
+	return true;
+}
 
 // These convert |count| characters starting at |str| in place. The conversions never change the
 // length of the text, so they can be applied to a part of a larger string.
 void ToLowerCase(WCHAR* str, size_t count);
 void ToUpperCase(WCHAR* str, size_t count);
 void ToProperCase(WCHAR* str, size_t count);
-void ToSentenceCase(WCHAR* str, size_t count);
 
 inline void ToLowerCase(UString& str) { ToLowerCase(str.data(), str.length()); }
 inline void ToUpperCase(UString& str) { ToUpperCase(str.data(), str.length()); }
 inline void ToProperCase(UString& str) { ToProperCase(str.data(), str.length()); }
+#ifdef _WIN32
+void ToSentenceCase(WCHAR* str, size_t count);
 inline void ToSentenceCase(UString& str) { ToSentenceCase(str.data(), str.length()); }
+#endif  // _WIN32
 
-void EscapeRegExp(UString& str);
+inline void EscapeRegExp(UString& str)
+{
+	size_t start = 0;
+	while ((start = str.find_first_of(USTR("\\^$|()[{.+*?"), start)) != UString::npos)
+	{
+		str.insert(start, USTR("\\"));
+		start += 2;
+	}
+}
 
+#ifdef _WIN32
 void EncodeUrl(UString& str, bool doReserved = true, size_t start = 0, size_t length = UString::npos);
 
 UString TruncateWithEllipsis(UStringView str, size_t maxLength);
@@ -118,5 +172,6 @@ UString TruncateWithEllipsis(UStringView str, size_t maxLength);
 // Case insensitive find function for std::string and UString.
 // Modified from http://stackoverflow.com/questions/3152241/case-insensitive-stdstring-find#3152296
 std::size_t CaseInsensitiveFind(const UString& str1, const UString& str2);
+#endif  // _WIN32
 
 }  // namespace StringUtil

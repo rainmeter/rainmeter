@@ -2,9 +2,10 @@
 
 #include "StdAfx.h"
 #include "MeterString.h"
-#include "Rainmeter.h"
-#include "Measure.h"
+#include "../Common/WideString.h"
 #include "../Common/Gfx/Canvas.h"
+#include "Skin.h"
+#include "Measure.h"
 
 #define PI	(3.14159265f)
 #define CONVERT_TO_DEGREES(X)	((X) * (180.0f / PI))
@@ -39,7 +40,7 @@ void MeterString::ReadOptions(ConfigParser::OptionReader& reader)
 	m_NumOfDecimals = reader.ReadInt<"NumOfDecimals">(-1);
 
 	const UString& autoscale = reader.ReadString<"AutoScale">(USTR("0"));
-	int autoscaleValue = _wtoi(autoscale.c_str());
+	int autoscaleValue = (int)wcstol(autoscale.c_str(), nullptr, 10);
 	if (autoscaleValue == 0)
 	{
 		m_AutoScale = AUTOSCALE_OFF;
@@ -149,6 +150,7 @@ bool MeterString::Draw(Gfx::Canvas& canvas)
 	{
 	case Gfx::HorizontalAlignment::Center: cx = (rect.left + rect.right) / 2.0f; break;
 	case Gfx::HorizontalAlignment::Right:  cx = rect.right; break;
+	default: break;
 	}
 
 	canvas.SetTransform(
@@ -156,7 +158,7 @@ bool MeterString::Draw(Gfx::Canvas& canvas)
 
 	const bool result = DrawString(canvas);
 
-	canvas.ResetTransform();
+	canvas.SetTransform(matrix);
 	return result;
 }
 

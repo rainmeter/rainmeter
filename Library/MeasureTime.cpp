@@ -1,68 +1,20 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "Logger.h"
 #include "MeasureTime.h"
+#include "../Common/TimeUtil.h"
+#include "../Common/StringUtil.h"
+#include <cfloat>
+#include <cmath>
+#include <ctime>
+#include "Skin.h"
+#ifdef _WIN32
 #include "Rainmeter.h"
 #include "../Common/DateTimeParser.h"
-#include "../Common/StringUtil.h"
-
-const double LOCAL_TIMEZONE = DBL_MIN;
-
-int GetYearDay(int year, int month, int day)
-{
-	static const int dates[] = {  0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
-	int yearDay = dates[month - 1] + day;
-
-	if (month > 2 && ((((year % 4) == 0) && ((year % 100) != 0)) || (year % 400) == 0))
-	{
-		++yearDay;
-	}
-
-	return yearDay - 1;
-}
-
-// GetTimeZoneChangeDate by: Henrik Haftmann
-// Via: https://msdn.microsoft.com/en-us/library/windows/desktop/ms724421%28v=vs.85%29.aspx#1
-bool GetTimeZoneChangeDate(SYSTEMTIME* st)
-{
-	FILETIME ft;
-	int nWeek = st->wDay - 1;	//wDay is 1-5, convert to 0 based
-	if (!st->wMonth || !st->wYear || nWeek >= 8) return false;
-
-	int day = st->wDayOfWeek;
-	if (nWeek >= 4)
-	{
-		nWeek = 3 - nWeek;
-
-		// calculate last day and day-of-week of given month
-		for (st->wDay = 31; !SystemTimeToFileTime(st, &ft); st->wDay--)
-		{
-			if (st->wDay == 28) return false;
-		}
-
-		FileTimeToSystemTime(&ft, st);
-		int last = st->wDayOfWeek;
-		st->wDayOfWeek = (WORD)day;
-		day -= last;
-
-		if (day <= 0) nWeek++;
-	}
-	else
-	{
-		st->wDay = 1;
-		if (!SystemTimeToFileTime(st, &ft)) return false;
-
-		FileTimeToSystemTime(&ft, st);
-		int first = st->wDayOfWeek;
-		st->wDayOfWeek = (WORD)day;
-		day -= first;
-
-		if (day < 0) nWeek++;
-	}
-
-	st->wDay += day + nWeek * 7;
-	return true;
-}
+#else
+static constexpr size_t MAX_LINE_LENGTH = 4096;
+#endif
 
 MeasureTime::MeasureTime(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_FormatLocale(nullptr),
@@ -70,7 +22,7 @@ MeasureTime::MeasureTime(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_Time(),
 	m_TimeStamp(-1.0),
 	m_TimeStampType(INVALID),
-	m_TimeZone(LOCAL_TIMEZONE),
+	m_TimeZone(c_LocalTimeZone),
 	m_DaylightSavingTime(true)
 {
 }
@@ -84,134 +36,74 @@ void MeasureTime::FreeLocale()
 {
 	if (m_FormatLocale)
 	{
+#ifdef _WIN32
 		_free_locale(m_FormatLocale);
+#else
+		freelocale(m_FormatLocale);
+#endif
 		m_FormatLocale = nullptr;
 	}
 }
 
-size_t MeasureTime::TimeToString(WCHAR* buf, size_t bufLen, const WCHAR* format, const struct tm* time)
+#ifndef _WIN32
+void MeasureTime::FillCurrentTime()
 {
-	size_t length = 0;
-	if (bufLen > 0)
+	if (m_TimeStampType == INVALID)
 	{
-		_invalid_parameter_handler oldHandler = _set_thread_local_invalid_parameter_handler(RmNullCRTInvalidParameterHandler);
-		_CrtSetReportMode(_CRT_ASSERT, 0);
+		UpdateDelta();
+		m_Time.QuadPart = TimeUtil::Now() + m_Delta.QuadPart;
+		return;
+	}
 
-		errno = 0;
-		if (m_FormatLocale)
+	if (m_TimeStampType == FIXED)
+	{
+		m_Time.QuadPart = (LONGLONG)(m_TimeStamp * TimeUtil::TicksPerSecond);
+	}
+}
+
+size_t MeasureTime::TimeToString(WCHAR* buffer, size_t size)
+{
+	std::tm today = {};
+	// Preserve the local zone name and DST flag for %Z and %z.
+	if (m_TimeStampType == INVALID && m_TimeZone == c_LocalTimeZone)
+	{
+		const std::time_t utc = (m_Time.QuadPart - m_Delta.QuadPart - TimeUtil::UnixEpoch) / TimeUtil::TicksPerSecond;
+		if (!localtime_r(&utc, &today)) return 0;
+	}
+	else
+	{
+		if (!TimeUtil::ToCalendarTime(m_Time.QuadPart, today)) return 0;
+	}
+
+	const WCHAR* format = m_Format.empty() ? USTR("%H:%M:%S") : m_Format.c_str();
+	const bool localeTime = _wcsicmp(format, USTR("locale-time")) == 0;
+	const bool localeDate = _wcsicmp(format, USTR("locale-date")) == 0;
+	if (localeTime) format = USTR("%X");
+	if (localeDate) format = USTR("%x");
+	const UStringView view(format);
+	const std::wstring wideFormat(view.begin(), view.end());
+	std::wstring wideBuffer(size, L'\0');
+	const size_t wideLength = m_FormatLocale ?
+		wcsftime_l(wideBuffer.data(), size, wideFormat.c_str(), &today, m_FormatLocale) :
+		std::wcsftime(wideBuffer.data(), size, wideFormat.c_str(), &today);
+	size_t length = 0;
+	for (size_t i = 0; i < wideLength; ++i)
+	{
+		const uint32_t ch = (uint32_t)wideBuffer[i];
+		if (ch <= 0xFFFF)
 		{
-			length = _wcsftime_l(buf, bufLen, format, time, m_FormatLocale);
+			if (length + 1 >= size) return 0;
+			buffer[length++] = (UChar)ch;
 		}
 		else
 		{
-			length = wcsftime(buf, bufLen, format, time);
+			if (length + 2 >= size) return 0;
+			buffer[length++] = (UChar)(0xD800 + ((ch - 0x10000) >> 10));
+			buffer[length++] = (UChar)(0xDC00 + ((ch - 0x10000) & 0x3FF));
 		}
-		if (errno == EINVAL)
-		{
-			LogErrorF(this, L"Time: \"Format=%s\" invalid", format);
-			buf[0] = 0;
-			length = 0;
-		}
-
-		_set_thread_local_invalid_parameter_handler(oldHandler);
 	}
+	if (size) buffer[length] = 0;
 	return length;
-}
-
-void MeasureTime::FillCurrentTime()
-{
-	auto getTZSysTime = [&](bool getDaylight) -> DWORD
-	{
-		SYSTEMTIME st = { 0 };
-		if (m_TimeStamp == DBL_MIN)
-		{
-			GetSystemTime(&st);
-			m_TimeStamp = (int)st.wYear;
-		}
-
-		TIME_ZONE_INFORMATION tzi = { 0 };
-		DWORD ret = GetTimeZoneInformation(&tzi);
-		st = getDaylight ? tzi.DaylightDate : tzi.StandardDate;
-		st.wYear = (int)m_TimeStamp;
-
-		if (ret == 0 || !GetTimeZoneChangeDate(&st))
-		{
-			m_Time.QuadPart = 0;
-			return ret;
-		}
-
-		FILETIME ft = { 0 };
-		SystemTimeToFileTime(&st, &ft);
-		m_Time.HighPart = ft.dwHighDateTime;
-		m_Time.LowPart = ft.dwLowDateTime;
-		return ret;
-	};
-
-	auto getCurrentTime = [&]() -> void
-	{
-		FILETIME ftUTCTime;
-		GetSystemTimeAsFileTime(&ftUTCTime);
-
-		// Modify the ltime to match the current timezone
-		// This way we can use the value also for the clock
-		m_Time.HighPart = ftUTCTime.dwHighDateTime;
-		m_Time.LowPart = ftUTCTime.dwLowDateTime;
-
-		m_Time.QuadPart += m_Delta.QuadPart;
-	};
-
-	if (m_TimeStampType == DST_END)
-	{
-		getTZSysTime(false);
-	}
-	else if (m_TimeStampType == DST_START)
-	{
-		getTZSysTime(true);
-	}
-	else if (m_TimeStampType == DST_NEXT_END)
-	{
-		if (getTZSysTime(false) != 0)
-		{
-			LARGE_INTEGER dstStandard = m_Time;
-			getCurrentTime();
-			if (m_Time.QuadPart < dstStandard.QuadPart)
-			{
-				m_Time = dstStandard;
-			}
-			else
-			{
-				// Get next year's DST end date/time
-				++m_TimeStamp;
-				getTZSysTime(false);
-			}
-		}
-	}
-	else if (m_TimeStampType == DST_NEXT_START)
-	{
-		if (getTZSysTime(true) != 0)
-		{
-			LARGE_INTEGER dstDaylight = m_Time;
-			getCurrentTime();
-			if (m_Time.QuadPart < dstDaylight.QuadPart)
-			{
-				m_Time = dstDaylight;
-			}
-			else
-			{
-				// Get next year's DST start date/time
-				++m_TimeStamp;
-				getTZSysTime(true);
-			}
-		}
-	}
-	else if (m_TimeStamp < 0.0) // m_TimeStampType == INVALID
-	{
-		getCurrentTime();
-	}
-	else // m_TimeStampType == FIXED
-	{
-		m_Time.QuadPart = (LONGLONG)(m_TimeStamp * 10000000);
-	}
 }
 
 void MeasureTime::UpdateValue()
@@ -220,119 +112,41 @@ void MeasureTime::UpdateValue()
 
 	if (!m_Format.empty())
 	{
-		// If there is some date format, parse the value from it instead
-		WCHAR* tmpSz = new WCHAR[MAX_LINE_LENGTH];
-		SYSTEMTIME sysToday = { 0 };
-		FILETIME ftToday = { 0 };
-
-		tmpSz[0] = 0;
-
-		ftToday.dwHighDateTime = m_Time.HighPart;
-		ftToday.dwLowDateTime = m_Time.LowPart;
-
-		FileTimeToSystemTime(&ftToday, &sysToday);
-
-		const WCHAR* format = m_Format.c_str();
-		if (_wcsicmp(L"locale-time", format) == 0)
-		{
-			GetTimeFormat(LOCALE_USER_DEFAULT, 0, &sysToday, nullptr, tmpSz, MAX_LINE_LENGTH);
-		}
-		else if (_wcsicmp(L"locale-date", format) == 0)
-		{
-			GetDateFormat(LOCALE_USER_DEFAULT, 0, &sysToday, nullptr, tmpSz, MAX_LINE_LENGTH);
-		}
-		else
-		{
-			struct tm today = { 0 };
-			today.tm_isdst = 0;
-			today.tm_hour = sysToday.wHour;
-			today.tm_mday = sysToday.wDay;
-			today.tm_min = sysToday.wMinute;
-			today.tm_mon = sysToday.wMonth - 1;
-			today.tm_sec = sysToday.wSecond;
-			today.tm_wday = sysToday.wDayOfWeek;
-			today.tm_yday = GetYearDay(sysToday.wYear, sysToday.wMonth, sysToday.wDay);
-			today.tm_year = sysToday.wYear - 1900;
-
-			TimeToString(tmpSz, MAX_LINE_LENGTH, format, &today);
-		}
-
-		m_Value = wcstod(tmpSz, nullptr);
-
-		delete [] tmpSz;
-		tmpSz = nullptr;
+		WCHAR buffer[MAX_LINE_LENGTH];
+		m_Value = TimeToString(buffer, MAX_LINE_LENGTH) ? wcstod(buffer, nullptr) : 0.0;
 	}
 	else
 	{
-		m_Value = (double)(m_Time.QuadPart / 10000000);
+		m_Value = (double)(m_Time.QuadPart / TimeUtil::TicksPerSecond);
 	}
 }
-
 
 std::optional<UStringView> MeasureTime::GetStringValue()
 {
-	static WCHAR tmpSz[MAX_LINE_LENGTH];
-	struct tm today = { 0 };
-	size_t length;
-
-	SYSTEMTIME sysToday = { 0 };
-	FILETIME ftToday = { 0 };
-	ftToday.dwHighDateTime = m_Time.HighPart;
-	ftToday.dwLowDateTime = m_Time.LowPart;
-
-	FileTimeToSystemTime(&ftToday, &sysToday);
-
-	today.tm_isdst = 0;
-	today.tm_hour = sysToday.wHour;
-	today.tm_mday = sysToday.wDay;
-	today.tm_min = sysToday.wMinute;
-	today.tm_mon = sysToday.wMonth - 1;
-	today.tm_sec = sysToday.wSecond;
-	today.tm_wday = sysToday.wDayOfWeek;
-	today.tm_yday = GetYearDay(sysToday.wYear, sysToday.wMonth, sysToday.wDay);
-	today.tm_year = sysToday.wYear - 1900;
-
-	// Create the string
-	if (!m_Format.empty())
-	{
-		const WCHAR* format = m_Format.c_str();
-		if (_wcsicmp(L"locale-time", format) == 0)
-		{
-			const int result = GetTimeFormat(LOCALE_USER_DEFAULT, 0, &sysToday, nullptr, tmpSz, MAX_LINE_LENGTH);
-			length = result > 0 ? result - 1 : 0;
-		}
-		else if (_wcsicmp(L"locale-date", format) == 0)
-		{
-			const int result = GetDateFormat(LOCALE_USER_DEFAULT, 0, &sysToday, nullptr, tmpSz, MAX_LINE_LENGTH);
-			length = result > 0 ? result - 1 : 0;
-		}
-		else
-		{
-			length = TimeToString(tmpSz, MAX_LINE_LENGTH, format, &today);
-		}
-	}
-	else
-	{
-		length = TimeToString(tmpSz, MAX_LINE_LENGTH, L"%H:%M:%S", &today);
-	}
-
-	return CheckSubstitute(UStringView(tmpSz, length));
+	static WCHAR buffer[MAX_LINE_LENGTH];
+	const size_t length = TimeToString(buffer, MAX_LINE_LENGTH);
+	return CheckSubstitute(UStringView(buffer, length));
 }
+
+#endif
 
 void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	auto& parser = m_Skin->GetParser();
+#ifdef _WIN32
 	auto ParseYear = [&](UString year, size_t pos) -> void
 	{
 		year = year.substr(pos);
 		m_TimeStamp = parser.ParseDouble(year.c_str(), DBL_MIN);
 	};
 
+#endif
 	Measure::ReadOptions(reader);
 
 	reader.ReadString<"Format">(m_Format, USTR(""));
 
 	UString timeStamp = reader.ReadString<"TimeStamp">(USTR("-1"));
+#ifdef _WIN32
 	if (wcsncmp(timeStamp.c_str(), USTR("DSTStart"), 8) == 0)
 	{
 		m_TimeStampType = DST_START;
@@ -353,12 +167,23 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 		m_TimeStampType = DST_NEXT_END;
 		m_TimeStamp = DBL_MIN;
 	}
+#else
+	if (timeStamp.starts_with(USTR("DST")))
+	{
+		LogWarningF(this, USTR("DST transition timestamps are unsupported"));
+		m_TimeStampType = FIXED;
+		m_TimeStamp = 0;
+	}
+#endif
 	else
 	{
 		UString tsformat = reader.ReadString<"TimeStampFormat">(USTR(""));
 		if (tsformat.empty())
 		{
 			m_TimeStamp = parser.ParseDouble(timeStamp.c_str(), -1.0);
+#ifndef _WIN32
+			if (!std::isfinite(m_TimeStamp) || m_TimeStamp >= (double)INT64_MAX / TimeUtil::TicksPerSecond) m_TimeStamp = -1.0;
+#endif
 			if (m_TimeStamp < 0.0)
 			{
 				// |TimeStamp| is invalid, measure returns the current time
@@ -367,11 +192,14 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 				const WCHAR* timezone = reader.ReadString<"TimeZone">(USTR("local")).c_str();
 				if (_wcsicmp(USTR("local"), timezone) == 0)
 				{
-					m_TimeZone = LOCAL_TIMEZONE;
+					m_TimeZone = c_LocalTimeZone;
 				}
 				else
 				{
 					m_TimeZone = parser.ParseDouble(timezone, 0.0);
+#ifndef _WIN32
+					if (!std::isfinite(m_TimeZone) || std::abs(m_TimeZone) >= (double)INT64_MAX / TimeUtil::TicksPerSecond / 3600) m_TimeZone = 0;
+#endif
 					m_DaylightSavingTime = reader.ReadBool<"DaylightSavingTime">(true);
 				}
 
@@ -385,6 +213,7 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 		else
 		{
+#ifdef _WIN32
 			// The |TimeStamp| is formatted, parse it and convert to a Windows timestamp
 			m_TimeStampType = FIXED;
 
@@ -430,12 +259,18 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 				timestamp.LowPart = result.timestamp.dwLowDateTime;
 				m_TimeStamp = (double)(timestamp.QuadPart / 10000000);
 			}
+#else
+			LogWarningF(this, USTR("TimeStampFormat is unsupported"));
+			m_TimeStampType = FIXED;
+			m_TimeStamp = 0;
+#endif
 		}
 	}
 
 	// Format locale
 	FreeLocale();
 	const WCHAR* formatLocale = reader.ReadString<"FormatLocale">(USTR("")).c_str();
+#ifdef _WIN32
 	if (*formatLocale)
 	{
 		if (_wcsicmp(formatLocale, USTR("local")) == 0)
@@ -454,49 +289,31 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 	}
 
-	if (!m_Initialized)
+#else
+	if (*formatLocale || StringUtil::EqualsIgnoreCase(m_Format, USTR("locale-date")) || StringUtil::EqualsIgnoreCase(m_Format, USTR("locale-time")))
 	{
-		// Initialize m_Time to avoid causing EINVAL in TimeToString() until calling UpdateValue()
-		FillCurrentTime();
+		UStringView locale(formatLocale);
+		if (StringUtil::EqualsIgnoreCase(locale, USTR("local"))) locale = {};
+		const std::string name(locale.begin(), locale.end());
+		m_FormatLocale = newlocale(LC_TIME_MASK, name.c_str(), nullptr);
+		if (!m_FormatLocale) LogWarningF(this, USTR("Invalid FormatLocale"));
 	}
+
+#endif
+	if (!m_Initialized) FillCurrentTime();
 }
 
+#ifndef _WIN32
 void MeasureTime::UpdateDelta()
 {
-	if (m_TimeZone == LOCAL_TIMEZONE)
+	if (m_TimeZone == c_LocalTimeZone)
 	{
-		SYSTEMTIME sysLocalTime = { 0 }, sysUTCTime = { 0 };
-		GetLocalTime(&sysLocalTime);
-		GetSystemTime(&sysUTCTime);
-
-		FILETIME ftLocalTime = { 0 }, ftUTCTime = { 0 };
-		SystemTimeToFileTime(&sysLocalTime, &ftLocalTime);
-		SystemTimeToFileTime(&sysUTCTime, &ftUTCTime);
-
-		LARGE_INTEGER largeInt1 = { 0 }, largeInt2 = { 0 };
-		largeInt1.HighPart = ftLocalTime.dwHighDateTime;
-		largeInt1.LowPart = ftLocalTime.dwLowDateTime;
-		largeInt2.HighPart = ftUTCTime.dwHighDateTime;
-		largeInt2.LowPart = ftUTCTime.dwLowDateTime;
-
-		m_Delta.QuadPart = largeInt1.QuadPart - largeInt2.QuadPart;
+		m_Delta.QuadPart = TimeUtil::LocalOffset();
 	}
 	else
 	{
-		time_t now = 0;
-		time(&now);
-		tm* today = localtime(&now);
-		if (m_DaylightSavingTime && today->tm_isdst)
-		{
-			// Add DST
-			TIME_ZONE_INFORMATION tzi = { 0 };
-			GetTimeZoneInformation(&tzi);
-
-			m_Delta.QuadPart = (LONGLONG)((m_TimeZone * 3600) - tzi.DaylightBias * 60) * 10000000;
-		}
-		else
-		{
-			m_Delta.QuadPart = (LONGLONG)(m_TimeZone * 3600) * 10000000;
-		}
+		m_Delta.QuadPart = (LONGLONG)(m_TimeZone * 3600) * TimeUtil::TicksPerSecond;
+		if (m_DaylightSavingTime) m_Delta.QuadPart += TimeUtil::DaylightOffset();
 	}
 }
+#endif

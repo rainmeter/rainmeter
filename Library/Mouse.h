@@ -85,10 +85,13 @@ public:
 	void ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader, bool isSkinLevel = false);
 
 	static MOUSECURSOR GetCursorTypeFromName(Skin* skin, UStringView cursorName);
+
+#ifdef _WIN32
 	static HCURSOR GetSystemCursor(MOUSECURSOR cursorType);
+	HCURSOR GetCursor(bool isButton = false) const;
+#endif  // _WIN32
 
 	MOUSECURSOR GetCursorType() const { return m_CursorType; }
-	HCURSOR GetCursor(bool isButton = false) const;
 	bool GetCursorState() const { return m_CursorState; }
 
 	void DestroyCustomCursor();
@@ -141,7 +144,9 @@ private:
 	uint32_t m_MouseActionTypes;
 
 	MOUSECURSOR m_CursorType;
+#ifdef _WIN32
 	HCURSOR m_CustomCursor;
+#endif  // _WIN32
 	bool m_CursorState;
 
 	Skin* m_Skin;

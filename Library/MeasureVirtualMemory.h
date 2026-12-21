@@ -13,11 +13,11 @@ public:
 	MeasureVirtualMemory(const MeasureVirtualMemory& other) = delete;
 	MeasureVirtualMemory& operator=(MeasureVirtualMemory other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeasureVirtualMemory>(); }
+	UINT GetTypeID() override { return TypeID<MeasureVirtualMemory>(); }
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
-	virtual void UpdateValue();
+	void UpdateValue() override;
 
 private:
 	bool m_Total;

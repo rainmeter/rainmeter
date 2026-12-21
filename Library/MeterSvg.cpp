@@ -245,6 +245,6 @@ bool MeterSvg::Draw(Gfx::Canvas& canvas)
 
 	meterRect.right = meterRect.left + drawW;
 	meterRect.bottom = meterRect.top + drawH;
-	canvas.DrawSvg(m_Svg.get(), meterRect, clip ? &clipRect : nullptr);
+	Gfx::PlatformCanvas::DrawSvg(canvas, m_Svg.get(), meterRect, clip ? &clipRect : nullptr);
 	return true;
 }

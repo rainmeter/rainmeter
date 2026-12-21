@@ -1,26 +1,32 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Common/WideString.h"
 #include "../Common/IniFile.h"
 #include "../Common/MathParser.h"
 #include "../Common/ParseUtil.h"
-#include "../Common/PathUtil.h"
 #include "../Common/ScopedFunction.h"
 #include "../Common/StringParser.h"
 #include "../Common/StringUtil.h"
+#include "../Common/TimeUtil.h"
 #include "ConfigParser.h"
-#include "Util.h"
-#include "Rainmeter.h"
-#include "Skin.h"
-#include "System.h"
-#include "MonitorUtil.h"
+#include "Logger.h"
 #include "Measure.h"
-#include "MeasurePlugin.h"
-#include "MeasureScript.h"
 #include "MeasureTime.h"
 #include "Meter.h"
+#include "Skin.h"
 #include "MeterTextEdit.h"
-#include "resource.h"
+#ifdef _WIN32
+#include "../Common/PathUtil.h"
+#include "Rainmeter.h"
+#include "MonitorUtil.h"
+#include "MeasurePlugin.h"
+#include "MeasureScript.h"
+#endif
+#include "fmt/xchar.h"
+#include <algorithm>
+#include <deque>
+#include <iterator>
 
 namespace {
 
@@ -45,14 +51,15 @@ std::optional<VariableType> VariableTypeForKey(WCHAR key)
 
 void LogFormulaError(const WCHAR* error, const WCHAR* formula)
 {
-	LogErrorF(USTR("Formula: %s: %s"), error, formula);
+	LogErrorF(USTR("Formula: %ls: %ls"), error, formula);
 }
 
 void LogFormulaKeyError(Skin* skin, const WCHAR* error, UStringView section, UStringView key)
 {
-	LogErrorF(skin, L"Formula: %s in key \"%.*s\" in [%.*s]", error, (int)key.length(), key.data(), (int)section.length(), section.data());
+	LogErrorF(skin, USTR("Formula: %ls in key \"%ls\" in [%ls]"), error, UString(key).c_str(), UString(section).c_str());
 }
 
+#ifdef _WIN32
 std::optional<UString> GetRectComponent(StringParser& strParser, const RECT& rect)
 {
 	if (strParser.ConsumeRest(USTR("X"))) return fmt::to_wstring(rect.left);
@@ -62,6 +69,7 @@ std::optional<UString> GetRectComponent(StringParser& strParser, const RECT& rec
 
 	return std::nullopt;
 }
+#endif
 
 }  // namespace
 
@@ -136,7 +144,7 @@ void ConfigParser::Initialize(const UString& filename, Skin* skin, LPCTSTR skinS
 	m_Variables.clear();
 	m_OriginalVariableNames.clear();
 
-	m_CurrentPath = PathUtil::GetFolderFromFilePath(filename);
+	m_CurrentPath = GetFolder(filename);
 	m_SectionNamesInsertPos = m_SectionNames.end();
 
 	if (!filename.empty()) ReadIniFile(filename, skinSection);
@@ -171,6 +179,7 @@ void ConfigParser::SetVariable(UStringView strVariable, UStringView strValue)
 bool ConfigParser::GetVariable(UStringView strVariable, UString& strValue, bool isNewStyle)
 {
 	Section* section = m_Skin ? m_Skin->GetCurrentSection() : nullptr;
+
 	return GetVariable(strVariable, strValue, section, MonitorVariableMode::DEFAULT_LOGICAL, isNewStyle);
 }
 
@@ -179,11 +188,13 @@ bool ConfigParser::GetVariable(UStringView strVariable, UString& strValue, Secti
 	// #1: Built-in variables
 	auto result = GetBuiltInVariable(strVariable, currentSection);
 
+#ifdef _WIN32
 	// #2: Current config variables
 	if (!result) result = GetCurrentConfigVariable(strVariable);
 
 	// #3: Monitor variables
 	if (!result) result = GetMonitorVariable(strVariable, monitorVariableMode);
+#endif
 
 	if (result)
 	{
@@ -204,44 +215,52 @@ bool ConfigParser::GetVariable(UStringView strVariable, UString& strValue, Secti
 
 std::optional<UString> ConfigParser::GetDollarVariable(UStringView variableStr)
 {
+#ifdef _WIN32
 	if (auto result = GetDollarSkinVariable(variableStr))
 	{
 		return result;
 	}
 
 	return GetDollarDisplayVariable(variableStr);
+#else
+	return std::nullopt;
+#endif
 }
 
 std::optional<UString> ConfigParser::GetBuiltInVariable(UStringView variableStr, Section* currentSection)
 {
 	auto strParser = StringParser(variableStr);
 
+	if (strParser.ConsumeRest(USTR("CRLF"))) return USTR("\n");
+	if (strParser.Consume(USTR("Current")))
+	{
+		if (strParser.ConsumeRest(USTR("Path"))) return m_CurrentPath;
+		if (strParser.ConsumeRest(USTR("Section"))) return currentSection ? currentSection->GetOriginalName() : USTR("");
+		if (strParser.ConsumeRest(USTR("File")) && m_Skin) return m_Skin->GetFileName();
+#ifdef _WIN32
+		if (strParser.ConsumeRest(USTR("Config")) && m_Skin) return m_Skin->GetFolderPath();
+#endif
+		return std::nullopt;
+	}
+
 	if (strParser.ConsumeRest(USTR('@')) && m_Skin) return m_Skin->GetResourcesPath();
 
+#ifdef _WIN32
 	if (strParser.ConsumeSuffix(USTR("Path")))
 	{
 		if (strParser.ConsumeRest(USTR("Program"))) return GetRainmeter().GetPath();
 		if (strParser.ConsumeRest(USTR("Settings"))) return GetRainmeter().GetSettingsPath();
 		if (strParser.ConsumeRest(USTR("Skins"))) return GetRainmeter().GetSkinPath();
 		if (strParser.ConsumeRest(USTR("Plugins"))) return GetRainmeter().GetPluginPath();
-		if (strParser.ConsumeRest(USTR("Current"))) return m_CurrentPath;
 		if (strParser.ConsumeRest(USTR("Addons"))) return GetRainmeter().GetAddonPath();
 		if (strParser.ConsumeRest(USTR("RootConfig")) && m_Skin) return m_Skin->GetRootPath();
 		return std::nullopt;
 	}
 
-	if (strParser.Consume(USTR("Current")))
-	{
-		if (strParser.ConsumeRest(USTR("Section"))) return currentSection ? currentSection->GetOriginalName() : USTR("");
-		if (strParser.ConsumeRest(USTR("File")) && m_Skin) return m_Skin->GetFileName();
-		if (strParser.ConsumeRest(USTR("Config")) && m_Skin) return m_Skin->GetFolderPath();
-		return std::nullopt;
-	}
-
 	if (strParser.ConsumeRest(USTR("ConfigEditor"))) return GetRainmeter().GetSkinEditor();
-	if (strParser.ConsumeRest(USTR("CRLF"))) return USTR("\n");
 	if (strParser.ConsumeRest(USTR("ProgramDrive"))) return GetRainmeter().GetDrive();
 	if (strParser.ConsumeRest(USTR("RootConfig")) && m_Skin) return m_Skin->GetRootName();
+#endif
 
 	return std::nullopt;
 }
@@ -277,12 +296,12 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 		Meter* meter = m_Skin->GetMeter(section);
 		if (meter)
 		{
-			if (strParser.ConsumeRest(USTR("X"))) return fmt::to_wstring(meter->GetX());
-			if (strParser.ConsumeRest(USTR("Y"))) return fmt::to_wstring(meter->GetY());
-			if (strParser.ConsumeRest(USTR("W"))) return fmt::to_wstring(meter->GetW());
-			if (strParser.ConsumeRest(USTR("H"))) return fmt::to_wstring(meter->GetH());
-			if (strParser.ConsumeRest(USTR("XW"))) return fmt::to_wstring(meter->GetX() + meter->GetW());
-			if (strParser.ConsumeRest(USTR("YH"))) return fmt::to_wstring(meter->GetY() + meter->GetH());
+			if (strParser.ConsumeRest(USTR("X"))) return ToUString(meter->GetX());
+			if (strParser.ConsumeRest(USTR("Y"))) return ToUString(meter->GetY());
+			if (strParser.ConsumeRest(USTR("W"))) return ToUString(meter->GetW());
+			if (strParser.ConsumeRest(USTR("H"))) return ToUString(meter->GetH());
+			if (strParser.ConsumeRest(USTR("XW"))) return ToUString(meter->GetX() + meter->GetW());
+			if (strParser.ConsumeRest(USTR("YH"))) return ToUString(meter->GetY() + meter->GetH());
 			return std::nullopt;
 		}
 	}
@@ -333,6 +352,7 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 		}
 		else
 		{
+#ifdef _WIN32
 			// Check if calling a Script/Plugin measure
 			Measure* measure = m_Skin->GetMeasure(section);
 			if (!measure) return std::nullopt;
@@ -356,7 +376,7 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 				MeasurePlugin* plugin = (MeasurePlugin*)measure;
 				if (plugin->CommandWithReturn(selector, value, logEntry)) return value;
 			}
-
+#endif
 			return std::nullopt;
 		}
 	}
@@ -390,14 +410,12 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 		}
 		else if (valueType == ValueType::EncodeUrl)
 		{
-			UString value(measure->GetStringValue().value_or(USTR("")));
-			StringUtil::EncodeUrl(value);
-			return value;
+			return EncodeVariableUrl(UString(measure->GetStringValue().value_or(USTR(""))));
 		}
 		else if (measure->GetTypeID() == TypeID<MeasureTime>() && valueType == ValueType::TimeStamp)
 		{
 			MeasureTime* time = (MeasureTime*)measure;
-			return ToUString(time->GetTimeStamp().QuadPart / 10000000);
+			return ToUString(time->GetTimeStamp().QuadPart / TimeUtil::TicksPerSecond);
 		}
 
 		int scale = 1;
@@ -450,10 +468,11 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 		}
 		decimals = std::clamp(decimals, 0, 32);
 
-		WCHAR format[32] = { 0 };
-		WCHAR buffer[128] = { 0 };
-		_snwprintf_s(format, _TRUNCATE, L"%%.%if", decimals);
-		int bufferLen = _snwprintf_s(buffer, _TRUNCATE, format, value);
+		WCHAR buffer[128] = {};
+		const auto formatted = fmt::format_to_n(buffer, std::size(buffer) - 1, USTR("{:.{}f}"), value, decimals);
+		if (formatted.size >= std::size(buffer)) return std::nullopt;
+		*formatted.out = 0;
+		int bufferLen = (int)formatted.size;
 
 		if (!decimalsSpecified)
 		{
@@ -468,6 +487,7 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 	return std::nullopt;
 }
 
+#ifdef _WIN32
 std::optional<UString> ConfigParser::GetCurrentConfigVariable(UStringView variableStr)
 {
 	if (!m_Skin) return std::nullopt;
@@ -743,6 +763,7 @@ std::optional<UString> ConfigParser::GetMonitorVariable(UStringView variableStr,
 
 	return std::nullopt;
 }
+#endif
 
 const WCHAR* ConfigParser::GetVariableSpecialChars(bool withBracket) const
 {
@@ -758,13 +779,15 @@ bool ConfigParser::ReplaceVariables(UString& result, bool isNewStyle)
 
 bool ConfigParser::ReplaceVariables(UString& result, Section* currentSection, MonitorVariableMode monitorVariableMode, bool isNewStyle, std::optional<size_t> firstSpecialPos)
 {
-	bool replaced = false;
 	const WCHAR* specialChars = GetVariableSpecialChars(true);
 	const size_t specialPos = firstSpecialPos ? *firstSpecialPos : result.find_first_of(specialChars);
 	if (specialPos == UString::npos) return false;
 
+#ifdef _WIN32
 	if (m_SyntaxVersion < 2) PathUtil::ExpandEnvironmentVariables(result, specialPos);
+#endif
 
+	bool replaced = false;
 	// Check for new-style variables ([#VAR])
 	// Note: Most new-style variables are parsed later (when section variables are parsed),
 	//   however, there are a few places where we just want to parse only variables (without
@@ -975,7 +998,7 @@ bool ConfigParser::ExpandSectionVariables(UString& str, Section* currentSection,
 					{
 						const WCHAR* sectionName = currentSection ? currentSection->GetOriginalName().c_str() : USTR("");
 						LogErrorSF(m_Skin, sectionName,
-							USTR("Parsing Error: Maximum variable recursion depth reached (%i) in string: %s"), maxRecursionDepth, value.c_str());
+							USTR("Parsing Error: Maximum variable recursion depth reached (%i) in string: %ls"), maxRecursionDepth, value.c_str());
 					}
 				}
 
@@ -1025,13 +1048,9 @@ bool ConfigParser::ExpandSectionVariables(UString& str, Section* currentSection,
 			}
 			else if (keyType == VariableType::Percent && (expandMode == VariableExpandMode::AllKeys || expandMode == VariableExpandMode::HashOnly))
 			{
-				const UString name(variable);
-				WCHAR buffer[4096];
-				SetLastError(ERROR_SUCCESS);
-				const DWORD length = GetEnvironmentVariable(name.c_str(), buffer, _countof(buffer));
-				if (length < _countof(buffer) && (length != 0 || GetLastError() == ERROR_SUCCESS))
+				if (auto value = ReadEnvironmentVariable(variable))
 				{
-					replaceFoundValue(UString(buffer, length));
+					replaceFoundValue(std::move(*value));
 					break;
 				}
 			}
@@ -1079,7 +1098,7 @@ bool ConfigParser::ExpandSectionVariables(UString& str, Section* currentSection,
 				WCHAR* pch = nullptr;
 				errno = 0;
 				long ch = wcstol(variableStr.c_str(), &pch, base);
-				if (pch == nullptr || *pch != USTR('\0') || errno == ERANGE || ch <= 0L || ch >= 0xFFFE)
+				if (pch == nullptr || *pch != USTR('\0') || errno == ERANGE || ch <= 0 || ch >= 0xFFFE)
 				{
 					// Invalid character
 					break;
@@ -1156,52 +1175,36 @@ std::optional<UString> ConfigParser::GetDollarInputVariable(UStringView variable
 
 UString ConfigParser::GetDollarMouseVariable(UStringView variable, Meter* meter)
 {
-	UString result;
+	if (!m_Skin) return {};
 	StringParser strParser(variable);
-	if (!strParser.Consume(USTR("Mouse"))) return result;
+	if (!strParser.Consume(USTR("Mouse"))) return {};
 
-	WCHAR buffer[16] = { 0 };
-	POINT pt = { 0 };
-	GetCursorPos(&pt);
-	if (m_Skin)
-	{
-		pt = m_Skin->PhysicalToRelativeLogical(pt);
-	}
+	const POINT pt = m_Skin->GetMousePosition();
+	const int width = meter ? meter->GetW() : m_Skin->GetW();
+	const int height = meter ? meter->GetH() : m_Skin->GetH();
 
+	int value, extent;
 	if (strParser.Consume(USTR("X")))
 	{
-		int xOffset = meter ? meter->GetX() : 0;
-		if (strParser.ConsumeRest(USTR(":%")))
-		{
-			double width = (meter ? meter->GetW() : m_Skin->GetW());
-			xOffset = (int)(((pt.x - xOffset + 1) / width) * 100.0);
-			_itow_s(xOffset, buffer, 10);
-			result = buffer;
-		}
-		else if (strParser.IsConsumed())
-		{
-			_itow_s(pt.x - xOffset, buffer, 10);
-			result = buffer;
-		}
+		value = pt.x - (meter ? meter->GetX() : 0);
+		extent = width;
 	}
 	else if (strParser.Consume(USTR("Y")))
 	{
-		int yOffset = meter ? meter->GetY() : 0;
-		if (strParser.ConsumeRest(USTR(":%")))
-		{
-			double width = (meter ? meter->GetH() : m_Skin->GetH());
-			yOffset = (int)(((pt.y - yOffset + 1) / width) * 100.0);
-			_itow_s(yOffset, buffer, 10);
-			result = buffer;
-		}
-		else if (strParser.IsConsumed())
-		{
-			_itow_s(pt.y - yOffset, buffer, 10);
-			result = buffer;
-		}
+		value = pt.y - (meter ? meter->GetY() : 0);
+		extent = height;
+	}
+	else
+	{
+		return {};
 	}
 
-	return result;
+	if (strParser.ConsumeRest(USTR(":%")))
+	{
+		return extent > 0 ? ToUString((int)((value + 1.0) / extent * 100.0)) : UString{};
+	}
+
+	return strParser.IsConsumed() ? ToUString(value) : UString{};
 }
 
 void ConfigParser::ReadString(UString& result, OptionReader& reader, IniOptionID option, UStringView defValue, ReadOptions options)
@@ -1324,7 +1327,7 @@ size_t ConfigParser::MatchEnumOption(OptionReader& reader, IniOptionID option, c
 		if (_wcsicmp(value, name) == 0) return i;
 	}
 
-	LogErrorF(GetSection(reader.GetSectionID()), L"%.*s=%s is not valid", (int)optionName.size(), optionName.data(), value);
+	LogErrorF(GetSection(reader.GetSectionID()), USTR("%ls=%ls is not valid"), UString(optionName).c_str(), value);
 	return count;
 }
 
@@ -1402,12 +1405,7 @@ int ConfigParser::ReadInt(OptionReader& reader, IniOptionID option, int defValue
 		}
 		else if (*str)
 		{
-			errno = 0;
-			int intValue = wcstol(str, nullptr, 10);
-			if (errno != ERANGE)
-			{
-				return intValue;
-			}
+			return ParseUtil::ParseInt(str, defValue, GetMathParser());
 		}
 	}
 
@@ -1434,12 +1432,7 @@ uint32_t ConfigParser::ReadUInt(OptionReader& reader, IniOptionID option, uint32
 		}
 		else if (*str)
 		{
-			errno = 0;
-			uint32_t uintValue = wcstoul(str, nullptr, 10);
-			if (errno != ERANGE)
-			{
-				return uintValue;
-			}
+			return ParseUtil::ParseUInt(str, defValue, GetMathParser());
 		}
 	}
 
@@ -1466,12 +1459,7 @@ uint64_t ConfigParser::ReadUInt64(OptionReader& reader, IniOptionID option, uint
 		}
 		else if (*str)
 		{
-			errno = 0;
-			uint64_t uint64Value = _wcstoui64(str, nullptr, 10);
-			if (errno != ERANGE)
-			{
-				return uint64Value;
-			}
+			return ParseUtil::ParseUInt64(str, defValue, GetMathParser());
 		}
 	}
 
@@ -1498,12 +1486,7 @@ double ConfigParser::ReadFloat(OptionReader& reader, IniOptionID option, double 
 		}
 		else if (*str)
 		{
-			errno = 0;
-			value = wcstod(str, nullptr);
-			if (errno != ERANGE)
-			{
-				return value;
-			}
+			return ParseUtil::ParseDouble(str, defValue, GetMathParser());
 		}
 	}
 
@@ -1519,7 +1502,7 @@ bool ConfigParser::ParseFormula(UStringView formula, double* resultValue)
 		const WCHAR* errMsg = GetMathParser().CheckedParse(formula, resultValue);
 		if (errMsg != nullptr)
 		{
-			LogErrorF(m_Skin, L"Formula: %s: %.*s", errMsg, (int)formula.length(), formula.data());
+			LogErrorF(m_Skin, USTR("Formula: %ls: %ls"), errMsg, UString(formula).c_str());
 			return false;
 		}
 
@@ -1543,7 +1526,10 @@ UString ConfigParser::ParseFormulaWithModifiers(const UString& formula)
 		if (ParseFormula(UStringView(formula).substr(0, pos + 1), &value))
 		{
 			WCHAR buffer[128] = { 0 };
-			int bufferLen = _snwprintf_s(buffer, _TRUNCATE, L"%lf", value);
+			const auto formatted = fmt::format_to_n(buffer, std::size(buffer) - 1, USTR("{:.6f}"), value);
+			if (formatted.size >= std::size(buffer)) return formula;
+			*formatted.out = 0;
+			const int bufferLen = (int)formatted.size;
 			Measure::RemoveTrailingZero(buffer, bufferLen);
 			modifiers.insert(0, buffer);  // Insert the "value" in front of the modifiers.
 			return modifiers;
@@ -1585,8 +1571,9 @@ RECT ConfigParser::ReadRECT(OptionReader& reader, IniOptionID option, const RECT
 
 const MathParser& ConfigParser::GetMathParser() const
 {
-	static MathParser s_MathParser;
-	return m_Skin ? m_Skin->GetMathParser() : s_MathParser;
+	if (m_Skin) return m_Skin->GetMathParser();
+	static const MathParser parser;
+	return parser;
 }
 
 double ConfigParser::ParseDouble(LPCTSTR str, double defValue)
@@ -1643,14 +1630,14 @@ void ConfigParser::ReadIniFile(const UString& iniFile, LPCTSTR skinSection, int 
 {
 	if (depth > 100)	// Is 100 enough to assume the include loop never ends?
 	{
-		GetRainmeter().ShowMessage(nullptr, GetString(IDS_IncludeInfiniteLoop), MB_OK | MB_ICONERROR);
+		ReportIncludeLoop(iniFile);
 		return;
 	}
 
 	const auto text = IniFile::ReadFileText(iniFile);
 	if (!text)
 	{
-		LogErrorF(m_Skin, USTR("Unable to read file: %s"), iniFile.c_str());
+		LogErrorF(m_Skin, USTR("Unable to read file: %ls"), iniFile.c_str());
 		return;
 	}
 
@@ -1660,7 +1647,7 @@ void ConfigParser::ReadIniFile(const UString& iniFile, LPCTSTR skinSection, int 
 		m_IniFiles.push_back(iniFile);
 	}
 
-	if (GetRainmeter().GetDebug()) LogDebugF(m_Skin, USTR("Reading file: %s"), iniFile.c_str());
+	LogReadingFile(iniFile);
 
 	// Walked twice, because every section has to be registered before any key is read, and an
 	// @Include is a key. That is what puts an included file's sections between the section holding
@@ -1765,10 +1752,10 @@ void ConfigParser::ReadIniFile(const UString& iniFile, LPCTSTR skinSection, int 
 				UString include(value);
 				ReadVariables();
 				ReplaceVariables(include, true);
-				if (!PathUtil::IsAbsolute(include))
+				if (!IsAbsolute(include))
 				{
 					// Relative to the ini folder
-					include.insert(0, PathUtil::GetFolderFromFilePath(iniFile));
+					include.insert(0, GetFolder(iniFile));
 				}
 
 				// The included file's sections belong right after the section the @Include is in, and

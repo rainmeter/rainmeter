@@ -2,24 +2,29 @@
 
 #include "StdAfx.h"
 #include "Meter.h"
+#include "MeasureFormat.h"
+#include "MeterString.h"
+#include "MeterShape.h"
 #include "MeterBitmap.h"
 #include "MeterBar.h"
 #include "MeterHistogram.h"
-#include "MeterString.h"
-#include "MeterTextEdit.h"
 #include "MeterImage.h"
-#include "MeterSvg.h"
 #include "MeterLine.h"
 #include "MeterRoundLine.h"
 #include "MeterRotator.h"
+#include "Skin.h"
+#include "MeterTextEdit.h"
+#ifdef _WIN32
+#include "MeterSvg.h"
 #include "MeterButton.h"
-#include "MeterShape.h"
+#endif  // _WIN32
 #include "Measure.h"
-#include "Rainmeter.h"
+#include "Logger.h"
+#include "../Common/WideString.h"
+#include <algorithm>
 #include "../Common/Gfx/Canvas.h"
 #include "../Common/StringParser.h"
 #include "../Common/StringUtil.h"
-#include "../Common/WindowsTheme.h"
 
 Meter::Meter(Skin* skin, const WCHAR* name) : Section(skin, name),
 	m_X(),
@@ -31,7 +36,9 @@ Meter::Meter(Skin* skin, const WCHAR* name) : Section(skin, name),
 	m_HDefined(false),
 	m_RelativeMeter(),
 	m_Transformation(Gfx::Transform::Identity()),
+#ifdef _WIN32
 	m_ToolTipDisabled(false),
+#endif  // _WIN32
 	m_Mouse(skin, this),
 	m_MouseOver(false),
 	m_RelativeX(POSITION_ABSOLUTE),
@@ -119,9 +126,8 @@ void Meter::SetX(int x)
 	m_X = x;
 	m_RelativeX = POSITION_ABSOLUTE;
 
-	WCHAR buffer[16] = { 0 };
-	_itow_s(x, buffer, 10);
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"X">(), buffer);
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"X">(), ToUString(x));
+	m_Skin->OnMeterBoundsChanged();
 }
 
 void Meter::SetY(int y)
@@ -129,9 +135,8 @@ void Meter::SetY(int y)
 	m_Y = y;
 	m_RelativeY = POSITION_ABSOLUTE;
 
-	WCHAR buffer[16] = { 0 };
-	_itow_s(y, buffer, 10);
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Y">(), buffer);
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Y">(), ToUString(y));
+	m_Skin->OnMeterBoundsChanged();
 }
 
 RECT Meter::GetMeterRect()
@@ -146,9 +151,7 @@ void Meter::SetW(int w)
 	m_W = w;
 	m_WDefined = true;
 
-	WCHAR buffer[16] = { 0 };
-	_itow_s(w - GetWidthPadding(), buffer, 10);
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"W">(), buffer);
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"W">(), ToUString(w - GetWidthPadding()));
 
 	m_Skin->RequestWindowSizeCheck();
 }
@@ -158,9 +161,7 @@ void Meter::SetH(int h)
 	m_H = h;
 	m_HDefined = true;
 
-	WCHAR buffer[16] = { 0 };
-	_itow_s(h - GetHeightPadding(), buffer, 10);
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"H">(), buffer);
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"H">(), ToUString(h - GetHeightPadding()));
 
 	m_Skin->RequestWindowSizeCheck();
 }
@@ -181,8 +182,9 @@ bool Meter::GetMeterVisibleRect(RECT& rect)
 	if (!m_ContainerMeter) return true;
 
 	const RECT cRect = m_ContainerMeter->GetMeterRect();
-	RECT dest = { 0 };
-	if (IntersectRect(&dest, &rect, &cRect))
+	const RECT dest = { std::max(rect.left, cRect.left), std::max(rect.top, cRect.top),
+		std::min(rect.right, cRect.right), std::min(rect.bottom, cRect.bottom) };
+	if (dest.left < dest.right && dest.top < dest.bottom)
 	{
 		rect = dest;
 		return true;
@@ -245,32 +247,44 @@ void Meter::ResizeContainerTextures()
 
 void Meter::Show()
 {
+#ifdef _WIN32
 	if (m_Hidden) m_Skin->InvalidateToolTips();
+#endif  // _WIN32
 	m_Hidden = false;
 
 	// Change the option as well to avoid reset in ReadOptions().
 	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Hidden">(), USTR("0"));
 
+#ifdef _WIN32
 	HWND tooltip = GetToolTipWindow();
 	if (tooltip && !m_ToolTip->hidden)
 	{
 		SendMessage(tooltip, TTM_ACTIVATE, TRUE, 0);
 	}
+#endif  // _WIN32
+
+	m_Skin->OnMeterBoundsChanged();
 }
 
 void Meter::Hide()
 {
+#ifdef _WIN32
 	if (!m_Hidden) m_Skin->InvalidateToolTips();
+#endif  // _WIN32
 	m_Hidden = true;
 
 	// Change the option as well to avoid reset in ReadOptions().
 	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Hidden">(), USTR("1"));
 
+#ifdef _WIN32
 	HWND tooltip = GetToolTipWindow();
 	if (tooltip)
 	{
 		SendMessage(tooltip, TTM_ACTIVATE, FALSE, 0);
 	}
+#endif  // _WIN32
+
+	m_Skin->OnMeterBoundsChanged();
 }
 
 // Read the common options specified in the ini file. The inherited classes must
@@ -372,11 +386,13 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 
 	bool oldHidden = m_Hidden;
 	m_Hidden = reader.ReadBool<"Hidden">(false);
+#ifdef _WIN32
 	if (oldHidden != m_Hidden) m_Skin->InvalidateToolTips();
+#endif  // _WIN32
 
 	if (oldX != m_X || oldY != m_Y || oldHidden != m_Hidden)
 	{
-		m_Skin->SetResizeWindowMode(RESIZEMODE_CHECK);	// Need to recalculate the window size
+		m_Skin->RequestWindowSizeCheck(true);
 	}
 
 	m_SolidBevel = (BEVELTYPE)reader.ReadInt<"BevelType">(BEVELTYPE_NONE);
@@ -388,6 +404,8 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	m_SolidAngle = (FLOAT)reader.ReadFloat<"GradientAngle">(0.0);
 
 	m_Mouse.ReadOptions(parser, reader);
+
+#ifdef _WIN32
 
 	UString toolTipText;
 	reader.ReadString<"ToolTipText">(toolTipText, USTR(""));
@@ -406,6 +424,8 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 		m_ToolTip->type = reader.ReadBool<"ToolTipType">(false);
 		m_ToolTip->hidden = reader.ReadBool<"ToolTipHidden">(m_Skin->GetMeterToolTipHidden());
 	}
+
+#endif  // _WIN32
 
 	m_AntiAlias = reader.ReadBool<"AntiAlias">(false);
 
@@ -433,7 +453,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 		else
 		{
-			LogErrorF(this, USTR("Meter: Incorrect number of values in TransformationMatrix=%s"), transformation.c_str());
+			LogErrorF(this, USTR("Meter: Incorrect number of values in TransformationMatrix=%ls"), transformation.c_str());
 		}
 	}
 
@@ -445,7 +465,7 @@ void Meter::ReadContainerOptions(ConfigParser::OptionReader& reader)
 	const UString& container = reader.ReadString<"Container">(USTR(""));
 	if (!container.empty() && StringUtil::EqualsIgnoreCase(m_Name, container))
 	{
-		LogErrorF(this, USTR("Container cannot self-reference: %s"), container.c_str());
+		LogErrorF(this, USTR("Container cannot self-reference: %ls"), container.c_str());
 		return;
 	}
 
@@ -460,6 +480,14 @@ void Meter::ReadContainerOptions(ConfigParser::OptionReader& reader)
 		if (!container.empty())
 		{
 			auto meter = m_Skin->GetMeter(container);
+#ifndef _WIN32
+			if (meter && (meter->IsContained() || IsContainer()))
+			{
+				LogErrorF(this, USTR("Nested containers are not supported: %ls"), container.c_str());
+				return;
+			}
+#endif  // _WIN32
+
 			if (meter)
 			{
 				meter->AddContainerItem(this);
@@ -467,7 +495,7 @@ void Meter::ReadContainerOptions(ConfigParser::OptionReader& reader)
 			}
 			else
 			{
-				LogErrorF(this, USTR("Invalid container: %s"), container.c_str());
+				LogErrorF(this, USTR("Invalid container: %ls"), container.c_str());
 			}
 		}
 	}
@@ -503,13 +531,15 @@ Meter* Meter::Create(const WCHAR* meter, Skin* skin, const WCHAR* name)
 	{
 		return new MeterTextEdit(skin, name);
 	}
-	else if (_wcsicmp(USTR("IMAGE"), meter) == 0)
-	{
-		return new MeterImage(skin, name);
-	}
+#ifdef _WIN32
 	else if (_wcsicmp(USTR("SVG"), meter) == 0)
 	{
 		return new MeterSvg(skin, name);
+	}
+#endif  // _WIN32
+	else if (_wcsicmp(USTR("IMAGE"), meter) == 0)
+	{
+		return new MeterImage(skin, name);
 	}
 	else if (_wcsicmp(USTR("HISTOGRAM"), meter) == 0)
 	{
@@ -535,16 +565,18 @@ Meter* Meter::Create(const WCHAR* meter, Skin* skin, const WCHAR* name)
 	{
 		return new MeterRotator(skin, name);
 	}
+#ifdef _WIN32
 	else if (_wcsicmp(USTR("BUTTON"), meter) == 0)
 	{
 		return new MeterButton(skin, name);
 	}
+#endif  // _WIN32
 	else if (_wcsicmp(USTR("SHAPE"), meter) == 0)
 	{
 		return new MeterShape(skin, name);
 	}
 
-	LogErrorF(skin, USTR("Meter=%s is not valid in [%s]"), meter, name);
+	LogErrorF(skin, USTR("Meter=%ls is not valid in [%ls]"), meter, name);
 
 	return nullptr;
 }
@@ -573,7 +605,7 @@ bool Meter::BindPrimaryMeasure(ConfigParser::OptionReader& reader, bool optional
 	}
 	else if (!optional)
 	{
-		LogErrorF(this, USTR("MeasureName=%s is not valid"), measureName.c_str());
+		LogErrorF(this, USTR("MeasureName=%ls is not valid"), measureName.c_str());
 	}
 
 	return false;
@@ -585,13 +617,10 @@ void Meter::BindSecondaryMeasures(ConfigParser::OptionReader& reader)
 	auto& parser = m_Skin->GetParser();
 	if (!m_Measures.empty())
 	{
-		WCHAR tmpName[64];
-
 		int i = 2;
 		do
 		{
-			_snwprintf_s(tmpName, _TRUNCATE, L"MeasureName%i", i);
-			const UString& measureName = reader.ReadString(tmpName, USTR(""));
+			const UString& measureName = reader.ReadString(USTR("MeasureName") + ToUString(i), USTR(""));
 			Measure* measure = parser.GetMeasure(measureName);
 			if (measure)
 			{
@@ -601,7 +630,7 @@ void Meter::BindSecondaryMeasures(ConfigParser::OptionReader& reader)
 			{
 				if (!measureName.empty())
 				{
-					LogErrorF(this, USTR("MeasureName%i=%s is not valid"), i, measureName.c_str());
+					LogErrorF(this, USTR("MeasureName%i=%ls is not valid"), i, measureName.c_str());
 				}
 
 				break;
@@ -615,164 +644,10 @@ void Meter::BindSecondaryMeasures(ConfigParser::OptionReader& reader)
 // Replaces %1, %2, ... with the corresponding measure value.
 bool Meter::ReplaceMeasures(UString& str, AUTOSCALE autoScale, double scale, int decimals, bool percentual)
 {
-	bool replaced = false;
-
-	if (str.find(L'%') != UString::npos)
+	return MeasureFormat::ReplaceMeasures(str, m_Measures.size(), [&](size_t index)
 	{
-		WCHAR buffer[64];
-
-		for (size_t i = m_Measures.size(); i > 0; --i)
-		{
-			size_t len = _snwprintf_s(buffer, _TRUNCATE, L"%%%i", (int)i);
-			size_t start = 0, pos;
-
-			const UStringView measureValue = m_Measures[i - 1]->GetStringOrFormattedValue(
-				autoScale, scale, decimals, percentual);
-
-			do
-			{
-				pos = str.find(buffer, start, len);
-				if (pos != UString::npos)
-				{
-					str.replace(pos, len, measureValue);
-					start = pos + measureValue.length();
-					replaced = true;
-				}
-			}
-			while (pos != UString::npos);
-		}
-	}
-
-	return replaced;
-}
-
-void Meter::CreateToolTip()
-{
-	HWND hSkin = m_Skin->GetWindow();
-	HINSTANCE hInstance = GetRainmeter().GetModuleInstance();
-	DWORD style = WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP;
-
-	if (m_ToolTip->type)
-	{
-		style |= TTS_BALLOON;
-	}
-
-	HWND hwndTT = CreateWindowEx(WS_EX_TOPMOST,
-		TOOLTIPS_CLASS,
-		nullptr,
-		style,
-		CW_USEDEFAULT,
-		CW_USEDEFAULT,
-		CW_USEDEFAULT,
-		CW_USEDEFAULT,
-		hSkin,
-		nullptr,
-		hInstance,
-		nullptr);
-
-	if (hwndTT)
-	{
-		WindowsTheme::ApplyToTooltip(hwndTT);
-		SetWindowPos(hwndTT, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-
-		RECT rc = { 0 };
-		GetMeterVisibleRect(rc);
-		rc = m_Skin->LogicalToPhysical(rc);
-
-		TOOLINFO ti = { sizeof(TOOLINFO), TTF_SUBCLASS, hSkin, 0, rc, hInstance };
-
-		SendMessage(hwndTT, TTM_ADDTOOL, 0, (LPARAM)&ti);
-
-		m_ToolTip->handle = hwndTT;
-		UpdateToolTip();
-	}
-}
-
-void Meter::UpdateToolTip()
-{
-	if (!m_ToolTip) return;
-
-	HWND hwndTT = m_ToolTip->handle;
-	if (!hwndTT)
-	{
-		CreateToolTip();  // Creates the window and calls back here once it exists.
-		return;
-	}
-
-	TOOLINFO ti = {sizeof(TOOLINFO)};
-	ti.hwnd = m_Skin->GetWindow();
-
-	SendMessage(hwndTT, TTM_GETTOOLINFO, 0, (LPARAM)&ti);
-
-	UString text = m_ToolTip->title;
-	if (!text.empty())
-	{
-		HICON hIcon = nullptr;
-		bool destroy = false;
-
-		if (!m_ToolTip->icon.empty())
-		{
-			const WCHAR* tipIcon = m_ToolTip->icon.c_str();
-			if (_wcsicmp(tipIcon, L"INFO") == 0)
-			{
-				hIcon = (HICON)TTI_INFO;
-			}
-			else if (_wcsicmp(tipIcon, L"WARNING") == 0)
-			{
-				hIcon = (HICON)TTI_WARNING;
-			}
-			else if (_wcsicmp(tipIcon, L"ERROR") == 0)
-			{
-				hIcon = (HICON)TTI_ERROR;
-			}
-			else if (_wcsicmp(tipIcon, L"QUESTION") == 0)
-			{
-				hIcon = LoadIcon(nullptr, IDI_QUESTION);
-			}
-			else if (_wcsicmp(tipIcon, L"SHIELD") == 0)
-			{
-				hIcon = LoadIcon(nullptr, IDI_SHIELD);
-			}
-			else
-			{
-				UString iconPath = m_ToolTip->icon;
-				m_Skin->MakePathAbsolute(iconPath);
-				hIcon = (HICON)LoadImage(nullptr, iconPath.c_str(), IMAGE_ICON, 0, 0, LR_LOADFROMFILE);
-				destroy = true;
-			}
-		}
-
-		ReplaceMeasures(text);
-		SendMessage(hwndTT, TTM_SETTITLE, (WPARAM)hIcon, (LPARAM)text.c_str());
-
-		if (destroy)
-		{
-			DestroyIcon(hIcon);
-		}
-	}
-	else
-	{
-		SendMessage(hwndTT, TTM_SETTITLE, (WPARAM)nullptr, (LPARAM)L"");
-	}
-
-	text = m_ToolTip->text;
-	ReplaceMeasures(text);
-	ti.lpszText = (LPTSTR)text.c_str();
-
-	const bool isVisible = GetMeterVisibleRect(ti.rect);
-	ti.rect = m_Skin->LogicalToPhysical(ti.rect);
-
-	SendMessage(hwndTT, TTM_SETTOOLINFO, 0, (LPARAM)&ti);
-	SendMessage(hwndTT, TTM_SETMAXTIPWIDTH, 0, m_Skin->LogicalToPhysical((int)m_ToolTip->width));
-
-	if (m_ToolTip->hidden || m_ToolTipDisabled || !isVisible)
-	{
-		SendMessage(hwndTT, TTM_ACTIVATE, FALSE, 0);
-	}
-	else
-	{
-		SendMessage(hwndTT, TTM_ACTIVATE, !IsHidden(), 0);
-	}
+		return m_Measures[index]->GetStringOrFormattedValue(autoScale, scale, decimals, percentual);
+	});
 }
 
 bool Meter::Draw(Gfx::Canvas& canvas)

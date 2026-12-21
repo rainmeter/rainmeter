@@ -4,6 +4,7 @@
 
 #include "Bitmap.h"
 #include "Canvas.h"
+#include <memory>
 
 namespace Gfx {
 
@@ -12,13 +13,21 @@ class RenderTexture
 public:
 	RenderTexture(Canvas& canvas, UINT width, UINT height);
 
+	~RenderTexture();
+	RenderTexture(const RenderTexture&) = delete;
+	RenderTexture& operator=(const RenderTexture&) = delete;
+
 	void Resize(Canvas& canvas, UINT width, UINT height);
 	void InvalidateDeviceResources();
 
 	Bitmap* GetBitmap() { return &m_Bitmap; }
 
 private:
-	void CreateBitmap(Canvas& canvas, Bitmap& bitmap, UINT width, UINT height);
+	friend class Canvas;
+#ifndef _WIN32
+	struct State;
+	std::unique_ptr<State> m_State;
+#endif  // _WIN32
 
 	Bitmap m_Bitmap;
 };

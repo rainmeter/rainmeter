@@ -1,9 +1,9 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "Canvas.h"
 #include "Bitmap.h"
 #include "Util/BitmapLoader.h"
-#include "Util/EffectStream.h"
 
 namespace Gfx {
 
@@ -35,67 +35,35 @@ BitmapSegment::BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRe
 {
 }
 
-Bitmap::Bitmap(const UString& path, int exifOrientation, bool createAlphaMask) :
-	m_Width(0),
-	m_Height(0),
-	m_ExifOrientation(exifOrientation),
-	m_Path(path),
-	m_FileSize(0),
-	m_FileTime(0),
-	m_AlphaMask(),
-	m_CreateAlphaMask(createAlphaMask)
+void Bitmap::InvalidateDeviceResources()
 {
+	m_Segments.clear();
 }
 
-Bitmap::Bitmap() :
-	m_Width(0),
-	m_Height(0),
-	m_ExifOrientation(0),
-	m_Path(L""),
-	m_FileSize(0),
-	m_FileTime(0),
-	m_AlphaMask(),
-	m_CreateAlphaMask(false)
+void PlatformBitmap::AddSegment(Bitmap& owner, Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height)
 {
+	owner.m_Segments.emplace_back(bitmap, x, y, width, height);
 }
 
-Bitmap::~Bitmap()
+void PlatformBitmap::AddSegment(Bitmap& owner, Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, D2D1_RECT_U& rect)
 {
+	owner.m_Segments.emplace_back(bitmap, rect);
 }
 
-void Bitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height)
+void PlatformBitmap::AddSegment(Bitmap& owner, Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRect& rect)
 {
-	m_Segments.emplace_back(bitmap, x, y, width, height);
+	owner.m_Segments.emplace_back(bitmap, rect);
 }
 
-void Bitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, D2D1_RECT_U& rect)
+bool Bitmap::Load(const Canvas& canvas)
 {
-	m_Segments.emplace_back(bitmap, rect);
+	return SUCCEEDED(Util::BitmapLoader::LoadBitmapFromFile(canvas, this));
 }
 
-void Bitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRect& rect)
+void PlatformBitmap::SetSize(Bitmap& owner, UINT width, UINT height)
 {
-	m_Segments.emplace_back(bitmap, rect);
-}
-
-bool Bitmap::HasFileChanged(const UString& file)
-{
-	return Util::BitmapLoader::HasFileChanged(this, file);
-}
-
-HRESULT Bitmap::Load(const Canvas& canvas)
-{
-	return Util::BitmapLoader::LoadBitmapFromFile(canvas, this);
-}
-
-HRESULT Bitmap::LoadFromIcon(const Canvas& canvas, HICON icon, float scale)
-{
-	return Util::BitmapLoader::LoadBitmapFromIcon(canvas, this, icon, scale);
-}
-
-Util::EffectStream* Bitmap::CreateEffectStream()
-{
-	return new Util::EffectStream(this);
+	owner.m_Width = width;
+	owner.m_Height = height;
 }
 
 bool Bitmap::GetPixel(Canvas& canvas, int px, int py, Gfx::Color& color)
@@ -149,26 +117,9 @@ bool Bitmap::GetPixel(Canvas& canvas, int px, int py, Gfx::Color& color)
 	return SUCCEEDED(hr);
 }
 
-bool Bitmap::IsPixelOpaque(int px, int py) const
+bool PlatformBitmap::BuildAlphaMask(Bitmap& owner, Canvas& canvas)
 {
-	if (px < 0 || py < 0 || px >= (int)m_Width || py >= (int)m_Height)
-	{
-		return true;
-	}
-
-	const size_t pixelCount = (size_t)m_Width * m_Height;
-	if (m_AlphaMask.size() != pixelCount)
-	{
-		return true;
-	}
-
-	const size_t index = (size_t)py * m_Width + px;
-	return m_AlphaMask[index] != 0;
-}
-
-bool Bitmap::BuildAlphaMask(Canvas& canvas)
-{
-	const UINT64 pixelCount64 = (UINT64)m_Width * m_Height;
+	const UINT64 pixelCount64 = (UINT64)owner.m_Width * owner.m_Height;
 	const size_t pixelCount = (size_t)pixelCount64;
 	if ((UINT64)pixelCount != pixelCount64)
 	{
@@ -176,7 +127,7 @@ bool Bitmap::BuildAlphaMask(Canvas& canvas)
 	}
 
 	std::vector<BYTE> alphaMask(pixelCount);
-	for (auto& segment : m_Segments)
+	for (auto& segment : owner.m_Segments)
 	{
 		const UINT segmentW = segment.GetWidth();
 		const UINT segmentH = segment.GetHeight();
@@ -184,8 +135,8 @@ bool Bitmap::BuildAlphaMask(Canvas& canvas)
 		{
 			continue;
 		}
-		if (segment.GetX() > m_Width || segment.GetY() > m_Height ||
-			segmentW > m_Width - segment.GetX() || segmentH > m_Height - segment.GetY())
+		if (segment.GetX() > owner.m_Width || segment.GetY() > owner.m_Height ||
+			segmentW > owner.m_Width - segment.GetX() || segmentH > owner.m_Height - segment.GetY())
 		{
 			return false;
 		}
@@ -212,7 +163,7 @@ bool Bitmap::BuildAlphaMask(Canvas& canvas)
 
 		for (UINT y = 0; y < segmentH; ++y)
 		{
-			const size_t dstRow = (size_t)(segment.GetY() + y) * m_Width + segment.GetX();
+			const size_t dstRow = (size_t)(segment.GetY() + y) * owner.m_Width + segment.GetX();
 			const size_t srcRow = (size_t)y * data.pitch;
 			for (UINT x = 0; x < segmentW; ++x)
 			{
@@ -224,12 +175,12 @@ bool Bitmap::BuildAlphaMask(Canvas& canvas)
 		if (FAILED(hr)) return false;
 	}
 
-	m_AlphaMask.swap(alphaMask);
+	owner.m_AlphaMask.swap(alphaMask);
 	return true;
 }
 
-HRESULT Bitmap::GetFileInfo(const UString& path, FileInfo* fileInfo)
+bool Bitmap::GetFileInfo(const UString& path, FileInfo* fileInfo)
 {
-	return Util::BitmapLoader::GetFileInfo(path, fileInfo);
+	return SUCCEEDED(Util::BitmapLoader::GetFileInfo(path, fileInfo));
 }
 }  // namespace Gfx

@@ -1,25 +1,32 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Canvas.h"
 #include "EffectStream.h"
 
 namespace Gfx {
 namespace Util {
+
+struct EffectStream::State
+{
+	std::vector<Microsoft::WRL::ComPtr<ID2D1Effect>> m_Effects;
+	void AddEffect(Bitmap* base, const IID& effectId);
+};
 
 const FLOAT PI = 3.14159265f;
 constexpr FLOAT ToRadians(FLOAT deg) { return deg * (PI / 180.0f); }
 
 void EffectStream::Crop(const Canvas& canvas, const Gfx::Rect& crop)
 {
-	AddEffect(canvas, CLSID_D2D1Crop);
-	for (auto& effect : m_Effects)
+	m_State->AddEffect(m_BaseImage, CLSID_D2D1Crop);
+	for (auto& effect : m_State->m_Effects)
 	{
 		effect->SetValue(D2D1_CROP_PROP_RECT, crop);
 		effect->SetValue(D2D1_CROP_PROP_BORDER_MODE, D2D1_BORDER_MODE_SOFT);
 	}
 
-	AddEffect(canvas, CLSID_D2D12DAffineTransform);
-	for (auto& effect : m_Effects)
+	m_State->AddEffect(m_BaseImage, CLSID_D2D12DAffineTransform);
+	for (auto& effect : m_State->m_Effects)
 	{
 		effect->SetValue(D2D1_2DAFFINETRANSFORM_PROP_TRANSFORM_MATRIX, D2D1::Matrix3x2F::Translation(-crop.left, -crop.top));
 	}
@@ -27,8 +34,8 @@ void EffectStream::Crop(const Canvas& canvas, const Gfx::Rect& crop)
 
 void EffectStream::Tint(const Canvas& canvas, const Gfx::ColorMatrix& matrix)
 {
-	AddEffect(canvas, CLSID_D2D1ColorMatrix);
-	for (auto& effect : m_Effects)
+	m_State->AddEffect(m_BaseImage, CLSID_D2D1ColorMatrix);
+	for (auto& effect : m_State->m_Effects)
 	{
 		effect->SetValue(D2D1_COLORMATRIX_PROP_COLOR_MATRIX, matrix.m_Matrix);
 	}
@@ -36,7 +43,7 @@ void EffectStream::Tint(const Canvas& canvas, const Gfx::ColorMatrix& matrix)
 
 void EffectStream::Rotate(const Canvas& canvas, const FLOAT& angle)
 {
-	AddEffect(canvas, CLSID_D2D12DAffineTransform);
+	m_State->AddEffect(m_BaseImage, CLSID_D2D12DAffineTransform);
 	const auto size = GetSize(canvas);
 	const FLOAT originalW = size.width;
 	const FLOAT originalH = size.height;
@@ -44,7 +51,7 @@ void EffectStream::Rotate(const Canvas& canvas, const FLOAT& angle)
 
 	const D2D1_POINT_2F pt = D2D1::Point2F(originalW / 2.0f, originalH / 2.0f);
 
-	for (auto& effect : m_Effects)
+	for (auto& effect : m_State->m_Effects)
 	{
 		const FLOAT cos_f = cos(ToRadians(angle));
 		const FLOAT sin_f = sin(ToRadians(angle));
@@ -68,13 +75,13 @@ void EffectStream::Rotate(const Canvas& canvas, const FLOAT& angle)
 
 void EffectStream::Flip(const Canvas& canvas, const FlipType& flipType)
 {
-	AddEffect(canvas, CLSID_D2D12DAffineTransform);
+	m_State->AddEffect(m_BaseImage, CLSID_D2D12DAffineTransform);
 	const auto size = GetSize(canvas);
 	if (size.width == 0.0f || size.height == 0.0f) return;
 
 	const D2D1_POINT_2F pt = D2D1::Point2F(size.width / 2.0f, size.height / 2.0f);
 
-	for (auto& effect : m_Effects)
+	for (auto& effect : m_State->m_Effects)
 	{
 		D2D1_MATRIX_3X2_F transform = D2D1::Matrix3x2F::Identity();
 
@@ -110,7 +117,7 @@ void EffectStream::ApplyExifOrientation(const Canvas& canvas)
 Bitmap* EffectStream::ToBitmap(Canvas& canvas, const Gfx::Size* imageSize)
 {
 	bool changed = false;
-	for (const auto& effect : m_Effects)
+	for (const auto& effect : m_State->m_Effects)
 	{
 		changed |= !!effect;
 	}
@@ -129,7 +136,7 @@ Bitmap* EffectStream::ToBitmap(Canvas& canvas, const Gfx::Size* imageSize)
 	const UINT width = (UINT)size.width;
 	const UINT height = (UINT)size.height;
 
-	auto bitmap = std::make_unique<Bitmap>(m_BaseImage->m_Path, m_BaseImage->m_ExifOrientation, m_BaseImage->m_CreateAlphaMask);
+	auto bitmap = std::make_unique<Bitmap>(m_BaseImage->GetPath(), m_BaseImage->m_ExifOrientation, m_BaseImage->m_CreateAlphaMask);
 	bitmap->m_Width = width;
 	bitmap->m_Height = height;
 
@@ -169,10 +176,10 @@ Bitmap* EffectStream::ToBitmap(Canvas& canvas, const Gfx::Size* imageSize)
 			FLOAT x2 = -(FLOAT)rect.left;
 			FLOAT y2 = -(FLOAT)rect.top;
 
-			for (size_t i = 0; i < m_Effects.size(); ++i)
+			for (size_t i = 0; i < m_State->m_Effects.size(); ++i)
 			{
 				auto& it = m_BaseImage->m_Segments[i];
-				const auto& effect = m_Effects[i];
+				const auto& effect = m_State->m_Effects[i];
 
 				Microsoft::WRL::ComPtr<ID2D1Image> image;
 				effect->GetOutput(image.GetAddressOf());
@@ -204,12 +211,12 @@ Bitmap* EffectStream::ToBitmap(Canvas& canvas, const Gfx::Size* imageSize)
 				return nullptr;
 			}
 
-			bitmap->AddSegment(segment, rect);
+			PlatformBitmap::AddSegment(*bitmap, segment, rect);
 		}
 	}
 
 	resetTarget();
-	if (bitmap->m_CreateAlphaMask && !bitmap->BuildAlphaMask(canvas))
+	if (bitmap->m_CreateAlphaMask && !PlatformBitmap::BuildAlphaMask(*bitmap, canvas))
 	{
 		return nullptr;
 	}
@@ -224,9 +231,9 @@ Gfx::Size EffectStream::GetSize(const Canvas&)
 	if (!target) return size;
 
 	UINT prevY = 0u;
-	for (size_t i = 0; i < m_Effects.size(); ++i)
+	for (size_t i = 0; i < m_State->m_Effects.size(); ++i)
 	{
-		const auto& effect = m_Effects[i];
+		const auto& effect = m_State->m_Effects[i];
 		if (!effect)
 		{
 			return size;
@@ -266,19 +273,22 @@ Gfx::Size EffectStream::GetSize(const Canvas&)
 	return size;
 }
 
-EffectStream::EffectStream(Bitmap* base)
+EffectStream::EffectStream(Bitmap* base) :
+	m_State(std::make_unique<State>()),
+	m_BaseImage(base)
 {
-	m_Effects.resize(base->m_Segments.size());
-	m_BaseImage = base;
+	m_State->m_Effects.resize(base->m_Segments.size());
 }
 
-void EffectStream::AddEffect(const Canvas&, const IID& effectId)
+EffectStream::~EffectStream() = default;
+
+void EffectStream::State::AddEffect(Bitmap* base, const IID& effectId)
 {
 	if (!Canvas::c_EffectTarget) return;
 
-	for (size_t i = 0; i < m_BaseImage->m_Segments.size(); ++i)
+	for (size_t i = 0; i < base->m_Segments.size(); ++i)
 	{
-		auto& segment = m_BaseImage->m_Segments[i];
+		auto& segment = base->m_Segments[i];
 		Microsoft::WRL::ComPtr<ID2D1Effect> effect;
 		Canvas::c_EffectTarget->CreateEffect(effectId, effect.GetAddressOf());
 

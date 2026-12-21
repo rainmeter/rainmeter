@@ -3,11 +3,13 @@
 #pragma once
 
 #include "../Common/Gfx/Types.h"
-#include <windows.h>
+#include "../Common/WinTypes.h"
+#include "BevelType.h"
 #include <vector>
 #include "../Common/String.h"
 #include <memory>
 #include "ConfigParser.h"
+#include "Mouse.h"
 #include "Skin.h"
 #include "Section.h"
 #include "Measure.h"
@@ -67,16 +69,18 @@ public:
 
 	void SetRelativeMeter(Meter* meter) { m_RelativeMeter = meter; }
 
-	const Mouse& GetMouse() { return m_Mouse; }
+	Mouse& GetMouse() { return m_Mouse; }
 	bool HasMouseAction() { return m_Mouse.HasButtonAction() || m_Mouse.HasScrollAction(); }
 	void DisableMouseAction(const UString& options) { m_Mouse.DisableMouseAction(options); }
 	void ClearMouseAction(const UString& options) { m_Mouse.ClearMouseAction(options); }
 	void EnableMouseAction(const UString& options) { m_Mouse.EnableMouseAction(options); }
 	void ToggleMouseAction(const UString& options) { m_Mouse.ToggleMouseAction(options); }
 
+#ifdef _WIN32
 	void UpdateToolTip();
 	void DisableToolTip() { m_ToolTipDisabled = true; UpdateToolTip(); }
 	void ResetToolTip() { m_ToolTipDisabled = false; UpdateToolTip(); }
+#endif  // _WIN32
 
 	void Hide();
 	void Show();
@@ -115,6 +119,7 @@ protected:
 		POSITION_RELATIVE_BR
 	};
 
+#ifdef _WIN32
 	struct ToolTipData
 	{
 		UString text;
@@ -127,6 +132,7 @@ protected:
 
 		~ToolTipData() { if (handle) DestroyWindow(handle); }
 	};
+#endif  // _WIN32
 
 	Meter(Skin* skin, const WCHAR* name);
 
@@ -137,8 +143,10 @@ protected:
 	bool BindPrimaryMeasure(ConfigParser::OptionReader& reader, bool optional);
 	void BindSecondaryMeasures(ConfigParser::OptionReader& reader);
 
+#ifdef _WIN32
 	HWND GetToolTipWindow() { return m_ToolTip ? m_ToolTip->handle : nullptr; }
 	void CreateToolTip();
+#endif  // _WIN32
 
 	bool ReplaceMeasures(UString& str, AUTOSCALE autoScale = AUTOSCALE_ON, double scale = 1.0, int decimals = 0, bool percentual = false);
 
@@ -154,10 +162,14 @@ protected:
 
 	Gfx::Transform m_Transformation;
 
+#ifdef _WIN32
 	std::unique_ptr<ToolTipData> m_ToolTip;
 	bool m_ToolTipDisabled;  // Selected skins disable all tooltips
 
+#endif  // _WIN32
+
 	Mouse m_Mouse;
+
 	bool m_MouseOver;
 
 	METER_POSITION m_RelativeX;

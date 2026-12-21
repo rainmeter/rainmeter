@@ -20,11 +20,11 @@ public:
 
 	UINT GetTypeID() override { return TypeID<MeterShape>(); }
 
-	virtual bool Update();
-	virtual bool Draw(Gfx::Canvas& canvas);
+	bool Update() override;
+	bool Draw(Gfx::Canvas& canvas) override;
 	virtual void InvalidateDeviceResources() override;
 
-	bool HitTest(int x, int y);
+	bool HitTest(int x, int y) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
@@ -32,7 +32,7 @@ protected:
 
 private:
 	void Dispose();
-
+	void ReadShapeOptions(ConfigParser& parser, ConfigParser::OptionReader& reader);
 	bool CreateShape(UStringView definition, ConfigParser& parser, ConfigParser::OptionReader& reader, bool& isCombined, size_t keyId);
 	bool CreateCombinedShape(ConfigParser& parser, size_t shapeId, UString& options);
 

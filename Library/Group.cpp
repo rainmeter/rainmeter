@@ -4,6 +4,7 @@
 #include "Group.h"
 #include "../Common/StringParser.h"
 #include "../Common/StringUtil.h"
+#include "../Common/WideString.h"
 
 bool ConsumeGroupSelector(UStringView& name)
 {
@@ -95,7 +96,7 @@ bool Group::BelongsToGroup(UStringView group) const
 
 UString& Group::CreateGroup(UString& str) const
 {
-	_wcsupr(&str[0]);
+	_wcsupr(str.data());
 	return str;
 }
 

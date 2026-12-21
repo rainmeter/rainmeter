@@ -9,19 +9,14 @@
 
 namespace Gfx {
 
-Microsoft::WRL::ComPtr<IDWriteFontCollection> FontCollection::c_SystemCollection;
-
-FontCollection::FontCollection() :
-	m_Collection()
-{
-}
+Microsoft::WRL::ComPtr<IDWriteFontCollection> PlatformFontCollection::c_SystemCollection;
 
 FontCollection::~FontCollection()
 {
 	Dispose();
 }
 
-void FontCollection::Dispose()
+void PlatformFontCollection::Dispose()
 {
 	for (IDWriteFontFile* fileReference : m_FileReferences)
 	{
@@ -32,9 +27,9 @@ void FontCollection::Dispose()
 
 bool FontCollection::InitializeCollection()
 {
-	if (!c_SystemCollection)
+	if (!PlatformFontCollection::c_SystemCollection)
 	{
-		Canvas::c_DWFactory->GetSystemFontCollection(c_SystemCollection.GetAddressOf(), TRUE);
+		Canvas::c_DWFactory->GetSystemFontCollection(PlatformFontCollection::c_SystemCollection.GetAddressOf(), TRUE);
 	}
 
 	if (!m_Collection)
@@ -71,7 +66,7 @@ bool FontCollection::AddFile(const WCHAR* file)
 
 bool FontCollection::GetSystemFontFamilies(UINT32& familyCount, UString& families)
 {
-	return GetFontFamiliesFromCollection(c_SystemCollection.Get(), familyCount, families, true);
+	return GetFontFamiliesFromCollection(PlatformFontCollection::c_SystemCollection.Get(), familyCount, families, true);
 }
 
 bool FontCollection::GetFontFamilies(UINT32& familyCount, UString& families)
@@ -79,8 +74,7 @@ bool FontCollection::GetFontFamilies(UINT32& familyCount, UString& families)
 	return GetFontFamiliesFromCollection(m_Collection, familyCount, families, false);
 }
 
-bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collection,
-	UINT32& familyCount, UString& families, bool isSystemCollection)
+bool PlatformFontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collection, UINT32& familyCount, UString& families, bool isSystemCollection)
 {
 	// Reset values
 	families.clear();
@@ -238,18 +232,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 			}
 		}
 
-		std::sort(familyList.begin(), familyList.end());  // Sort alphabetically
-		auto lastItem = std::unique(familyList.begin(), familyList.end());  // Remove duplicates
-		familyList.erase(lastItem, familyList.end());  // Remove remaining commas
-
-		familyCount = (UINT32)familyList.size() - lockedEntries;
-
-		// Convert list to a string to be logged
-		for (size_t i = 0, size = familyList.size(); i < size; ++i)
-		{
-			families += familyList[i];
-			if (i < (size - 1)) families += USTR(", ");
-		}
+		familyCount = FormatFontFamilies(familyList, families) - lockedEntries;
 
 		return true;
 	}

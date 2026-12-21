@@ -3,6 +3,8 @@
 #pragma once
 
 #include "../Common/String.h"
+#include "../Common/Map.h"
+#include "../Common/WinTypes.h"
 
 bool ConsumeGroupSelector(UStringView& name);
 

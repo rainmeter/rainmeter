@@ -2,8 +2,12 @@
 
 #include "StdAfx.h"
 #include "StringParser.h"
-
 #include "MathParser.h"
+#include "WideString.h"
+#include <cassert>
+#include <cerrno>
+#include <cwctype>
+#include <limits>
 
 namespace {
 
@@ -41,11 +45,22 @@ std::optional<T> ConsumeNumber(const WCHAR*& current, const WCHAR* end, ParseFun
 
 	WCHAR* parseEnd = nullptr;
 	errno = 0;
-	const T parsedValue = parseFunc(current, &parseEnd, 10);
+#ifdef _WIN32
+	const auto parsedValue = parseFunc(current, &parseEnd, 10);
+#else
+	const UString bounded(current, end);
+	const auto parsedValue = parseFunc(bounded.c_str(), &parseEnd, 10);
+	parseEnd = (WCHAR*)current + (parseEnd - bounded.c_str());
+#endif
 	if (parseEnd == current || parseEnd > end || errno == ERANGE) return std::nullopt;
 
+	if constexpr (sizeof(parsedValue) > sizeof(T))
+	{
+		if (parsedValue < (std::numeric_limits<T>::lowest)() || parsedValue > (std::numeric_limits<T>::max)()) return std::nullopt;
+	}
+
 	current = parseEnd;
-	return parsedValue;
+	return (T)parsedValue;
 }
 
 template <typename T, typename ParseFunc>
@@ -77,12 +92,7 @@ std::optional<T> ConsumeRestNumber(const WCHAR*& current, const WCHAR* end, Pars
 }
 
 template <typename T, typename ParseFunc>
-std::optional<T> ConsumeNumberOrFormula(
-	const WCHAR*& current,
-	const WCHAR* end,
-	const MathParser& mathParser,
-	ParseFunc parseFunc,
-	StringParser::Option option)
+std::optional<T> ConsumeNumberOrFormula(const WCHAR*& current, const WCHAR* end, const MathParser& mathParser, ParseFunc parseFunc, StringParser::Option option)
 {
 	if (current >= end) return std::nullopt;
 	if (!HasOption(option, StringParser::SkipWhitespace) && IsWhitespace(current, end)) return std::nullopt;
@@ -117,12 +127,7 @@ std::optional<T> ConsumeNumberOrFormula(
 }
 
 template <typename T, typename ParseFunc>
-std::optional<T> ConsumeRestNumberOrFormula(
-	const WCHAR*& current,
-	const WCHAR* end,
-	const MathParser& mathParser,
-	ParseFunc parseFunc,
-	StringParser::Option option)
+std::optional<T> ConsumeRestNumberOrFormula(const WCHAR*& current, const WCHAR* end, const MathParser& mathParser, ParseFunc parseFunc, StringParser::Option option)
 {
 	const WCHAR* start = current;
 	const auto value = ConsumeNumberOrFormula<T>(current, end, mathParser, parseFunc, option);
@@ -399,22 +404,22 @@ std::optional<double> StringParser::ConsumeRestDoubleOrFormula(const MathParser&
 
 std::optional<int> StringParser::ConsumeInt(Option option)
 {
-	return ConsumeNumber<int>(m_Current, m_End, wcstol, option);
+	return ConsumeNumber<int>(m_Current, m_End, (long (*)(const WCHAR*, WCHAR**, int))wcstol, option);
 }
 
 std::optional<int> StringParser::ConsumeRestInt(Option option)
 {
-	return ConsumeRestNumber<int>(m_Current, m_End, wcstol, option);
+	return ConsumeRestNumber<int>(m_Current, m_End, (long (*)(const WCHAR*, WCHAR**, int))wcstol, option);
 }
 
 std::optional<int> StringParser::ConsumeIntOrFormula(const MathParser& mathParser, Option option)
 {
-	return ConsumeNumberOrFormula<int>(m_Current, m_End, mathParser, wcstol, option);
+	return ConsumeNumberOrFormula<int>(m_Current, m_End, mathParser, (long (*)(const WCHAR*, WCHAR**, int))wcstol, option);
 }
 
 std::optional<int> StringParser::ConsumeRestIntOrFormula(const MathParser& mathParser, Option option)
 {
-	return ConsumeRestNumberOrFormula<int>(m_Current, m_End, mathParser, wcstol, option);
+	return ConsumeRestNumberOrFormula<int>(m_Current, m_End, mathParser, (long (*)(const WCHAR*, WCHAR**, int))wcstol, option);
 }
 
 std::optional<UINT> StringParser::ConsumeHexByte(Option option)
@@ -446,22 +451,22 @@ std::optional<UINT> StringParser::ConsumeHexByte(Option option)
 
 std::optional<UINT> StringParser::ConsumeUInt(Option option)
 {
-	return ConsumeNumber<UINT>(m_Current, m_End, wcstoul, option);
+	return ConsumeNumber<UINT>(m_Current, m_End, (unsigned long (*)(const WCHAR*, WCHAR**, int))wcstoul, option);
 }
 
 std::optional<UINT> StringParser::ConsumeRestUInt(Option option)
 {
-	return ConsumeRestNumber<UINT>(m_Current, m_End, wcstoul, option);
+	return ConsumeRestNumber<UINT>(m_Current, m_End, (unsigned long (*)(const WCHAR*, WCHAR**, int))wcstoul, option);
 }
 
 std::optional<UINT> StringParser::ConsumeUIntOrFormula(const MathParser& mathParser, Option option)
 {
-	return ConsumeNumberOrFormula<UINT>(m_Current, m_End, mathParser, wcstoul, option);
+	return ConsumeNumberOrFormula<UINT>(m_Current, m_End, mathParser, (unsigned long (*)(const WCHAR*, WCHAR**, int))wcstoul, option);
 }
 
 std::optional<UINT> StringParser::ConsumeRestUIntOrFormula(const MathParser& mathParser, Option option)
 {
-	return ConsumeRestNumberOrFormula<UINT>(m_Current, m_End, mathParser, wcstoul, option);
+	return ConsumeRestNumberOrFormula<UINT>(m_Current, m_End, mathParser, (unsigned long (*)(const WCHAR*, WCHAR**, int))wcstoul, option);
 }
 
 void StringParser::ConsumeWhitespace()

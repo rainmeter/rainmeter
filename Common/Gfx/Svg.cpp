@@ -1,6 +1,7 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "Canvas.h"
 #include "Svg.h"
 #include "Canvas.h"
 #include "StringUtil.h"

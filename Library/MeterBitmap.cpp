@@ -3,9 +3,12 @@
 #include "StdAfx.h"
 #include "MeterBitmap.h"
 #include "Measure.h"
-#include "Rainmeter.h"
-#include "System.h"
+#include "Skin.h"
+#include <algorithm>
+#include <cmath>
+#include "../Common/TimeUtil.h"
 #include "../Common/Gfx/Canvas.h"
+#include "../Common/Gfx/Util/Geometry.h"
 
 MeterBitmap::MeterBitmap(Skin* skin, const WCHAR* name) : Meter(skin, name),
 	m_Image(USTR("BitmapImage"), nullptr, true, skin),
@@ -170,14 +173,14 @@ void MeterBitmap::ReadOptions(ConfigParser::OptionReader& reader)
 		m_Image.ReadOptions(parser, reader);
 	}
 
-	m_FrameCount = reader.ReadInt<"BitmapFrames">(1);
+	m_FrameCount = std::max(1, reader.ReadInt<"BitmapFrames">(1));
 	m_ZeroFrame = reader.ReadBool<"BitmapZeroFrame">(false);
 
 	m_Separation = reader.ReadInt<"BitmapSeparation">(0);
 	m_Extend = reader.ReadBool<"BitmapExtend">(false);
 	m_Digits = reader.ReadInt<"BitmapDigits">(0);
 
-	m_TransitionFrameCount = reader.ReadInt<"BitmapTransitionFrames">(0);
+	m_TransitionFrameCount = std::clamp(reader.ReadInt<"BitmapTransitionFrames">(0), 0, m_FrameCount - 1);
 
 	static constexpr ConfigParser::EnumOption<METER_ALIGNMENT> s_Aligns[] =
 	{
@@ -206,7 +209,7 @@ bool MeterBitmap::Update()
 			if ((int)(value * realFrames) != (int)(m_Value * realFrames))
 			{
 				m_TransitionStartValue = m_Value;
-				m_TransitionStartTicks = GetTickCount64();
+				m_TransitionStartTicks = TimeUtil::GetTick();
 			}
 			else
 			{
@@ -224,12 +227,8 @@ bool MeterBitmap::Update()
 
 bool MeterBitmap::HasActiveTransition()
 {
-	if (m_TransitionStartTicks > 0)
-	{
-		return true;
-	}
-
-	return false;
+	return m_TransitionStartTicks > 0 &&
+		TimeUtil::GetTick() - m_TransitionStartTicks <= (uint64_t)(m_TransitionFrameCount + 1) * m_Skin->GetTransitionUpdate();
 }
 
 bool MeterBitmap::Draw(Gfx::Canvas& canvas)
@@ -275,11 +274,11 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 		FLOAT width = meterRect.right - meterRect.left;
 		FLOAT height = meterRect.bottom - meterRect.top;
 
-		__int64 value = (__int64)m_Value;
-		value = std::max(0LL, value);		// Only positive integers are supported
+		int64_t value = (int64_t)m_Value;
+		value = std::max<int64_t>(0, value);		// Only positive integers are supported
 
-		__int64 transitionValue = (__int64)m_TransitionStartValue;
-		transitionValue = std::max(0LL, transitionValue);		// Only positive integers are supported
+		int64_t transitionValue = (int64_t)m_TransitionStartValue;
+		transitionValue = std::max<int64_t>(0, transitionValue);		// Only positive integers are supported
 
 		// Calc the number of numbers
 		int numOfNums = 0;
@@ -290,7 +289,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 		}
 		else
 		{
-			__int64 tmpValue = value;
+			int64_t tmpValue = value;
 
 			do
 			{
@@ -332,7 +331,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 			// If transition is ongoing the pick the correct frame
 			if (m_TransitionStartTicks > 0)
 			{
-				int diffTicks = (int)(GetTickCount64() - m_TransitionStartTicks);
+				int diffTicks = (int)(TimeUtil::GetTick() - m_TransitionStartTicks);
 
 				int range = ((value % realFrames) - (transitionValue % realFrames)) * (m_TransitionFrameCount + 1);
 				if (range < 0)
@@ -352,7 +351,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 				}
 			}
 
-			//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
+			//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %ls)"), TimeUtil::GetTick(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
 
 			if (bitmap->GetHeight() > bitmap->GetWidth())
 			{
@@ -410,7 +409,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 		// If transition is ongoing the pick the correct frame
 		if (m_TransitionStartTicks > 0)
 		{
-			int diffTicks = (int)(GetTickCount64() - m_TransitionStartTicks);
+			int diffTicks = (int)(TimeUtil::GetTick() - m_TransitionStartTicks);
 
 			if (diffTicks > ((m_TransitionFrameCount + 1) * m_Skin->GetTransitionUpdate()))
 			{
@@ -429,7 +428,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 			}
 		}
 
-		//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
+		//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %ls)"), TimeUtil::GetTick(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
 
 		if (bitmap->GetHeight() > bitmap->GetWidth())
 		{

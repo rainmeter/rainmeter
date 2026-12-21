@@ -3,13 +3,16 @@
 #include "StdAfx.h"
 #include "MeterRoundLine.h"
 #include "Measure.h"
+#include "Skin.h"
+#include <algorithm>
+#include <cmath>
 #include "../Common/Gfx/Canvas.h"
 #include "../Common/Gfx/Shape.h"
 
 namespace {
 
-const FLOAT PI = 3.14159265358979323846f;
-const FLOAT PI2 = 2.0f * PI;
+constexpr FLOAT PI = 3.14159265358979323846f;
+constexpr FLOAT PI2 = 2.0f * PI;
 
 constexpr FLOAT ToDegrees(FLOAT x) { return x * (180.0f / PI); }
 constexpr FLOAT Clamp(FLOAT num, FLOAT lower, FLOAT upper) { return std::max(lower, std::min(num, upper)); }

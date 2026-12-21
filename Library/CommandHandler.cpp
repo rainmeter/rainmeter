@@ -1,6 +1,7 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Common/Clipboard.h"
 #include "../Common/IniFile.h"
 #include "../Common/Map.h"
 #include "../Common/PathUtil.h"
@@ -776,7 +777,7 @@ void DoSetClipBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* s
 {
 	if (!args.empty())
 	{
-		System::SetClipboardText(args[0]);
+		Clipboard::SetText(args[0]);
 	}
 	else
 	{

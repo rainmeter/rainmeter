@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include <windows.h>
 #include "../Common/String.h"
+#include "../Common/WinTypes.h"
 #include "ConfigParser.h"
 #include "Group.h"
 #include "IniNameRegistry.h"
@@ -37,7 +37,9 @@ public:
 	int GetUpdateDivider() const { return m_UpdateDivider; }
 
 	const UString& GetOnUpdateAction() { return m_OnUpdateAction; }
+#ifdef _WIN32
 	void DoUpdateAction();
+#endif
 
 	Skin* GetSkin() { return m_Skin; }
 	void ReadOptions(ConfigParser& parser, bool allowMeterStyle);

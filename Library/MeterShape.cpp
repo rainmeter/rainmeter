@@ -2,6 +2,10 @@
 
 #include "StdAfx.h"
 #include "MeterShape.h"
+#include "Skin.h"
+#include <cmath>
+#include <cfloat>
+#include <map>
 #include "Logger.h"
 #include "../Common/Gfx/Util/Geometry.h"
 #include "../Common/Gfx/Shape.h"
@@ -11,7 +15,7 @@ namespace {
 // The parts of a shape option are separated by a delimiter, and may contain formulas with
 // delimiters of their own. Returns nullopt once every part has been consumed, treating a trailing
 // part that contains only whitespace as if it was not there.
-std::optional<UStringView> ConsumeValue(StringParser& values, WCHAR delimiter = USTR(','))
+std::optional<UStringView> ConsumeValue(StringParser& values, UChar delimiter = USTR(','))
 {
 	values.ConsumeWhitespace();
 	if (values.IsConsumed()) return std::nullopt;
@@ -91,13 +95,9 @@ size_t ReadShapeId(StringParser& shape)
 	return id < 0 ? (size_t)0 : (size_t)id;
 }
 
-const WCHAR* GetShapeName(size_t shapeId)
+UString GetShapeName(size_t shapeId)
 {
-	if (shapeId == 0) return USTR("Shape");
-
-	static WCHAR name[32];
-	_snwprintf_s(name, _TRUNCATE, L"Shape%zu", shapeId + 1);
-	return name;
+	return shapeId == 0 ? USTR("Shape") : USTR("Shape") + ToUString(shapeId + 1);
 }
 
 }  // namespace
@@ -134,50 +134,7 @@ void MeterShape::ReadOptions(ConfigParser::OptionReader& reader)
 	auto& parser = m_Skin->GetParser();
 	Meter::ReadOptions(reader);
 
-	bool shapeOptionsChanged = m_ShapeOptions.empty();
-	for (auto& option : m_ShapeOptions)
-	{
-		const auto& value = reader.ReadString(option.first, USTR(""));
-		if (value != option.second) shapeOptionsChanged = true;
-		option.second = value;
-	}
-
-	if (shapeOptionsChanged)
-	{
-		Dispose();
-
-		std::map<size_t, UString> combinedShapes;
-
-		WCHAR key[32] = USTR("Shape");
-		for (size_t i = 1; ; ++i)
-		{
-			if (i > 1) _snwprintf_s(key, _TRUNCATE, L"Shape%zu", i);
-			// Cache the first empty ShapeN option so newly added shapes are detected.
-			auto shape = ReadShapeOption(reader, key);
-			if (shape.empty()) break;
-
-			StringParser options(shape);
-			const auto definition = ConsumeOption(options);
-
-			bool isCombined = false;
-			if (!CreateShape(definition, parser, reader, isCombined, i - 1)) break;
-
-			// If the shape is combined with another, process later once all shapes have been read.
-			if (isCombined)
-			{
-				combinedShapes.emplace(i - 1, std::move(shape));
-			}
-			else
-			{
-				ParseModifiers(m_Shapes[i - 1], options, parser, reader, false, i - 1);
-			}
-		}
-
-		for (auto& shape : combinedShapes)
-		{
-			if (!CreateCombinedShape(parser, shape.first, shape.second)) break;
-		}
-	}
+	ReadShapeOptions(parser, reader);
 
 	// Adjust width/height if necessary
 	if (!m_WDefined || !m_HDefined)
@@ -196,20 +153,9 @@ void MeterShape::ReadOptions(ConfigParser::OptionReader& reader)
 			if (newH < shapeH) newH = shapeH;
 		}
 
-		m_W = newW + GetWidthPadding();
-		m_H = newH + GetHeightPadding();
+		if (!m_WDefined) m_W = newW + GetWidthPadding();
+		if (!m_HDefined) m_H = newH + GetHeightPadding();
 	}
-}
-
-UString MeterShape::ReadShapeOption(ConfigParser::OptionReader& reader, UStringView key)
-{
-	const auto option = IniNameRegistry::InternOption(key);
-	auto iter = m_ShapeOptions.find(option);
-	if (iter != m_ShapeOptions.end()) return iter->second;
-
-	const auto& value = reader.ReadString(option, USTR(""));
-	m_ShapeOptions.emplace(option, value);
-	return value;
 }
 
 bool MeterShape::Update()
@@ -270,6 +216,65 @@ void MeterShape::BindMeasures(ConfigParser::OptionReader& reader)
 	}
 }
 
+void MeterShape::ReadShapeOptions(ConfigParser& parser, ConfigParser::OptionReader& reader)
+{
+	bool shapeOptionsChanged = m_ShapeOptions.empty();
+	for (auto& option : m_ShapeOptions)
+	{
+		const auto& value = reader.ReadString(option.first, USTR(""));
+		if (value != option.second) shapeOptionsChanged = true;
+		option.second = value;
+	}
+
+	if (shapeOptionsChanged)
+	{
+		m_Shapes.clear();
+
+		std::map<size_t, UString> combinedShapes;
+
+		for (size_t i = 1; ; ++i)
+		{
+			const auto key = GetShapeName(i - 1);
+			// Cache the first empty ShapeN option so newly added shapes are detected.
+			auto shape = ReadShapeOption(reader, key);
+			if (shape.empty()) break;
+
+			StringParser options(shape);
+			const auto definition = ConsumeOption(options);
+
+			bool isCombined = false;
+			if (!CreateShape(definition, parser, reader, isCombined, i - 1)) break;
+
+			// If the shape is combined with another, process later once all shapes have been read.
+			if (isCombined)
+			{
+				combinedShapes.emplace(i - 1, std::move(shape));
+			}
+			else
+			{
+				ParseModifiers(m_Shapes[i - 1], options, parser, reader, false, i - 1);
+			}
+		}
+
+		for (auto& shape : combinedShapes)
+		{
+			if (!CreateCombinedShape(parser, shape.first, shape.second)) break;
+		}
+	}
+
+}
+
+UString MeterShape::ReadShapeOption(ConfigParser::OptionReader& reader, UStringView key)
+{
+	const auto option = IniNameRegistry::InternOption(key);
+	auto iter = m_ShapeOptions.find(option);
+	if (iter != m_ShapeOptions.end()) return iter->second;
+
+	const auto& value = reader.ReadString(option, USTR(""));
+	m_ShapeOptions.emplace(option, value);
+	return value;
+}
+
 bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, ConfigParser::OptionReader& reader, bool& isCombined, size_t keyId)
 {
 	auto addShape = [&](std::optional<Gfx::Shape> shape) -> bool
@@ -280,7 +285,7 @@ bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, Confi
 			return true;
 		}
 
-		LogErrorF(this, USTR("Could not create shape: %s"), GetShapeName(keyId));
+		LogErrorF(this, USTR("Could not create shape: %ls"), GetShapeName(keyId).c_str());
 		return false;
 	};
 
@@ -291,7 +296,7 @@ bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, Confi
 		if (!ReadValue(parser, values, x) || !ReadValue(parser, values, y) ||
 			!ReadValue(parser, values, w) || !ReadValue(parser, values, h))
 		{
-			LogErrorF(this, USTR("%s: Rectangle has too few parameters"), GetShapeName(keyId));
+			LogErrorF(this, USTR("%ls: Rectangle has too few parameters"), GetShapeName(keyId).c_str());
 			return false;
 		}
 
@@ -312,7 +317,7 @@ bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, Confi
 		if (!ReadValue(parser, values, x) || !ReadValue(parser, values, y) ||
 			!ReadValue(parser, values, xRadius))
 		{
-			LogErrorF(this, USTR("%s: Ellipse has too few parameters"), GetShapeName(keyId));
+			LogErrorF(this, USTR("%ls: Ellipse has too few parameters"), GetShapeName(keyId).c_str());
 			return false;
 		}
 
@@ -327,7 +332,7 @@ bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, Confi
 		if (!ReadValue(parser, values, x1) || !ReadValue(parser, values, y1) ||
 			!ReadValue(parser, values, x2) || !ReadValue(parser, values, y2))
 		{
-			LogErrorF(this, USTR("%s: Line has too few parameters"), GetShapeName(keyId));
+			LogErrorF(this, USTR("%ls: Line has too few parameters"), GetShapeName(keyId).c_str());
 			return false;
 		}
 
@@ -339,13 +344,13 @@ bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, Confi
 		if (!ReadValue(parser, values, x1) || !ReadValue(parser, values, y1) ||
 			!ReadValue(parser, values, x2) || !ReadValue(parser, values, y2))
 		{
-			LogErrorF(this, USTR("%s: Arc has too few parameters"), GetShapeName(keyId));
+			LogErrorF(this, USTR("%ls: Arc has too few parameters"), GetShapeName(keyId).c_str());
 			return false;
 		}
 
 		const FLOAT dx = x2 - x1;
 		const FLOAT dy = y2 - y1;
-		FLOAT xRadius = std::sqrtf(dx * dx + dy * dy) / 2.0f;
+		FLOAT xRadius = std::sqrt(dx * dx + dy * dy) / 2.0f;
 		FLOAT angle = 0.0f;
 		bool sweep = true;
 		bool size = true;
@@ -378,7 +383,7 @@ bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, Confi
 			!ReadValue(parser, values, x2) || !ReadValue(parser, values, y2) ||
 			!ReadValue(parser, values, cx1) || !ReadValue(parser, values, cy1))
 		{
-			LogErrorF(this, USTR("%s: Curve has too few parameters"), GetShapeName(keyId));
+			LogErrorF(this, USTR("%ls: Curve has too few parameters"), GetShapeName(keyId).c_str());
 			return false;
 		}
 
@@ -421,7 +426,7 @@ bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, Confi
 		auto opt = ReadShapeOption(reader, UString(values.Remaining()));
 		if (opt.empty() || !ParsePath(parser, opt, Gfx::FillMode::Winding, keyId))
 		{
-			LogErrorF(this, USTR("%s: Path shape has invalid parameters: %s"), GetShapeName(keyId), opt.c_str());
+			LogErrorF(this, USTR("%ls: Path shape has invalid parameters: %ls"), GetShapeName(keyId).c_str(), opt.c_str());
 			return false;
 		}
 
@@ -433,7 +438,7 @@ bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, Confi
 		auto opt = ReadShapeOption(reader, UString(values.Remaining()));
 		if (opt.empty() || !ParsePath(parser, opt, Gfx::FillMode::Alternate, keyId))
 		{
-			LogErrorF(this, USTR("%s: Path shape has invalid parameters: %s"), GetShapeName(keyId), opt.c_str());
+			LogErrorF(this, USTR("%ls: Path shape has invalid parameters: %ls"), GetShapeName(keyId).c_str(), opt.c_str());
 			return false;
 		}
 
@@ -448,17 +453,17 @@ bool MeterShape::CreateShape(UStringView definition, ConfigParser& parser, Confi
 		return addShape(std::move(shape));
 	}
 
-	LogErrorF(this, USTR("%s: Invalid shape: %s"), GetShapeName(keyId), UString(definition).c_str());
+	LogErrorF(this, USTR("%ls: Invalid shape: %ls"), GetShapeName(keyId).c_str(), UString(definition).c_str());
 	return false;
 }
 
 bool MeterShape::CreateCombinedShape(ConfigParser& parser, size_t shapeId, UString& options)
 {
-	auto showError = [&shapeId, this](const WCHAR* description, UStringView error) -> void
+	auto showError = [&shapeId, this](const UChar* description, UStringView error) -> void
 	{
 		UString key = USTR("Shape");
 		key += ToUString(shapeId + 1);
-		LogErrorF(this, USTR("%s %s \"%s\""), key.c_str(), description, UString(error).c_str());
+		LogErrorF(this, USTR("%ls %ls \"%ls\""), key.c_str(), description, UString(error).c_str());
 	};
 
 	StringParser combine(options);
@@ -470,7 +475,7 @@ bool MeterShape::CreateCombinedShape(ConfigParser& parser, size_t shapeId, UStri
 	{
 		UString key = USTR("Shape");
 		key += ToUString(shapeId + 1);
-		LogErrorF(this, USTR("%s definition contains no shape identifiers"), key.c_str());
+		LogErrorF(this, USTR("%ls definition contains no shape identifiers"), key.c_str());
 		return false;
 	}
 
@@ -496,13 +501,13 @@ bool MeterShape::CreateCombinedShape(ConfigParser& parser, size_t shapeId, UStri
 		return false;
 	}
 
-	m_Shapes[shapeId] = Gfx::Shape(m_Shapes[parentId]);
-	m_Shapes[shapeId].SetCombined(false);
-
-	m_Shapes[parentId].SetCombined();
+	if (!m_Shapes[parentId].IsShapeDefined()) return false;
+	Gfx::Shape combined(m_Shapes[parentId]);
+	combined.SetCombined(false);
+	std::vector<size_t> sources{ parentId };
 
 	// Bake the parent shape's transform into the copied geometry.
-	m_Shapes[shapeId].CombineWith(nullptr, Gfx::CombineMode::Union);
+	if (!combined.CombineWith(nullptr, Gfx::CombineMode::Union)) return false;
 
 	while (!combine.IsConsumed())
 	{
@@ -510,13 +515,25 @@ bool MeterShape::CreateCombinedShape(ConfigParser& parser, size_t shapeId, UStri
 		if (option.IsConsumed()) continue;
 
 		Gfx::CombineMode mode;
-		if (option.Consume(USTR("Union"))) mode = Gfx::CombineMode::Union;
-		else if (option.Consume(USTR("Xor"))) mode = Gfx::CombineMode::Xor;
-		else if (option.Consume(USTR("Intersect"))) mode = Gfx::CombineMode::Intersect;
-		else if (option.Consume(USTR("Exclude"))) mode = Gfx::CombineMode::Exclude;
+		if (option.Consume(USTR("Union")))
+		{
+			mode = Gfx::CombineMode::Union;
+		}
+		else if (option.Consume(USTR("Xor")))
+		{
+			mode = Gfx::CombineMode::Xor;
+		}
+		else if (option.Consume(USTR("Intersect")))
+		{
+			mode = Gfx::CombineMode::Intersect;
+		}
+		else if (option.Consume(USTR("Exclude")))
+		{
+			mode = Gfx::CombineMode::Exclude;
+		}
 		else
 		{
-			if (ParseTransformModifers(parser, m_Shapes[shapeId], option, shapeId)) continue;
+			if (ParseTransformModifers(parser, combined, option, shapeId)) continue;
 
 			showError(USTR("definition contains invalid combine: "), option.Remaining());
 			return false;
@@ -540,16 +557,17 @@ bool MeterShape::CreateCombinedShape(ConfigParser& parser, size_t shapeId, UStri
 			return false;
 		}
 
-		m_Shapes[id].SetCombined();
-
-		if (!m_Shapes[shapeId].CombineWith(&m_Shapes[id], mode))
+		if (!m_Shapes[id].IsShapeDefined() || !combined.CombineWith(&m_Shapes[id], mode))
 		{
 			showError(USTR("could not combine with: Shape"), name);
 			return false;
 		}
+		sources.push_back(id);
 	}
 
-	m_Shapes[shapeId].ValidateTransforms();
+	combined.ValidateTransforms();
+	m_Shapes[shapeId] = std::move(combined);
+	for (auto id : sources) m_Shapes[id].SetCombined();
 	return true;
 }
 
@@ -557,25 +575,37 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 {
 	auto parseCap = [this, shapeId](StringParser& cap) -> Gfx::CapStyle
 	{
-		if (cap.Consume(USTR("Flat"), StringParser::SkipWhitespace)) return Gfx::CapStyle::Flat;
-		else if (cap.Consume(USTR("Square"), StringParser::SkipWhitespace)) return Gfx::CapStyle::Square;
-		else if (cap.Consume(USTR("Round"), StringParser::SkipWhitespace)) return Gfx::CapStyle::Round;
-		else if (cap.Consume(USTR("Triangle"), StringParser::SkipWhitespace)) return Gfx::CapStyle::Triangle;
+		if (cap.Consume(USTR("Flat"), StringParser::SkipWhitespace))
+		{
+			return Gfx::CapStyle::Flat;
+		}
+		else if (cap.Consume(USTR("Square"), StringParser::SkipWhitespace))
+		{
+			return Gfx::CapStyle::Square;
+		}
+		else if (cap.Consume(USTR("Round"), StringParser::SkipWhitespace))
+		{
+			return Gfx::CapStyle::Round;
+		}
+		else if (cap.Consume(USTR("Triangle"), StringParser::SkipWhitespace))
+		{
+			return Gfx::CapStyle::Triangle;
+		}
 		else
 		{
 			const UString style(cap.ConsumeRest(StringParser::SkipWhitespace));
-			if (!style.empty()) LogErrorF(this, USTR("%s: Invalid cap style: %s"), GetShapeName(shapeId), style.c_str());
+			if (!style.empty()) LogErrorF(this, USTR("%ls: Invalid cap style: %ls"), GetShapeName(shapeId).c_str(), style.c_str());
 			return Gfx::CapStyle::Flat;
 		}
 	};
 
 	// The rest of the modifier names the option holding the gradient.
-	auto parseGradient = [&](StringParser& option, Gfx::BrushType type, const WCHAR* name, bool altGamma, bool isStroke) -> void
+	auto parseGradient = [&](StringParser& option, Gfx::BrushType type, const UChar* name, bool altGamma, bool isStroke) -> void
 	{
 		auto opt = ReadShapeOption(reader, UString(option.ConsumeRest(StringParser::SkipWhitespace)));
 		if (opt.empty() || !ParseGradient(shape, parser, type, opt, altGamma, isStroke))
 		{
-			LogErrorF(this, USTR("%s: %s has invalid parameters: %s"), GetShapeName(shapeId), name, opt.c_str());
+			LogErrorF(this, USTR("%ls: %ls has invalid parameters: %ls"), GetShapeName(shapeId).c_str(), name, opt.c_str());
 		}
 	};
 
@@ -608,7 +638,7 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 			}
 			else
 			{
-				LogErrorF(this, USTR("%s: Fill has invalid parameters: %s"), GetShapeName(shapeId),
+				LogErrorF(this, USTR("%ls: Fill has invalid parameters: %ls"), GetShapeName(shapeId).c_str(),
 					UString(option.ConsumeRest(StringParser::SkipWhitespace)).c_str());
 			}
 		}
@@ -618,7 +648,7 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 			ReadValue(parser, option, width);
 			if (width < 0.0f)
 			{
-				LogWarningF(this, USTR("%s: StrokeWidth must not be negative"), GetShapeName(shapeId));
+				LogWarningF(this, USTR("%ls: StrokeWidth must not be negative"), GetShapeName(shapeId).c_str());
 				width = 0.0f;
 			}
 
@@ -641,26 +671,38 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 			const auto style = ConsumeValue(option);
 			if (!style)
 			{
-				LogWarningF(this, USTR("%s: StrokeLineJoin has too few parameters"), GetShapeName(shapeId));
+				LogWarningF(this, USTR("%ls: StrokeLineJoin has too few parameters"), GetShapeName(shapeId).c_str());
 				continue;
 			}
 
 			Gfx::LineJoin join = Gfx::LineJoin::Miter;
 			StringParser joinStyle(*style);
-			if (joinStyle.ConsumeRest(USTR("Miter"))) join = Gfx::LineJoin::Miter;
-			else if (joinStyle.ConsumeRest(USTR("Bevel"))) join = Gfx::LineJoin::Bevel;
-			else if (joinStyle.ConsumeRest(USTR("Round"))) join = Gfx::LineJoin::Round;
-			else if (joinStyle.ConsumeRest(USTR("MiterOrBevel"))) join = Gfx::LineJoin::MiterOrBevel;
+			if (joinStyle.ConsumeRest(USTR("Miter")))
+			{
+				join = Gfx::LineJoin::Miter;
+			}
+			else if (joinStyle.ConsumeRest(USTR("Bevel")))
+			{
+				join = Gfx::LineJoin::Bevel;
+			}
+			else if (joinStyle.ConsumeRest(USTR("Round")))
+			{
+				join = Gfx::LineJoin::Round;
+			}
+			else if (joinStyle.ConsumeRest(USTR("MiterOrBevel")))
+			{
+				join = Gfx::LineJoin::MiterOrBevel;
+			}
 			else
 			{
-				LogWarningF(this, USTR("%s: Invalid line join style: %s"), GetShapeName(shapeId), UString(*style).c_str());
+				LogWarningF(this, USTR("%ls: Invalid line join style: %ls"), GetShapeName(shapeId).c_str(), UString(*style).c_str());
 			}
 
 			FLOAT limit = 10.0f;
 			ReadValue(parser, option, limit, 10.0);
 			if (limit < 0.0f)
 			{
-				LogWarningF(this, USTR("%s: Miter limit must be positive"), GetShapeName(shapeId));
+				LogWarningF(this, USTR("%ls: Miter limit must be positive"), GetShapeName(shapeId).c_str());
 				limit = 10.0f;
 			}
 
@@ -684,7 +726,7 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 			FLOAT dashOffset = (FLOAT)parser.ParseDouble(modifier, 0.0);
 			if (dashOffset < 0.0f)
 			{
-				LogWarningF(this, USTR("%s: Invalid stroke dash offset: %s"), GetShapeName(shapeId), modifier.c_str());
+				LogWarningF(this, USTR("%ls: Invalid stroke dash offset: %ls"), GetShapeName(shapeId).c_str(), modifier.c_str());
 				dashOffset = 0.0f;
 			}
 
@@ -714,7 +756,7 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 			}
 			else
 			{
-				LogErrorF(this, USTR("%s: Stroke has invalid parameters: %s"), GetShapeName(shapeId),
+				LogErrorF(this, USTR("%ls: Stroke has invalid parameters: %ls"), GetShapeName(shapeId).c_str(),
 					UString(option.ConsumeRest(StringParser::SkipWhitespace)).c_str());
 			}
 		}
@@ -722,7 +764,7 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 		{
 			if (recursive)
 			{
-				LogNoticeF(this, USTR("%s: Extend cannot be used recursively"), GetShapeName(shapeId));
+				LogNoticeF(this, USTR("%ls: Extend cannot be used recursively"), GetShapeName(shapeId).c_str());
 				continue;
 			}
 
@@ -740,7 +782,7 @@ void MeterShape::ParseModifiers(Gfx::Shape& shape, StringParser& modifiers, Conf
 		}
 		else if (!ParseTransformModifers(parser, shape, option, shapeId))
 		{
-			LogErrorF(this, USTR("%s: Invalid shape modifier: %s"), GetShapeName(shapeId),
+			LogErrorF(this, USTR("%ls: Invalid shape modifier: %ls"), GetShapeName(shapeId).c_str(),
 				UString(option.ConsumeRest(StringParser::SkipWhitespace)).c_str());
 		}
 	}
@@ -764,7 +806,7 @@ bool MeterShape::ParseTransformModifers(ConfigParser& parser, Gfx::Shape& shape,
 		}
 		else
 		{
-			LogWarningF(this, USTR("%s: Offset has too few parameters"), GetShapeName(shapeId));
+			LogWarningF(this, USTR("%ls: Offset has too few parameters"), GetShapeName(shapeId).c_str());
 		}
 
 		return true;
@@ -782,7 +824,7 @@ bool MeterShape::ParseTransformModifers(ConfigParser& parser, Gfx::Shape& shape,
 		}
 		else
 		{
-			LogWarningF(this, USTR("%s: Rotate has too few parameters"), GetShapeName(shapeId));
+			LogWarningF(this, USTR("%ls: Rotate has too few parameters"), GetShapeName(shapeId).c_str());
 		}
 
 		return true;
@@ -801,7 +843,7 @@ bool MeterShape::ParseTransformModifers(ConfigParser& parser, Gfx::Shape& shape,
 		}
 		else
 		{
-			LogWarningF(this, USTR("%s: Scale has too few parameters"), GetShapeName(shapeId));
+			LogWarningF(this, USTR("%ls: Scale has too few parameters"), GetShapeName(shapeId).c_str());
 		}
 
 		return true;
@@ -820,7 +862,7 @@ bool MeterShape::ParseTransformModifers(ConfigParser& parser, Gfx::Shape& shape,
 		}
 		else
 		{
-			LogWarningF(this, USTR("%s: Skew has too few parameters"), GetShapeName(shapeId));
+			LogWarningF(this, USTR("%ls: Skew has too few parameters"), GetShapeName(shapeId).c_str());
 		}
 
 		return true;
@@ -843,16 +885,34 @@ bool MeterShape::ParseTransformModifers(ConfigParser& parser, Gfx::Shape& shape,
 			}
 
 			StringParser transformType(*value);
-			if (transformType.Consume(USTR("Rotate"))) type = Gfx::TransformType::Rotate;
-			else if (transformType.Consume(USTR("Scale"))) type = Gfx::TransformType::Scale;
-			else if (transformType.Consume(USTR("Skew"))) type = Gfx::TransformType::Skew;
-			else if (transformType.Consume(USTR("Offset"))) type = Gfx::TransformType::Offset;
+			if (transformType.Consume(USTR("Rotate")))
+			{
+				type = Gfx::TransformType::Rotate;
+			}
+			else if (transformType.Consume(USTR("Scale")))
+			{
+				type = Gfx::TransformType::Scale;
+			}
+			else if (transformType.Consume(USTR("Skew")))
+			{
+				type = Gfx::TransformType::Skew;
+			}
+			else if (transformType.Consume(USTR("Offset")))
+			{
+				type = Gfx::TransformType::Offset;
+			}
 
-			if (type == Gfx::TransformType::Invalid) LogWarningF(this, USTR("%s: Invalid transform type: %s"), GetShapeName(shapeId), UString(*value).c_str());
-			else if (!shape.AddToTransformOrder(type)) LogWarningF(this, USTR("%s: TransformOrder cannot have duplicates"), GetShapeName(shapeId));
+			if (type == Gfx::TransformType::Invalid)
+			{
+				LogWarningF(this, USTR("%ls: Invalid transform type: %ls"), GetShapeName(shapeId).c_str(), UString(*value).c_str());
+			}
+			else if (!shape.AddToTransformOrder(type))
+			{
+				LogWarningF(this, USTR("%ls: TransformOrder cannot have duplicates"), GetShapeName(shapeId).c_str());
+			}
 		}
 
-		if (!ordered) LogWarningF(this, USTR("%s: TransformOrder has too few parameters"), GetShapeName(shapeId));
+		if (!ordered) LogWarningF(this, USTR("%ls: TransformOrder has too few parameters"), GetShapeName(shapeId).c_str());
 
 		return true;
 	}
@@ -948,6 +1008,7 @@ bool MeterShape::ParseGradient(Gfx::Shape& shape, ConfigParser& parser, Gfx::Bru
 
 			return true;
 		}
+	default: break;
 	}
 
 	return false;
@@ -999,7 +1060,7 @@ bool MeterShape::ParsePath(ConfigParser& parser, UStringView options, Gfx::FillM
 
 			const FLOAT dx = x - currentPoint.x;
 			const FLOAT dy = y - currentPoint.y;
-			FLOAT xRadius = std::sqrtf(dx * dx + dy * dy) / 2.0f;
+			FLOAT xRadius = std::sqrt(dx * dx + dy * dy) / 2.0f;
 			FLOAT angle = 0.0f;
 			bool sweep = true;
 			bool size = true;
@@ -1060,7 +1121,7 @@ bool MeterShape::ParsePath(ConfigParser& parser, UStringView options, Gfx::FillM
 		}
 		else
 		{
-			LogErrorF(this, USTR("%s: Invalid Path type: %s"), GetShapeName(shapeId), UString(*param).c_str());
+			LogErrorF(this, USTR("%ls: Invalid Path type: %ls"), GetShapeName(shapeId).c_str(), UString(*param).c_str());
 			error = true;
 			break;
 		}

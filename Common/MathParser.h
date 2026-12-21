@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include <Windows.h>
 #include "String.h"
+#include "WinTypes.h"
 
 class MathParser
 {

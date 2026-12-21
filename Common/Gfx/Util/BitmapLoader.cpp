@@ -1,6 +1,7 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Canvas.h"
 #include "Gfx/Canvas.h"
 #include "Gfx/Util/BitmapLoader.h"
 #include "Gfx/Bitmap.h"
@@ -88,9 +89,9 @@ HRESULT BitmapLoader::LoadBitmapFromFile(const Canvas& canvas, Bitmap* bitmap)
 			d2dbitmap.GetAddressOf());
 		if (FAILED(hr)) return cleanup(hr);
 
-		bitmap->AddSegment(d2dbitmap, 0, 0, width, height);
+		PlatformBitmap::AddSegment(*bitmap, d2dbitmap, 0, 0, width, height);
 
-		bitmap->SetSize(width, height);
+		PlatformBitmap::SetSize(*bitmap, width, height);
 		return cleanup(S_OK);
 	}
 
@@ -115,11 +116,11 @@ HRESULT BitmapLoader::LoadBitmapFromFile(const Canvas& canvas, Bitmap* bitmap)
 				d2dbitmap.GetAddressOf());
 			if (FAILED(hr)) return cleanup(hr);
 
-			bitmap->AddSegment(d2dbitmap, rcClip);
+			PlatformBitmap::AddSegment(*bitmap, d2dbitmap, rcClip);
 		}
 	}
 
-	bitmap->SetSize(width, height);
+	PlatformBitmap::SetSize(*bitmap, width, height);
 	return cleanup(S_OK);
 }
 
@@ -172,36 +173,9 @@ HRESULT BitmapLoader::LoadBitmapFromIcon(const Canvas& canvas, Bitmap* bitmap, H
 	hr = canvas.m_Target->CreateBitmapFromWicBitmap(convertedSource.Get(), nullptr, d2dbitmap.GetAddressOf());
 	if (FAILED(hr)) return hr;
 
-	bitmap->AddSegment(d2dbitmap, 0, 0, width, height);
-	bitmap->SetSize(width, height);
+	PlatformBitmap::AddSegment(*bitmap, d2dbitmap, 0, 0, width, height);
+	PlatformBitmap::SetSize(*bitmap, width, height);
 	return S_OK;
-}
-
-bool BitmapLoader::HasFileChanged(Bitmap* bitmap, const UString& file)
-{
-	if (file.empty() || file != bitmap->GetPath()) return true;
-
-	HANDLE fileHandle = CreateFile(
-		file.c_str(),
-		GENERIC_READ, FILE_SHARE_READ,
-		nullptr,
-		OPEN_EXISTING,
-		FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN,
-		nullptr);
-	if (fileHandle == INVALID_HANDLE_VALUE) return true;
-
-	const DWORD fileSize = GetFileSize(fileHandle, nullptr);
-	if (fileSize == INVALID_FILE_SIZE || fileSize != bitmap->GetFileSize())
-	{
-		CloseHandle(fileHandle);
-		return true;
-	}
-
-	ULONGLONG fileTime = 0;
-	BOOL lastWrite = GetFileTime(fileHandle, nullptr, nullptr, (LPFILETIME)&fileTime);
-	CloseHandle(fileHandle);
-
-	return lastWrite ? (fileTime != bitmap->GetFileTime()) : true;
 }
 
 HRESULT BitmapLoader::GetFileInfo(const UString& path, FileInfo* fileInfo)

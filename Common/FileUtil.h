@@ -3,6 +3,8 @@
 #pragma once
 
 #include "String.h"
+#include "WinTypes.h"
+#include <vector>
 #include <memory>
 
 namespace FileUtil {
@@ -13,6 +15,27 @@ enum class Encoding : BYTE
 	UTF8,
 	UTF16LE
 };
+
+enum class PathType
+{
+	Missing,
+	File,
+	Directory,
+	Error
+};
+
+extern const Encoding DefaultEncoding;
+
+PathType GetPathType(const UString& path);
+#ifdef _WIN32
+bool ReadBytes(const UString& path, std::vector<BYTE>& bytes);
+#endif
+bool WriteFullFile(const UString& path, const std::vector<BYTE>& bytes);
+bool LooksLikeUtf16LE(const BYTE* data, size_t size);
+
+// The caller supplies space for one WCHAR per byte, or one per two bytes for UTF-16LE.
+size_t DecodeText(const BYTE* data, size_t size, Encoding encoding, WCHAR* output);
+bool AppendEncodedText(UStringView text, Encoding encoding, std::vector<BYTE>& bytes);
 
 Encoding GetEncoding(const BYTE* buffer, const size_t& size);
 

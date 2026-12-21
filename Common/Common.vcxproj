@@ -31,15 +31,23 @@
     <ClCompile Include="Dialog.cpp" />
     <ClCompile Include="DirectoryWatcher.cpp" />
     <ClCompile Include="DateTimeParser.cpp" />
+    <ClCompile Include="CriticalSection_Win.cpp" />
     <ClCompile Include="DpiUtil.cpp" />
     <ClCompile Include="FileUtil.cpp" />
-    <ClCompile Include="Gfx\Canvas.cpp" />
+    <ClCompile Include="FileUtil_Win.cpp" />
     <ClCompile Include="Gfx\Bitmap.cpp" />
-    <ClCompile Include="Gfx\Svg.cpp" />
+    <ClCompile Include="Gfx\Bitmap_Win.cpp" />
+    <ClCompile Include="Gfx\Canvas.cpp" />
+    <ClCompile Include="Gfx\Canvas_Win.cpp" />
     <ClCompile Include="Gfx\FontCollection.cpp" />
+    <ClCompile Include="Gfx\FontCollection_Win.cpp" />
     <ClCompile Include="Gfx\RenderTexture.cpp" />
+    <ClCompile Include="Gfx\RenderTexture_Win.cpp" />
     <ClCompile Include="Gfx\Shape.cpp" />
+    <ClCompile Include="Gfx\Shape_Win.cpp" />
+    <ClCompile Include="Gfx\Svg.cpp" />
     <ClCompile Include="Gfx\TextFormat.cpp" />
+    <ClCompile Include="Gfx\TextFormat_Win.cpp" />
     <ClCompile Include="Gfx\Util\BitmapLoader.cpp" />
     <ClCompile Include="Gfx\Util\EffectStream.cpp" />
     <ClCompile Include="Gfx\Util\Geometry.cpp" />
@@ -61,6 +69,10 @@
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="StringParser.cpp" />
+    <ClCompile Include="Clipboard_Win.cpp" />
+    <ClCompile Include="InputUtil_Win.cpp" />
+    <ClCompile Include="HardwareUtil_Win.cpp" />
+    <ClCompile Include="TimeUtil_Win.cpp" />
     <ClCompile Include="StringUtil.cpp" />
     <ClCompile Include="WindowsTheme.cpp" />
   </ItemGroup>
@@ -71,19 +83,30 @@
     <ClInclude Include="Dialog.h" />
     <ClInclude Include="DirectoryWatcher.h" />
     <ClInclude Include="DateTimeParser.h" />
+    <ClInclude Include="Clipboard.h" />
+    <ClInclude Include="InputUtil.h" />
+    <ClInclude Include="HardwareUtil.h" />
+    <ClInclude Include="TimeUtil.h" />
+    <ClInclude Include="WinTypes.h" />
     <ClInclude Include="DpiUtil.h" />
     <ClInclude Include="FileUtil.h" />
     <ClInclude Include="Gfx\Canvas.h" />
+    <ClInclude Include="Gfx\Canvas_Win.h" />
     <ClInclude Include="Gfx\Bitmap.h" />
+    <ClInclude Include="Gfx\Bitmap_Win.h" />
     <ClInclude Include="Gfx\Svg.h" />
     <ClInclude Include="Gfx\FontCollection.h" />
+    <ClInclude Include="Gfx\FontCollection_Win.h" />
     <ClInclude Include="Gfx\RenderTexture.h" />
     <ClInclude Include="Gfx\Shape.h" />
+    <ClInclude Include="Gfx\Shape_Win.h" />
     <ClInclude Include="Gfx\TextFormat.h" />
+    <ClInclude Include="Gfx\TextFormat_Win.h" />
     <ClInclude Include="Gfx\TextInlineOption.h" />
     <ClInclude Include="Gfx\Util\BitmapLoader.h" />
     <ClInclude Include="Gfx\Util\EffectStream.h" />
     <ClInclude Include="Gfx\Types.h" />
+    <ClInclude Include="Gfx\Types_Win.h" />
     <ClInclude Include="Gfx\GradientStopCollection.h" />
     <ClInclude Include="Gfx\Util\D2DConvert.h" />
     <ClInclude Include="Gfx\Util\D2DGradientStops.h" />
@@ -92,6 +115,7 @@
     <ClInclude Include="Gfx\Util\DWriteFontFileEnumerator.h" />
     <ClInclude Include="Gfx\Util\DWriteHelpers.h" />
     <ClInclude Include="IniFile.h" />
+    <ClInclude Include="WideString.h" />
     <ClInclude Include="ScopedFunction.h" />
     <ClInclude Include="MathParser.h" />
     <ClInclude Include="Map.h" />
@@ -113,6 +137,11 @@
     <ClInclude Include="UnitTest.h" />
     <ClInclude Include="Version.h" />
     <ClInclude Include="WindowsTheme.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ThirdParty\ThirdParty_Fmt.vcxproj">
+      <Project>{924a5b6a-6358-4fa8-a899-f7c4850606d5}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

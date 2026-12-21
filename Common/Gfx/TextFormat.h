@@ -4,50 +4,18 @@
 
 #include "Types.h"
 #include "TextInlineOption.h"
-#include <Windows.h>
-#include <memory>
 #include "../String.h"
-#include <variant>
 #include <vector>
-#include <d2d1_1.h>
-#include <dwrite_1.h>
-#include <wrl/client.h>
+
+#ifdef _WIN32
+#include "TextFormat_Win.h"
+#else
+#include "TextFormat_Mac.h"
+#endif  // _WIN32
 
 namespace Gfx {
 
 class FontCollection;
-
-// The brushes a gradient option draws with. Since a range can be spread across several lines, it is
-// split into the inner ranges the layout puts it on, each with a brush of its own.
-struct InlineGradientCache
-{
-	struct Sub
-	{
-		std::vector<DWRITE_TEXT_RANGE> innerRanges;
-		std::vector<Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush>> brushes;
-	};
-
-	// One entry per range the option applies to.
-	std::vector<Sub> subs;
-};
-
-// The bitmap a shadow option is built from. It is kept between draws, and only recreated when the
-// position or the DPI it was drawn at changes.
-struct InlineShadowCache
-{
-	Microsoft::WRL::ComPtr<ID2D1Bitmap> bitmap;
-	Microsoft::WRL::ComPtr<ID2D1BitmapRenderTarget> bitmapTarget;
-	Gfx::Rect previousPosition = Gfx::Rect(-1.0f, -1.0f, -1.0f, -1.0f);
-};
-
-// An inline option as it is used: the option itself, the ranges of the text it applies to, and the
-// device resources built from it, for the two options that have any.
-struct TextInlineOptionState
-{
-	TextInlineOption option;
-	std::vector<DWRITE_TEXT_RANGE> ranges;
-	std::variant<std::monostate, InlineGradientCache, InlineShadowCache> cache;
-};
 
 enum class HorizontalAlignment : BYTE
 {
@@ -64,8 +32,8 @@ enum class VerticalAlignment : BYTE
 	Bottom
 };
 
-// Provides text formatting through DirectWrite.
-class TextFormat final
+// Provides text formatting.
+class TextFormat final : private PlatformTextFormat
 {
 public:
 	TextFormat();
@@ -75,11 +43,10 @@ public:
 	TextFormat& operator=(TextFormat other) = delete;
 
 	bool IsInitialized() const { return m_TextFormat != nullptr; }
+
 	void InvalidateDeviceResources();
 
-	void SetProperties(
-		const WCHAR* fontFamily, FLOAT size, bool bold, bool italic,
-		FontCollection* fontCollection);
+	void SetProperties(const UChar* fontFamily, FLOAT size, bool bold, bool italic, FontCollection* fontCollection);
 
 	void SetFontWeight(int weight);
 
@@ -105,11 +72,27 @@ public:
 	void SetInlineRanges(const std::vector<std::vector<TextInlineRange>>& ranges);
 
 	size_t GetInlineOptionCount() const { return m_InlineOptions.size(); }
-	const UString& GetInlinePattern(const size_t index) const { return m_InlineOptions[index].option.pattern; }
+	const UString& GetInlinePattern(size_t index) const { return m_InlineOptions[index].option.pattern; }
 
 private:
 	friend class Canvas;
+	friend class PlatformCanvas;
 
+	HorizontalAlignment m_HorizontalAlignment = HorizontalAlignment::Left;
+	VerticalAlignment m_VerticalAlignment = VerticalAlignment::Top;
+	int m_FontWeight = -1;
+	bool m_Trimming = false;
+	bool m_WordWrap = false;
+	UString m_LastString;
+	FontCollection* m_FontCollection = nullptr;
+
+	// Returns |srcStr| as-is unless an inline case option applies, in which case the transformed
+	// text is built in |buffer| and that is returned instead. The returned reference is only valid
+	// for as long as both |srcStr| and |buffer| are.
+	const UString& ApplyInlineCase(const UString& srcStr, UString& buffer) const;
+	void ApplyCase(UString& text, size_t index, CaseType type) const;
+
+#ifdef _WIN32
 	friend class Common_Gfx_TextFormat_Test;
 
 	void Dispose();
@@ -137,51 +120,20 @@ private:
 
 	// These two reach for a font collection and the DirectWrite factory, which is why they are not
 	// free functions like the rest of the layout options.
-	void ApplyInlineFace(IDWriteTextLayout* layout, const std::vector<DWRITE_TEXT_RANGE>& ranges,
-		const InlineSetting::Face& setting) const;
-	void ApplyInlineTypography(IDWriteTextLayout* layout, const std::vector<DWRITE_TEXT_RANGE>& ranges,
-		const InlineSetting::Typography& setting) const;
+	void ApplyInlineFace(IDWriteTextLayout* layout, const std::vector<DWRITE_TEXT_RANGE>& ranges, const InlineSetting::Face& setting) const;
+	void ApplyInlineTypography(IDWriteTextLayout* layout, const std::vector<DWRITE_TEXT_RANGE>& ranges, const InlineSetting::Typography& setting) const;
 	void ApplyInlineColoring(ID2D1DeviceContext* target, const Gfx::Point* point);
 
-	// Returns |srcStr| as-is unless an inline case option applies, in which case the transformed
-	// text is built in |buffer| and that is returned instead. The returned reference is only valid
-	// for as long as both |srcStr| and |buffer| are.
-	const UString& ApplyInlineCase(const UString& srcStr, UString& buffer);
-
-	void ApplyInlineShadow(ID2D1DeviceContext* target, ID2D1SolidColorBrush* solidBrush,
-		const UINT32 strLen, const Gfx::Rect& drawRect);
+	void ApplyInlineShadow(ID2D1DeviceContext* target, ID2D1SolidColorBrush* solidBrush, const UINT32 strLen, const Gfx::Rect& drawRect);
 	void ResetGradientPosition(const Gfx::Point* point);
 	void ResetInlineColoring(ID2D1SolidColorBrush* solidColor, const UINT32 strLen);
-
-	HorizontalAlignment m_HorizontalAlignment;
-	VerticalAlignment m_VerticalAlignment;
-
-	Microsoft::WRL::ComPtr<IDWriteTextFormat> m_TextFormat;
-	Microsoft::WRL::ComPtr<IDWriteFont> m_Font;
-
-	Microsoft::WRL::ComPtr<IDWriteTextLayout> m_TextLayout;
-	Microsoft::WRL::ComPtr<IDWriteInlineObject> m_InlineEllipsis;
-
-	UString m_LastString;
-
-	int m_FontWeight;
-	bool m_HasWeightChanged;
-
-	// Used to emulate GDI+ behaviour.
-	float m_ExtraHeight;
-	float m_LineGap;
-
-	// Contain the values passed to the last call of SetTrimming().
-	bool m_Trimming;
-	bool m_WordWrap;
-
-	// Contains all the inline options for the layout.
-	std::vector<TextInlineOptionState> m_InlineOptions;
-	bool m_HasInlineOptionsChanged;
-
-	// Only used by the 'Face' option, to look a font family up before falling back to the system
-	// collection. Owned by the skin, and set with the rest of the properties.
-	FontCollection* m_FontCollection;
+#else
+	void ClearLayout();
+	bool CreateLayout(const UString& text, float maxWidth, float maxHeight, bool wrap, bool trim, bool gdiEmulation);
+	void ApplyInlineFormatting(CFMutableAttributedStringRef attributed) const;
+	CTFontRef ResolveFont(CFStringRef name, CGFloat size, int weight, bool italic, bool preferLocal = false) const;
+	void DrawLine(CGContextRef context, const Line& line, const Gfx::Color& color, bool applyInlineFormatting) const;
+#endif  // _WIN32
 };
 
 }  // namespace Gfx

@@ -35,9 +35,9 @@ constexpr IniValueID MakeIniValueID(IniSectionID section, IniOptionID option)
 template <size_t N>
 struct FixedWString
 {
-	wchar_t value[N];
+	UChar value[N];
 
-	constexpr FixedWString(const wchar_t (&string)[N]) : value{}
+	constexpr FixedWString(const UChar (&string)[N]) : value{}
 	{
 		for (size_t i = 0; i < N; ++i)
 		{
@@ -49,7 +49,7 @@ struct FixedWString
 	{
 		for (size_t i = 0; i < N; ++i)
 		{
-			value[i] = static_cast<wchar_t>(string[i]);
+			value[i] = static_cast<UChar>(string[i]);
 		}
 	}
 

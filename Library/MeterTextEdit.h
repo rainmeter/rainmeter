@@ -4,6 +4,7 @@
 
 #include "../Common/String.h"
 #include "../Common/Gfx/Types.h"
+#include "../Common/InputUtil.h"
 #include "MeterStringBase.h"
 
 class Pcre;
@@ -25,17 +26,20 @@ public:
 	MeterTextEdit(const MeterTextEdit& other) = delete;
 	MeterTextEdit& operator=(MeterTextEdit other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeterTextEdit>(); }
+	virtual UINT GetTypeID() override { return TypeID<MeterTextEdit>(); }
 
-	virtual void Initialize();
+	virtual void Initialize() override;
 	virtual void InvalidateDeviceResources() override;
-	virtual bool Update();
-	virtual bool Draw(Gfx::Canvas& canvas);
+	virtual bool Update() override;
+	virtual bool Draw(Gfx::Canvas& canvas) override;
 
 	// |false| when configured in a way editing cannot support: still draws, takes no input.
 	bool AcceptsInput() const { return m_AcceptsInput; }
+	bool AcceptsTextInput() const { return m_AcceptsInput && !m_ReadOnly; }
 
-	bool IsSubmitKey(WPARAM key) const;
+	using Key = InputUtil::Key;
+
+	bool IsSubmitKey(Key key) const;
 
 	// Runs OnSubmitAction. Nothing may be touched afterwards: the action may refresh or close the
 	// skin, which destroys this meter, so the caller redraws before calling.
@@ -63,10 +67,22 @@ public:
 	// shift-click or a drag does.
 	bool SetCaretFromPoint(int x, int y, bool extend = false);
 
+	bool GetInputCaretRect(Gfx::Rect& rect);
+	UINT32 GetInputIndexAtPoint(const Gfx::Point& point);
+
 	// Routed here by the skin while this meter holds the caret. Return true if the input was
 	// consumed and a redraw is needed.
 	bool HandleChar(WCHAR ch);
-	bool HandleKeyDown(WPARAM key, bool ctrl, bool shift);
+	bool HandleText(const UString& text);
+	bool HandleKeyDown(Key key, bool ctrl, bool shift);
+
+	void SetMarkedText(const UString& text, UINT32 selectedOffset);
+	void ClearMarkedText();
+
+	UString GetInputDisplayText() const;
+
+	UINT32 GetSelectionStart() const { return std::min(m_CaretPos, m_SelectionAnchor); }
+	UINT32 GetSelectionEnd() const { return std::max(m_CaretPos, m_SelectionAnchor); }
 
 	// Selects the word (or, failing that, the run of whitespace) around the caret.
 	bool SelectWordAtCaret();
@@ -96,6 +112,8 @@ protected:
 	void BindMeasures(ConfigParser::OptionReader& reader) override;
 
 private:
+	friend class Skin;
+
 	void FocusBang();
 	void SelectBang(int index, int length);
 	void SelectAllBang();
@@ -159,8 +177,6 @@ private:
 	// to draw, and only when the font changes, since nothing else can change the answer.
 	void UpdatePasswordChar();
 
-	UINT32 GetSelectionStart() const { return std::min(m_CaretPos, m_SelectionAnchor); }
-	UINT32 GetSelectionEnd() const { return std::max(m_CaretPos, m_SelectionAnchor); }
 	bool HasSelection() const { return m_CaretPos != m_SelectionAnchor; }
 
 	// Moves the caret, collapsing the selection onto it unless |extend| is set. |trailing| says
@@ -290,6 +306,9 @@ private:
 	std::vector<EditSnapshot> m_UndoStack;
 	std::vector<EditSnapshot> m_RedoStack;
 	EditKind m_LastEditKind;
+
+	UString m_MarkedText;
+	UINT32 m_MarkedCaret = 0;
 
 	// What UpdateAutoSizeForText() measured the last time, so it can leave the metrics alone when
 	// nothing that goes into them changed. Which of the two texts it was counts as much as the

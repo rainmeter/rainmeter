@@ -5,11 +5,15 @@
 #include "GradientStopCollection.h"
 #include "Util/Geometry.h"
 #include <array>
-#include <d2d1_1.h>
 #include <memory>
 #include <optional>
-#include <wrl/client.h>
 #include <vector>
+
+#ifdef _WIN32
+#include "Shape_Win.h"
+#else
+#include "Shape_Mac.h"
+#endif  // _WIN32
 
 namespace Gfx {
 
@@ -35,7 +39,7 @@ enum class BrushType : BYTE
 	//Image
 };
 
-class Shape
+class Shape : private PlatformShape
 {
 public:
 	Shape(const Shape& other);
@@ -95,10 +99,6 @@ public:
 	void ClosePath(Gfx::FigureEnd ending);
 
 private:
-	D2D1_MATRIX_3X2_F GetShapeMatrix() const;
-	Microsoft::WRL::ComPtr<ID2D1Brush> GetFillBrush(ID2D1DeviceContext* target);
-	Microsoft::WRL::ComPtr<ID2D1Brush> GetStrokeFillBrush(ID2D1DeviceContext* target);
-
 	friend class Canvas;
 
 	Shape() = default;
@@ -113,6 +113,8 @@ private:
 
 	struct GradientData
 	{
+		void GetRadialParameters(const Gfx::Rect& bounds, Gfx::Point& offset, Gfx::Point& center, Gfx::Point& radius) const;
+
 		FLOAT linearAngle = 0.0f;
 		Gfx::Point radialOffset = Gfx::Point(0.0f, 0.0f);
 		Gfx::Point radialCenter = Gfx::Point(0.0f, 0.0f);
@@ -121,7 +123,7 @@ private:
 		bool altGamma = false;
 	};
 
-	struct BrushData
+	struct BrushData : PlatformShapeBrush
 	{
 		BrushData(const Gfx::Color& defaultColor) : color(defaultColor) {}
 		void CopyFrom(const BrushData& other);
@@ -134,34 +136,18 @@ private:
 		BrushType type = BrushType::Solid;
 		Gfx::Color color = Gfx::Color(Gfx::Color::White);
 		std::unique_ptr<GradientData> gradient{};
-		Microsoft::WRL::ComPtr<ID2D1Brush> brush;
-		bool changed = true;
 	};
 
-	struct StrokeData
+	struct StrokeData : PlatformShapeStroke
 	{
 		void CopyFrom(const StrokeData& other);
 
 		BrushData fill{ Gfx::Color(Gfx::Color::Black) };
-		Microsoft::WRL::ComPtr<ID2D1StrokeStyle1> style;
+
 		std::vector<FLOAT> customDashes;
 		Gfx::StrokeProperties properties;
 		FLOAT width = 1.0f;
 	};
-
-	struct PathData
-	{
-		Microsoft::WRL::ComPtr<ID2D1GeometrySink> sink;
-		Microsoft::WRL::ComPtr<ID2D1PathGeometry> path;
-	};
-
-	Microsoft::WRL::ComPtr<ID2D1Brush> GetBrush(ID2D1DeviceContext* target, BrushData& data);
-
-	void CreateSolidBrush(ID2D1DeviceContext* target, Microsoft::WRL::ComPtr<ID2D1Brush>& brush, const Gfx::Color& color);
-	void CreateLinearGradient(ID2D1DeviceContext* target, ID2D1GradientStopCollection* collection,
-		Microsoft::WRL::ComPtr<ID2D1Brush>& brush, const FLOAT angle);
-	void CreateRadialGradient(
-		ID2D1DeviceContext* target, ID2D1GradientStopCollection* collection, BrushData& data);
 
 	struct TransformModifiers
 	{
@@ -181,21 +167,34 @@ private:
 		bool scaleAnchorDefined = false;
 	};
 
+	static Gfx::Point GetTransformAnchor(const Gfx::Rect& bounds, Gfx::Point anchor, bool defined);
 	TransformModifiers& GetTransformModifiers();
 	StrokeData& GetStrokeData();
-	PathData& GetPathData();
 	FLOAT GetStrokeWidth() const;
-	ID2D1StrokeStyle1* GetStrokeStyle() const;
 
 	bool m_IsCombined = false;
 	StrokeType m_StrokeType = StrokeType::Default;
 
 	std::unique_ptr<TransformModifiers> m_TransformModifiers{};
 	std::unique_ptr<StrokeData> m_StrokeData{};
-	std::unique_ptr<PathData> m_PathData{};
-
 	BrushData m_Fill{ Gfx::Color(Gfx::Color::White) };
-	Microsoft::WRL::ComPtr<ID2D1Geometry> m_Geometry;
+
+#ifdef _WIN32
+	D2D1_MATRIX_3X2_F GetShapeMatrix() const;
+	Microsoft::WRL::ComPtr<ID2D1Brush> GetFillBrush(ID2D1DeviceContext* target);
+	Microsoft::WRL::ComPtr<ID2D1Brush> GetStrokeFillBrush(ID2D1DeviceContext* target);
+	Microsoft::WRL::ComPtr<ID2D1Brush> GetBrush(ID2D1DeviceContext* target, BrushData& data);
+
+	void CreateSolidBrush(ID2D1DeviceContext* target, Microsoft::WRL::ComPtr<ID2D1Brush>& brush, const Gfx::Color& color);
+	void CreateLinearGradient(ID2D1DeviceContext* target, ID2D1GradientStopCollection* collection, Microsoft::WRL::ComPtr<ID2D1Brush>& brush, const FLOAT angle);
+	void CreateRadialGradient(ID2D1DeviceContext* target, ID2D1GradientStopCollection* collection, BrushData& data);
+	PathData& GetPathData();
+	ID2D1StrokeStyle1* GetStrokeStyle() const;
+#else
+	CGAffineTransform GetShapeMatrix() const;
+	PathPtr CreateStrokePath(const CGAffineTransform* transform) const;
+	void Paint(CGContextRef context, CGPathRef path, const BrushData& brush, bool evenOdd, const Gfx::Rect& bounds, const CGAffineTransform* gradientTransform = nullptr) const;
+#endif  // _WIN32
 };
 
 } // Gfx

@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <Windows.h>
+#include "WinTypes.h"
 #include <memory>
 #include <optional>
 #include "String.h"
@@ -32,7 +32,7 @@
 // The compatible behavior includes:
 // - UTF-16LE is recognized with or without a BOM; UTF-16BE and odd-sized UTF-16LE input are
 //   rejected. BOMless input that is neither UTF-16LE nor strictly valid UTF-8 uses the process
-//   ANSI codepage.
+//   ANSI codepage on Windows and Windows-1252 on macOS.
 // - CR, LF and CRLF end lines.
 // - Names and values are trimmed only while their characters are at or below U+0020.
 // - A section starts at the first non-whitespace '[' and ends at the first ']' or the end of the
@@ -45,7 +45,7 @@
 // - Lookups are case-insensitive and use the first matching section and key. Enumeration keeps
 //   file order and original spelling.
 // - Writing preserves an existing file's ANSI, UTF-8 or UTF-16LE encoding. A missing file is
-//   created as ANSI without a BOM.
+//   created without a BOM using ANSI on Windows and UTF-8 on macOS.
 // - Writes update only the first match, preserve untouched text, append new keys and sections, and
 //   emit changed lines with CRLF.
 // - Replacing a value keeps the text before '=' and replaces everything after it.

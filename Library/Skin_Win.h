@@ -8,6 +8,7 @@
 #include "ConfigParser.h"
 #include "Group.h"
 #include "Mouse.h"
+#include "BevelType.h"
 #include "SkinPosition.h"
 #include "SkinSelectionOverlay.h"
 #include "../Common/Gfx/Canvas.h"
@@ -63,13 +64,6 @@ enum HIDEMODE
 	HIDEMODE_HIDE,
 	HIDEMODE_FADEIN,
 	HIDEMODE_FADEOUT
-};
-
-enum BEVELTYPE
-{
-	BEVELTYPE_NONE,
-	BEVELTYPE_UP,
-	BEVELTYPE_DOWN
 };
 
 enum RESIZEMODE
@@ -178,7 +172,10 @@ public:
 	void SetBlur(bool b) { m_Blur = b; }
 
 	void SetResizeWindowMode(RESIZEMODE mode) { if (m_ResizeWindow != RESIZEMODE_RESET || mode != RESIZEMODE_CHECK) m_ResizeWindow = mode; }
-	void RequestWindowSizeCheck() { if (m_DynamicWindowSize) SetResizeWindowMode(RESIZEMODE_CHECK); }
+	void RequestWindowSizeCheck(bool force = false) { if (force || m_DynamicWindowSize) SetResizeWindowMode(RESIZEMODE_CHECK); }
+
+	// Window resizing after explicit meter moves and visibility changes is handled by the caller.
+	void OnMeterBoundsChanged() {}
 
 	Gfx::Canvas& GetCanvas() { return m_Canvas; }
 	HWND GetWindow() { return m_Window; }
@@ -235,6 +232,7 @@ public:
 	RECT LogicalToPhysical(const RECT& rect) const;
 	POINT PhysicalToLogical(POINT point) const;
 	POINT PhysicalToRelativeLogical(POINT point) const;
+	POINT GetMousePosition() const;
 
 	HMONITOR GetWindowMonitor() const { return m_WindowMonitor; }
 	float GetScale() const { return m_EffectiveScale; }
@@ -449,6 +447,8 @@ private:
 	void SetFavorite(bool favorite);
 	void DeselectSkinsIfAppropriate(HWND hwnd);
 	void UpdateRelativeMeters();
+	bool UpdateMeterValue(Meter* meter, bool force);
+	bool DrawContainerTextures(Meter* container);
 
 	void ShowBlur();
 	void HideBlur();

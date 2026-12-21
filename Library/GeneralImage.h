@@ -6,6 +6,7 @@
 #include "../Common/Gfx/Bitmap.h"
 #include "../Common/Gfx/Util/EffectStream.h"
 #include "../Common/String.h"
+#include "ConfigParser.h"
 #include "Skin.h"
 #include "ImageCache.h"
 #include "ImageOptions.h"
@@ -50,8 +51,7 @@ public:
 		OptionCount
 	};
 
-	GeneralImage(const WCHAR* name = USTR("ImageName"), const WCHAR** optionArray = c_DefaultOptionArray,
-		bool disableTransform = false, Skin* skin = nullptr);
+	GeneralImage(const WCHAR* name = USTR("ImageName"), const WCHAR** optionArray = c_DefaultOptionArray, bool disableTransform = false, Skin* skin = nullptr);
 	~GeneralImage();
 
 	void DisposeImage();

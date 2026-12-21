@@ -22,10 +22,10 @@ public:
 	MeterStringBase(const MeterStringBase& other) = delete;
 	MeterStringBase& operator=(MeterStringBase other) = delete;
 
-	virtual int GetX(bool abs = false);
-	virtual int GetY(bool abs = false);
+	int GetX(bool abs = false) override;
+	int GetY(bool abs = false) override;
 
-	virtual void Initialize();
+	void Initialize() override;
 	virtual void InvalidateDeviceResources() override;
 
 	void SetNeedsTextMeasurement() { m_NeedsTextMeasurement = true; }
@@ -72,7 +72,7 @@ protected:
 
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 
-	virtual bool IsFixedSize(bool overwrite = false) { return overwrite; }
+	bool IsFixedSize(bool overwrite = false) override { return overwrite; }
 
 	// Applies |textCase| to |text| in place. The conversions map each UTF-16 unit onto one unit, so
 	// offsets into the text survive them, which is what lets TextEdit convert what it edits rather

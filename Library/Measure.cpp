@@ -2,18 +2,23 @@
 
 #include "StdAfx.h"
 #include "Measure.h"
+#include "MeasureTime.h"
+#include "MeasureCalc.h"
+#include "MeasureCPU.h"
+#include "MeasureMemory.h"
+#include "MeasurePhysicalMemory.h"
+#include "MeasureVirtualMemory.h"
+#include "../Common/WideString.h"
+#include "Skin.h"
+#ifdef _WIN32
 #include "MeasureActionTimer.h"
 #include "MeasureAdvancedCPU.h"
 #include "MeasureAudioLevel.h"
-#include "MeasureCPU.h"
 #include "MeasureCoreTemp.h"
 #include "MeasureMediaKey.h"
-#include "MeasureMemory.h"
 #include "MeasureMouse.h"
-#include "MeasurePhysicalMemory.h"
 #include "MeasurePerfMon.h"
 #include "MeasurePing.h"
-#include "MeasureVirtualMemory.h"
 #include "MeasureNetIn.h"
 #include "MeasureNetOut.h"
 #include "MeasureNetTotal.h"
@@ -34,9 +39,7 @@
 #include "MeasureResMon.h"
 #include "MeasureRunCommand.h"
 #include "MeasureString.h"
-#include "MeasureTime.h"
 #include "MeasureUsageMonitor.h"
-#include "MeasureCalc.h"
 #include "MeasureScript.h"
 #include "MeasureSpeedFan.h"
 #include "MeasureSysInfo.h"
@@ -48,6 +51,12 @@
 #include "Rainmeter.h"
 #include "Util.h"
 #include "Pcre.h"
+#endif
+#include "fmt/xchar.h"
+#include <algorithm>
+#include <cwctype>
+#include <iterator>
+#include "Logger.h"
 #include "../Common/StringParser.h"
 
 #define OVECCOUNT 300	// Should be a multiple of 3
@@ -123,8 +132,9 @@ void Measure::Initialize()
 // call this base implementation if they overwrite this method.
 void Measure::ReadOptions(ConfigParser::OptionReader& reader)
 {
-	auto& parser = m_Skin->GetParser();
+#ifdef _WIN32
 	bool oldOnChangeActionEmpty = m_OnChangeAction.empty();
+#endif
 
 	Section::ReadOptions(reader);
 
@@ -142,6 +152,7 @@ void Measure::ReadOptions(ConfigParser::OptionReader& reader)
 	m_MinValue = reader.ReadFloat<"MinValue">(m_MinValue);
 	m_MaxValue = reader.ReadFloat<"MaxValue">(m_MaxValue);
 
+#ifdef _WIN32
 	m_IfActions.ReadOptions(reader);
 
 	// The first time around, we read the conditions here. Subsequent rereads will be done in
@@ -152,6 +163,7 @@ void Measure::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	reader.ReadActionString<"OnChangeAction">(m_OnChangeAction);
+#endif
 
 	const UINT averageSize = reader.ReadUInt<"AverageSize">(0);
 	if (averageSize == 0)
@@ -165,22 +177,33 @@ void Measure::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	m_RegExpSubstitute = reader.ReadBool<"RegExpSubstitute">(false);
+#ifndef _WIN32
+	if (m_RegExpSubstitute)
+	{
+		LogWarningF(this, USTR("RegExpSubstitute is unsupported"));
+		return;
+	}
+
+#endif
 	UString subs = reader.ReadString<"Substitute">(USTR(""));
 	if (!subs.empty())
 	{
 		if (!ParseSubstitute(subs))
 		{
-			LogErrorF(this, USTR("Measure: Invalid Substitute=%s"), subs.c_str());
+			LogErrorF(this, USTR("Measure: Invalid Substitute=%ls"), subs.c_str());
 		}
 	}
 
+#ifdef _WIN32
 	if (m_Initialized &&
 		oldOnChangeActionEmpty && !m_OnChangeAction.empty())
 	{
 		DoChangeAction(false);
 	}
+#endif
 }
 
+#ifdef _WIN32
 // "Locale" uses the separators of the user's current locale, "Default" those used by numbers in
 // skin files.
 LocaleUtil::NumberFormat Measure::ReadNumberFormatOption(ConfigParser::OptionReader& reader)
@@ -196,6 +219,7 @@ LocaleUtil::NumberFormat Measure::ReadNumberFormatOption(ConfigParser::OptionRea
 
 	return LocaleUtil::NumberFormat::Default;
 }
+#endif
 
 void Measure::Disable()
 {
@@ -269,6 +293,7 @@ UStringView Measure::CheckSubstitute(UStringView buffer)
 			}
 		}
 	}
+#ifdef _WIN32
 	else
 	{
 		int ovector[300];
@@ -329,6 +354,7 @@ UStringView Measure::CheckSubstitute(UStringView buffer)
 			}
 		}
 	}
+#endif
 
 	return str;
 }
@@ -418,7 +444,8 @@ bool Measure::ParseSubstitute(UStringView buffer)
 				pattern = USTR("^$");
 			}
 
-			Substitute& substitute = m_Substitute.emplace_back(std::move(pattern), UString(*replacementValue));
+			[[maybe_unused]] auto& substitute = m_Substitute.emplace_back(std::move(pattern), UString(*replacementValue));
+#ifdef _WIN32
 			if (m_RegExpSubstitute)
 			{
 				const char* error;
@@ -429,6 +456,7 @@ bool Measure::ParseSubstitute(UStringView buffer)
 					LogNoticeF(this, USTR("Substitute: %S"), error);
 				}
 			}
+#endif
 		}
 
 		patternValue.reset();
@@ -490,6 +518,7 @@ bool Measure::Update(bool rereadOptions)
 
 		m_ValueAssigned = true;
 
+#ifdef _WIN32
 		// For the conditional options to work with the current measure value when using
 		// [MeasureName], we need to read the options after m_Value has been changed.
 		if (rereadOptions)
@@ -502,6 +531,7 @@ bool Measure::Update(bool rereadOptions)
 		{
 			m_IfActions.DoIfActions(*this, m_Value);
 		}
+#endif
 
 		return true;
 	}
@@ -510,7 +540,9 @@ bool Measure::Update(bool rereadOptions)
 		// Disabled measures have 0 as value
 		m_Value = 0.0;
 
+#ifdef _WIN32
 		m_IfActions.SetState(m_Value);
+#endif
 
 		return false;
 	}
@@ -578,11 +610,11 @@ UStringView Measure::GetFormattedValue(AUTOSCALE autoScale, double scale, int de
 
 	if (percentual)
 	{
-		FormatValue(buffer, _countof(buffer), 100.0 * GetRelativeValue(), decimals);
+		FormatValue(buffer, std::size(buffer), 100.0 * GetRelativeValue(), decimals);
 	}
 	else if (autoScale != AUTOSCALE_OFF)
 	{
-		GetScaledValue(autoScale, decimals, GetValue(), buffer, _countof(buffer));
+		GetScaledValue(autoScale, decimals, GetValue(), buffer, std::size(buffer));
 	}
 	else
 	{
@@ -590,12 +622,12 @@ UStringView Measure::GetFormattedValue(AUTOSCALE autoScale, double scale, int de
 
 		if (decimals == -1)
 		{
-			const int len = FormatValue(buffer, _countof(buffer), val, 5);
+			const int len = FormatValue(buffer, std::size(buffer), val, 5);
 			RemoveTrailingZero(buffer, len);
 		}
 		else
 		{
-			FormatValue(buffer, _countof(buffer), val, decimals);
+			FormatValue(buffer, std::size(buffer), val, decimals);
 		}
 	}
 
@@ -659,6 +691,7 @@ void Measure::RemoveTrailingZero(WCHAR* str, int strLen)
 	}
 }
 
+#ifdef _WIN32
 // Executes OnChangeAction if action is set.
 // If execute parameter is set to false, only updates old value with current value.
 void Measure::DoChangeAction(bool execute)
@@ -686,17 +719,39 @@ void Measure::DoChangeAction(bool execute)
 	}
 }
 
+#endif
+
 // Creates the given measure. This is the factory method for the measures.
 // If new measures are implemented this method needs to be updated.
 Measure* Measure::Create(const WCHAR* measure, Skin* skin, const WCHAR* name)
 {
-	// Comparison is caseinsensitive
-
-	if (_wcsicmp(USTR("CPU"), measure) == 0)
+	if (_wcsicmp(USTR("Time"), measure) == 0)
+	{
+		return new MeasureTime(skin, name);
+	}
+	else if (_wcsicmp(USTR("Calc"), measure) == 0)
+	{
+		return new MeasureCalc(skin, name);
+	}
+	else if (_wcsicmp(USTR("CPU"), measure) == 0)
 	{
 		return new MeasureCPU(skin, name);
 	}
-	else if (_wcsicmp(USTR("CoreTemp"), measure) == 0)
+	else if (_wcsicmp(USTR("Memory"), measure) == 0)
+	{
+		return new MeasureMemory(skin, name);
+	}
+	else if (_wcsicmp(USTR("PhysicalMemory"), measure) == 0)
+	{
+		return new MeasurePhysicalMemory(skin, name);
+	}
+	else if (_wcsicmp(USTR("SwapMemory"), measure) == 0)
+	{
+		return new MeasureVirtualMemory(skin, name);
+	}
+
+#ifdef _WIN32
+	if (_wcsicmp(USTR("CoreTemp"), measure) == 0)
 	{
 		return new MeasureCoreTemp(skin, name);
 	}
@@ -720,10 +775,6 @@ Measure* Measure::Create(const WCHAR* measure, Skin* skin, const WCHAR* name)
 	{
 		return new MeasureMediaKey(skin, name);
 	}
-	else if (_wcsicmp(USTR("Memory"), measure) == 0)
-	{
-		return new MeasureMemory(skin, name);
-	}
 	else if (_wcsicmp(USTR("Mouse"), measure) == 0)
 	{
 		return new MeasureMouse(skin, name);
@@ -744,10 +795,6 @@ Measure* Measure::Create(const WCHAR* measure, Skin* skin, const WCHAR* name)
 	{
 		return new MeasureNowPlaying(skin, name);
 	}
-	else if (_wcsicmp(USTR("PhysicalMemory"), measure) == 0)
-	{
-		return new MeasurePhysicalMemory(skin, name);
-	}
 	else if (_wcsicmp(USTR("PerfMon"), measure) == 0)
 	{
 		return new MeasurePerfMon(skin, name);
@@ -755,10 +802,6 @@ Measure* Measure::Create(const WCHAR* measure, Skin* skin, const WCHAR* name)
 	else if (_wcsicmp(USTR("Ping"), measure) == 0)
 	{
 		return new MeasurePing(skin, name);
-	}
-	else if (_wcsicmp(USTR("SwapMemory"), measure) == 0)
-	{
-		return new MeasureVirtualMemory(skin, name);
 	}
 	else if (_wcsicmp(USTR("FreeDiskSpace"), measure) == 0)
 	{
@@ -779,10 +822,6 @@ Measure* Measure::Create(const WCHAR* measure, Skin* skin, const WCHAR* name)
 	else if (_wcsicmp(USTR("Uptime"), measure) == 0)
 	{
 		return new MeasureUptime(skin, name);
-	}
-	else if (_wcsicmp(USTR("Time"), measure) == 0)
-	{
-		return new MeasureTime(skin, name);
 	}
 	else if (_wcsicmp(USTR("Plugin"), measure) == 0)
 	{
@@ -819,10 +858,6 @@ Measure* Measure::Create(const WCHAR* measure, Skin* skin, const WCHAR* name)
 	else if (_wcsicmp(USTR("RunCommand"), measure) == 0)
 	{
 		return new MeasureRunCommand(skin, name);
-	}
-	else if (_wcsicmp(USTR("Calc"), measure) == 0)
-	{
-		return new MeasureCalc(skin, name);
 	}
 	else if (_wcsicmp(USTR("Script"), measure) == 0)
 	{
@@ -866,11 +901,14 @@ Measure* Measure::Create(const WCHAR* measure, Skin* skin, const WCHAR* name)
 	}
 
 	LogErrorF(skin, USTR("Measure=%s is not valid in [%s]"), measure, name);
+#endif
 
 	return nullptr;
 }
 
+#ifdef _WIN32
 void Measure::Command(const UString& command)
 {
 	LogWarningF(this, USTR("!CommandMeasure: Not supported"));
 }
+#endif

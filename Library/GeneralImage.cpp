@@ -3,10 +3,19 @@
 #include "StdAfx.h"
 #include "GeneralImage.h"
 #include "Logger.h"
+#include "Skin.h"
+#ifdef _WIN32
 #include "../Common/PathUtil.h"
-#include "../Common/StringParser.h"
+#include "../Common/Gfx/Util/BitmapLoader.h"
 #include <commoncontrols.h>
+#else
+#include <filesystem>
+#endif  // _WIN32
+#include "../Common/StringParser.h"
+#include <algorithm>
+#include <cmath>
 
+#ifdef _WIN32
 namespace {
 
 struct SystemImage
@@ -83,7 +92,7 @@ HRESULT LoadSystemImage(const SystemImage& systemImage, Gfx::Bitmap* bitmap, con
 	{
 		// Convert the selected physical-sized icon to the requested logical size.
 		const float scale = targetWidth > 0 ? (float)imageWidth / targetWidth : 1.0f;
-		hr = bitmap->LoadFromIcon(canvas, icon, scale);
+		hr = Gfx::Util::BitmapLoader::LoadBitmapFromIcon(canvas, bitmap, icon, scale);
 	}
 
 	if (icon) DestroyIcon(icon);
@@ -91,6 +100,7 @@ HRESULT LoadSystemImage(const SystemImage& systemImage, Gfx::Bitmap* bitmap, con
 }
 
 }  // namespace
+#endif  // _WIN32
 
 // GrayScale Matrix
 const Gfx::ColorMatrix GeneralImage::c_GreyScaleMatrix({
@@ -169,7 +179,11 @@ Gfx::Bitmap* GeneralImage::GetImage()
 void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader, const WCHAR* imagePath)
 {
 	reader.ReadString(m_Path, m_OptionArray[OptionIndexImagePath], imagePath);
+#ifdef _WIN32
 	PathUtil::AppendBackslashIfMissing(m_Path);
+#else
+	std::replace(m_Path.begin(), m_Path.end(), USTR('\\'), USTR('/'));
+#endif  // _WIN32
 
 	if (!m_DisableTransform)
 	{
@@ -209,17 +223,17 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 			}
 			else
 			{
-				const UStringView sectionName = reader.FindSectionName();
-				LogErrorF(m_Skin, L"%s=%s is not valid in [%.*s]", m_OptionArray[OptionIndexImageCrop], crop.c_str(),
-					(int)sectionName.length(), sectionName.data());
+				const UString sectionName(reader.FindSectionName());
+				LogErrorF(m_Skin, USTR("%ls=%ls is not valid in [%ls]"), m_OptionArray[OptionIndexImageCrop], crop.c_str(),
+					sectionName.c_str());
 			}
 
 			if (m_Options.m_CropMode < ImageOptions::CROPMODE_TL || m_Options.m_CropMode > ImageOptions::CROPMODE_C)
 			{
 				m_Options.m_CropMode = ImageOptions::CROPMODE_TL;
-				const UStringView sectionName = reader.FindSectionName();
-				LogErrorF(m_Skin, L"%s=%s (origin) is not valid in [%.*s]", m_OptionArray[OptionIndexImageCrop], crop.c_str(),
-					(int)sectionName.length(), sectionName.data());
+				const UString sectionName(reader.FindSectionName());
+				LogErrorF(m_Skin, USTR("%ls=%ls (origin) is not valid in [%ls]"), m_OptionArray[OptionIndexImageCrop], crop.c_str(),
+					sectionName.c_str());
 			}
 		}
 	}
@@ -299,7 +313,7 @@ bool GeneralImage::LoadImage(const UString& imageName, bool createAlphaMask)
 		if (!handle || !handle->GetBitmap()->HasDeviceResources())
 		{
 			auto bitmap = std::make_unique<Gfx::Bitmap>(info.m_Path, 0, info.m_CreateAlphaMask);
-			if (SUCCEEDED(loader(bitmap.get())))
+			if (loader(bitmap.get()))
 			{
 				GetImageCache().Put(info, bitmap.release());
 				handle = GetImageCache().Get(info);
@@ -322,6 +336,7 @@ bool GeneralImage::LoadImage(const UString& imageName, bool createAlphaMask)
 		return true;
 	};
 
+#ifdef _WIN32
 	const auto systemImage = ParseSystemImage(imageName);
 	if (systemImage)
 	{
@@ -339,7 +354,7 @@ bool GeneralImage::LoadImage(const UString& imageName, bool createAlphaMask)
 
 		return loadImageIfNeeded(info, [&](Gfx::Bitmap* bitmap)
 		{
-			return LoadSystemImage(*systemImage, bitmap, m_Skin->GetCanvas());
+			return SUCCEEDED(LoadSystemImage(*systemImage, bitmap, m_Skin->GetCanvas()));
 		});
 	}
 
@@ -352,6 +367,14 @@ bool GeneralImage::LoadImage(const UString& imageName, bool createAlphaMask)
 	{
 		filename += USTR(".png");
 	}
+#else
+	UString name = imageName;
+	std::replace(name.begin(), name.end(), USTR('\\'), USTR('/'));
+	auto path = std::filesystem::path(m_Path) / std::filesystem::path(name);
+	if (!path.has_extension()) path += USTR(".png");
+	UString filename = path.u16string();
+	m_Skin->MakePathAbsolute(filename);
+#endif  // _WIN32
 
 	if (hasImage && !m_Bitmap->GetBitmap()->HasFileChanged(filename))
 	{
@@ -364,7 +387,7 @@ bool GeneralImage::LoadImage(const UString& imageName, bool createAlphaMask)
 	info.m_CreateAlphaMask = createAlphaMask;
 	if (!info.isValid())
 	{
-		LogErrorF(m_Skin, USTR("%s: Unable to open: %s"), m_Name, filename.c_str());
+		LogErrorF(m_Skin, USTR("%ls: Unable to open: %ls"), m_Name, filename.c_str());
 		DisposeImage();
 		return false;
 	}
@@ -410,23 +433,23 @@ Gfx::Size GeneralImage::ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* 
 			break;
 
 		case ImageOptions::CROPMODE_TR:
-			x = crop.left + imageW;
+			x = crop.left + size.width;
 			y = crop.top;
 			break;
 
 		case ImageOptions::CROPMODE_BR:
-			x = crop.left + imageW;
-			y = crop.top + imageH;
+			x = crop.left + size.width;
+			y = crop.top + size.height;
 			break;
 
 		case ImageOptions::CROPMODE_BL:
 			x = crop.left;
-			y = crop.top + imageH;
+			y = crop.top + size.height;
 			break;
 
 		case ImageOptions::CROPMODE_C:
-			x = crop.left + (imageW / 2.0f);
-			y = crop.top + (imageH / 2.0f);
+			x = crop.left + (size.width / 2.0f);
+			y = crop.top + (size.height / 2.0f);
 			break;
 		}
 
@@ -460,56 +483,35 @@ void GeneralImage::ApplyTransforms()
 	if (!handle || !handle->GetBitmap()->HasDeviceResources())
 	{
 		auto& canvas = m_Skin->GetCanvas();
-		auto* stream = bitmap->CreateEffectStream();
+		std::unique_ptr<Gfx::Util::EffectStream> stream(bitmap->CreateEffectStream());
 
-		// To preserve backwards compatibility, apply transforms in the following order:
-		// 1. Exif orientation
-		// 2. Crop
-		// 3. Tinting (greyscale first, then color matrix)
-		// 4. Transforms (GDI+ flips, then rotates)
-
+		// Apply EXIF orientation, crop, tint, flip and rotation in this order for compatibility.
 		if (m_Options.m_UseExifOrientation) stream->ApplyExifOrientation(canvas);
 
-		const auto crop = ApplyCrop(stream, bitmap);
+		const auto crop = ApplyCrop(stream.get(), bitmap);
 		auto* croppedBitmap = stream->ToBitmap(canvas, &crop);
-		if (!croppedBitmap)
-		{
-			delete stream;
-			stream = nullptr;
-			return;
-		}
+		if (!croppedBitmap) return;
 
+		std::unique_ptr<Gfx::Bitmap> cropped;
 		if (croppedBitmap != bitmap)
 		{
-			delete stream;
-			stream = croppedBitmap->CreateEffectStream();
+			cropped.reset(croppedBitmap);
+			stream.reset(croppedBitmap->CreateEffectStream());
 		}
 
 		if (m_Options.m_GreyScale) stream->Tint(canvas, c_GreyScaleMatrix);
-
 		if (m_Options.m_ColorMatrix != c_IdentityMatrix) stream->Tint(canvas, m_Options.m_ColorMatrix);
-
 		stream->Flip(canvas, m_Options.m_Flip);
-
 		if (m_Options.m_Rotate != 0.0f) stream->Rotate(canvas, m_Options.m_Rotate);
 
 		auto* newBitmap = stream->ToBitmap(canvas, nullptr);
+		stream.reset();
+		if (!newBitmap || newBitmap == bitmap) return;
 
-		delete stream;
-		stream = nullptr;
-
-		if (croppedBitmap != bitmap)
-		{
-			delete croppedBitmap;
-			croppedBitmap = nullptr;
-		}
-
-		if (newBitmap != nullptr)
-		{
-			GetImageCache().Put(m_Options, newBitmap);
-			handle = GetImageCache().Get(m_Options);
-			if (!handle) return;
-		}
+		// ToBitmap may return the cropped bitmap itself when there are no further effects.
+		if (newBitmap == cropped.get()) cropped.release();
+		GetImageCache().Put(m_Options, newBitmap);
+		handle = GetImageCache().Get(m_Options);
 	}
 
 	if (handle)

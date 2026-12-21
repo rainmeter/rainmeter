@@ -2,6 +2,7 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <ClCompile Include="DateTimeParser.cpp" />
+    <ClCompile Include="CriticalSection_Win.cpp" />
     <ClCompile Include="CharacterEntityReference.cpp" />
     <ClCompile Include="CrashDump.cpp" />
     <ClCompile Include="Dialog.cpp" />
@@ -14,11 +15,21 @@
     <ClCompile Include="PdhUtil.cpp" />
     <ClCompile Include="Platform.cpp" />
     <ClCompile Include="ShellDialog.cpp" />
+    <ClCompile Include="Clipboard_Win.cpp" />
+    <ClCompile Include="InputUtil_Win.cpp" />
+    <ClCompile Include="HardwareUtil_Win.cpp" />
+    <ClCompile Include="TimeUtil_Win.cpp" />
     <ClCompile Include="StringUtil.cpp" />
     <ClCompile Include="ControlTemplate.cpp" />
     <ClCompile Include="MathParser.cpp" />
     <ClCompile Include="ParseUtil.cpp" />
+    <ClCompile Include="Gfx\FontCollection_Win.cpp">
+      <Filter>Gfx</Filter>
+    </ClCompile>
     <ClCompile Include="Gfx\FontCollection.cpp">
+      <Filter>Gfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Gfx\TextFormat_Win.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
     <ClCompile Include="Gfx\TextFormat.cpp">
@@ -36,7 +47,11 @@
     <ClCompile Include="StdAfx.cpp" />
     <ClCompile Include="StringParser.cpp" />
     <ClCompile Include="FileUtil.cpp" />
+    <ClCompile Include="FileUtil_Win.cpp" />
     <ClCompile Include="IniFile.cpp" />
+    <ClCompile Include="Gfx\Canvas_Win.cpp">
+      <Filter>Gfx</Filter>
+    </ClCompile>
     <ClCompile Include="Gfx\Canvas.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
@@ -49,10 +64,16 @@
     <ClCompile Include="Gfx\Shape.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
+    <ClCompile Include="Gfx\Shape_Win.cpp">
+      <Filter>Gfx</Filter>
+    </ClCompile>
     <ClCompile Include="Gfx\Util\BitmapLoader.cpp">
       <Filter>Gfx\Util</Filter>
     </ClCompile>
     <ClCompile Include="Gfx\Bitmap.cpp">
+      <Filter>Gfx</Filter>
+    </ClCompile>
+    <ClCompile Include="Gfx\Bitmap_Win.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
     <ClCompile Include="Gfx\Svg.cpp">
@@ -64,10 +85,18 @@
     <ClCompile Include="Gfx\RenderTexture.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
+    <ClCompile Include="Gfx\RenderTexture_Win.cpp">
+      <Filter>Gfx</Filter>
+    </ClCompile>
     <ClCompile Include="WindowsTheme.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="DateTimeParser.h" />
+    <ClInclude Include="Clipboard.h" />
+    <ClInclude Include="InputUtil.h" />
+    <ClInclude Include="HardwareUtil.h" />
+    <ClInclude Include="TimeUtil.h" />
+    <ClInclude Include="WinTypes.h" />
     <ClInclude Include="DirectoryWatcher.h" />
     <ClInclude Include="Dialog.h" />
     <ClInclude Include="DpiUtil.h" />
@@ -93,7 +122,13 @@
     <ClInclude Include="Gfx\FontCollection.h">
       <Filter>Gfx</Filter>
     </ClInclude>
+    <ClInclude Include="Gfx\FontCollection_Win.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
     <ClInclude Include="Gfx\TextFormat.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\TextFormat_Win.h">
       <Filter>Gfx</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\Util\DWriteHelpers.h">
@@ -117,7 +152,13 @@
     <ClInclude Include="Gfx\Canvas.h">
       <Filter>Gfx</Filter>
     </ClInclude>
+    <ClInclude Include="Gfx\Canvas_Win.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
     <ClInclude Include="Gfx\Types.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\Types_Win.h">
       <Filter>Gfx</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\GradientStopCollection.h">
@@ -135,10 +176,16 @@
     <ClInclude Include="Gfx\Shape.h">
       <Filter>Gfx</Filter>
     </ClInclude>
+    <ClInclude Include="Gfx\Shape_Win.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
     <ClInclude Include="Gfx\Util\BitmapLoader.h">
       <Filter>Gfx\Util</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\Bitmap.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\Bitmap_Win.h">
       <Filter>Gfx</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\Svg.h">

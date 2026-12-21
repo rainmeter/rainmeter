@@ -26,7 +26,6 @@
 #include "ImageCache.h"
 #include "MeasureActionTimer.h"
 #include "MeasureNet.h"
-#include "MeasureCPU.h"
 #include "MeasureUsageMonitor.h"
 #include "MeterStringBase.h"
 #include "UpdateCheck.h"
@@ -280,10 +279,10 @@ int Rainmeter::Initialize(LPCWSTR iniPath, LPCWSTR layout, LPCWSTR startupComman
 	m_HardwareAccelerated = IniFile::ReadIntKey(m_IniFile, L"Rainmeter", L"HardwareAcceleration", 0) != 0;
 
 	const auto deviceLostCallback = []() { GetRainmeter().ScheduleReattachGfxDevice(); };
-	if (!Gfx::Canvas::Initialize(m_HardwareAccelerated, deviceLostCallback))
+	if (!Gfx::PlatformCanvas::Initialize(m_HardwareAccelerated, deviceLostCallback))
 	{
 		SetHardwareAccelerated(false);
-		if (!Gfx::Canvas::Initialize(m_HardwareAccelerated, deviceLostCallback))
+		if (!Gfx::PlatformCanvas::Initialize(m_HardwareAccelerated, deviceLostCallback))
 		{
 			WindowsTheme::ShowMessageBox(nullptr, L"Rainmeter failed to initialize the graphics subsystem.", APPNAME, MB_OK | MB_TOPMOST | MB_ICONERROR);
 			return 1;
@@ -458,7 +457,6 @@ int Rainmeter::Initialize(LPCWSTR iniPath, LPCWSTR layout, LPCWSTR startupComman
 
 	System::Initialize(m_Instance);
 
-	MeasureCPU::InitializeStatic();
 	MeterStringBase::InitializeStatic();
 
 	// Tray must exist before skins are read
@@ -597,12 +595,11 @@ void Rainmeter::Finalize()
 	WriteStats(true);
 
 	MeasureNet::FinalizeStatic();
-	MeasureCPU::FinalizeStatic();
 	MeasureUsageMonitor::FinalizeStatic();
 	MeterStringBase::FinalizeStatic();
 
 	ClickCapture::Finalize();
-	Gfx::Canvas::Finalize();
+	Gfx::PlatformCanvas::Finalize();
 
 	// Change the work area back
 	if (m_DesktopWorkAreaChanged)
@@ -837,7 +834,7 @@ void Rainmeter::ReattachGfxDevice()
 {
 	ClickCapture::Reset();
 
-	if (!Gfx::Canvas::AttachDevice())
+	if (!Gfx::PlatformCanvas::AttachDevice())
 	{
 		// New D3D device is not is not ready yet, perhaps...?
 		return;

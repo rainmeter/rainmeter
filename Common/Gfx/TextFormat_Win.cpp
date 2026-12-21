@@ -1,12 +1,13 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "Util/D2DGradientStops.h"
 #include "Util/D2DConvert.h"
 #include "TextFormat.h"
+#include "FontCollection.h"
 #include "Canvas.h"
 #include "Util/Geometry.h"
 #include "Util/DWriteHelpers.h"
-#include "FontCollection.h"
 #include "../StringUtil.h"
 
 namespace {
@@ -283,44 +284,7 @@ void ApplyColor(ID2D1DeviceContext* target, IDWriteTextLayout* layout,
 	});
 }
 
-void ApplyCase(UString& str, const std::vector<DWRITE_TEXT_RANGE>& ranges,
-	const InlineSetting::Case& setting)
-{
-	for (const auto& range : ranges)
-	{
-		// The ranges were found in the string as it was when the inline options were last updated,
-		// which is not necessarily the string being formatted here.
-		if (range.startPosition >= str.length()) continue;
-
-		const size_t count = std::min((size_t)range.length, str.length() - range.startPosition);
-		if (count == 0) continue;
-
-		WCHAR* text = &str[range.startPosition];
-		switch (setting.type)
-		{
-		case CaseType::Lower: StringUtil::ToLowerCase(text, count); break;
-		case CaseType::Upper: StringUtil::ToUpperCase(text, count); break;
-		case CaseType::Proper: StringUtil::ToProperCase(text, count); break;
-		case CaseType::Sentence: StringUtil::ToSentenceCase(text, count); break;
-		}
-	}
-}
-
 }  // namespace
-
-TextFormat::TextFormat() :
-	m_HorizontalAlignment(HorizontalAlignment::Left),
-	m_VerticalAlignment(VerticalAlignment::Top),
-	m_FontWeight(-1),
-	m_HasWeightChanged(false),
-	m_ExtraHeight(),
-	m_LineGap(),
-	m_Trimming(),
-	m_WordWrap(),
-	m_HasInlineOptionsChanged(false),
-	m_FontCollection()
-{
-}
 
 TextFormat::~TextFormat()
 {
@@ -760,28 +724,26 @@ void TextFormat::SetVerticalAlignment(VerticalAlignment alignment)
 	}
 }
 
-bool TextFormat::SetInlineOptions(const std::vector<TextInlineOption>& options)
+void TextFormat::ApplyCase(UString& str, size_t index, CaseType type) const
 {
-	const bool isSame = m_InlineOptions.size() == options.size() &&
-		std::equal(options.begin(), options.end(), m_InlineOptions.begin(),
-			[](const TextInlineOption& option, const TextInlineOptionState& current)
-			{
-				return option == current.option;
-			});
-
-	if (isSame) return false;
-
-	// The device resources were built from the options that are being replaced, so they go with
-	// them. They are built again when the layout the options changed is recreated.
-	m_InlineOptions.clear();
-	m_InlineOptions.reserve(options.size());
-	for (const auto& option : options)
+	for (const auto& range : m_InlineOptions[index].ranges)
 	{
-		m_InlineOptions.push_back({ option });
-	}
+		// The ranges were found in the string as it was when the inline options were last updated,
+		// which is not necessarily the string being formatted here.
+		if (range.startPosition >= str.length()) continue;
 
-	m_HasInlineOptionsChanged = true;
-	return true;
+		const size_t count = std::min((size_t)range.length, str.length() - range.startPosition);
+		if (count == 0) continue;
+
+		WCHAR* text = &str[range.startPosition];
+		switch (type)
+		{
+		case CaseType::Lower: StringUtil::ToLowerCase(text, count); break;
+		case CaseType::Upper: StringUtil::ToUpperCase(text, count); break;
+		case CaseType::Proper: StringUtil::ToProperCase(text, count); break;
+		case CaseType::Sentence: StringUtil::ToSentenceCase(text, count); break;
+		}
+	}
 }
 
 void TextFormat::SetInlineRanges(const std::vector<std::vector<TextInlineRange>>& ranges)
@@ -818,7 +780,7 @@ void TextFormat::ApplyInlineFace(IDWriteTextLayout* layout, const std::vector<DW
 				// Use the custom font collection (LocalFont, @Resources\Fonts) when it has the font,
 				// and the system collection when it does not.
 				layout->SetFontCollection(exists ?
-					m_FontCollection->m_Collection : m_FontCollection->c_SystemCollection.Get(), range);
+					m_FontCollection->m_Collection : PlatformFontCollection::c_SystemCollection.Get(), range);
 			}
 		}
 
@@ -835,7 +797,7 @@ void TextFormat::ApplyInlineTypography(IDWriteTextLayout* layout, const std::vec
 		HRESULT hr = Canvas::c_DWFactory->CreateTypography(typography.GetAddressOf());
 		if (FAILED(hr)) return;
 
-		DWRITE_FONT_FEATURE feature = { setting.tag, setting.parameter };
+		DWRITE_FONT_FEATURE feature = { (DWRITE_FONT_FEATURE_TAG)setting.tag, setting.parameter };
 		hr = typography->AddFontFeature(feature);
 		if (FAILED(hr)) return;
 
@@ -870,7 +832,7 @@ void TextFormat::ApplyInlineFormatting(IDWriteTextLayout* layout)
 			},
 			[&](const InlineSetting::Stretch& s)
 			{
-				ForEachRange(ranges, [&](const DWRITE_TEXT_RANGE& r) { layout->SetFontStretch(s.stretch, r); });
+				ForEachRange(ranges, [&](const DWRITE_TEXT_RANGE& r) { layout->SetFontStretch((DWRITE_FONT_STRETCH)s.stretch, r); });
 			},
 			[&](const InlineSetting::Strikethrough&)
 			{
@@ -883,7 +845,7 @@ void TextFormat::ApplyInlineFormatting(IDWriteTextLayout* layout)
 			},
 			[&](const InlineSetting::Weight& s)
 			{
-				ForEachRange(ranges, [&](const DWRITE_TEXT_RANGE& r) { layout->SetFontWeight(s.weight, r); });
+				ForEachRange(ranges, [&](const DWRITE_TEXT_RANGE& r) { layout->SetFontWeight((DWRITE_FONT_WEIGHT)s.weight, r); });
 			},
 
 			// These are applied when the text is drawn, or to the text itself, rather than to the
@@ -917,29 +879,6 @@ void TextFormat::ApplyInlineColoring(ID2D1DeviceContext* target, const Gfx::Poin
 	// to tell the 'format' that the inline options have changed. Here, we reset that
 	// flag to false because the coloring of the text happen just before drawing.
 	m_HasInlineOptionsChanged = false;
-}
-
-const UString& TextFormat::ApplyInlineCase(const UString& srcStr, UString& buffer)
-{
-	// Most strings have no case option at all, so |buffer| is only filled (and |srcStr| only
-	// copied) once one is actually found.
-	const UString* str = &srcStr;
-
-	for (const auto& state : m_InlineOptions)
-	{
-		if (const auto* setting = std::get_if<InlineSetting::Case>(&state.option.setting))
-		{
-			if (str != &buffer)
-			{
-				buffer.assign(srcStr);
-				str = &buffer;
-			}
-
-			ApplyCase(buffer, state.ranges, *setting);
-		}
-	}
-
-	return *str;
 }
 
 void TextFormat::ApplyInlineShadow(ID2D1DeviceContext* target, ID2D1SolidColorBrush* solidBrush,

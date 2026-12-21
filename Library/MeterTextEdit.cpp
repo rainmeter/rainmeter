@@ -3,37 +3,31 @@
 #include "StdAfx.h"
 #include "MeterTextEdit.h"
 #include "Pcre.h"
+#include "Logger.h"
+#include "Skin.h"
+#include "../Common/WideString.h"
+#include "../Common/StringUtil.h"
+#include "../Common/TimeUtil.h"
+#include "../Common/InputUtil.h"
+#include "../Common/Clipboard.h"
+#include <algorithm>
+#ifdef _WIN32
 #include "Rainmeter.h"
-#include "System.h"
+#endif  // _WIN32
 #include "../Common/Gfx/Canvas.h"
 
 namespace {
 
 // Undo steps are bounded so that a long editing session cannot grow without limit.
-const size_t c_MaxUndoSteps = 100U;
+const size_t g_MaxUndoSteps = 100U;
 
-enum class CharClass
+void ExecuteEditAction(const UString& command, MeterTextEdit* meter)
 {
-	Space,
-	Word,
-	Punctuation
-};
-
-CharClass ClassifyChar(WCHAR ch)
-{
-	// iswspace()/iswalnum() only recognise ASCII in the "C" locale, which the process never leaves
-	// (only LC_NUMERIC is ever set), so Cyrillic, Greek, Arabic, Hebrew and CJK would all classify
-	// as punctuation. GetStringTypeW is locale independent.
-	WORD type = 0;
-	if (!GetStringTypeW(CT_CTYPE1, &ch, 1, &type)) return CharClass::Punctuation;
-
-	if ((type & C1_SPACE) != 0) return CharClass::Space;
-
-	// Underscore counts as part of a word, as it does in most editors. Lone surrogates are alpha
-	// in neither half, so a pair classifies as punctuation in both halves and stays in one run,
-	// which keeps a word boundary from landing inside it.
-	if ((type & (C1_ALPHA | C1_DIGIT)) != 0 || ch == USTR('_')) return CharClass::Word;
-	return CharClass::Punctuation;
+#ifdef _WIN32
+	GetRainmeter().ExecuteActionCommand(command.c_str(), meter);
+#else
+	meter->GetSkin()->ExecuteActionCommand(command, meter);
+#endif  // _WIN32
 }
 
 // Takes the caret for the length of a bang, as a click into the field would, and runs what that
@@ -52,7 +46,9 @@ public:
 		if (!skin->SetInputFocus(meter, &m_DismissCommand)) return;
 
 		// The window has to hold keyboard focus for typing to reach the field at all.
+#ifdef _WIN32
 		SetFocus(skin->GetWindow());
+#endif  // _WIN32
 
 		m_Incoming = meter;
 		m_FocusCommand = meter->GetOnFocusAction();
@@ -63,12 +59,12 @@ public:
 	{
 		if (!m_DismissCommand.empty())
 		{
-			GetRainmeter().ExecuteActionCommand(m_DismissCommand.c_str(), m_Outgoing);
+			ExecuteEditAction(m_DismissCommand, m_Outgoing);
 		}
 
 		if (!m_FocusCommand.empty())
 		{
-			GetRainmeter().ExecuteActionCommand(m_FocusCommand.c_str(), m_Incoming);
+			ExecuteEditAction(m_FocusCommand, m_Incoming);
 		}
 	}
 
@@ -89,7 +85,7 @@ void MeterTextEdit::FocusBang()
 {
 	if (!AcceptsInput())
 	{
-		LogWarningF(m_Skin, USTR("!TextEdit:Focus: [%s] does not accept input"), GetName());
+		LogWarningF(m_Skin, USTR("!TextEdit:Focus: [%ls] does not accept input"), GetName());
 		return;
 	}
 
@@ -156,10 +152,11 @@ MeterTextEdit::MeterTextEdit(Skin* skin, const WCHAR* name) : MeterStringBase(sk
 	m_PlaceholderFontSize(10.0f),
 	m_PlaceholderStyle(NORMAL),
 	m_PlaceholderFormat(),
-	m_CaretBlinkStart(0ULL),
+	m_CaretBlinkStart(0),
 	m_LastEditKind(EditKind::None),
 	m_PreviousStringIsPlaceholder(false)
 {
+#ifdef _WIN32
 	static const bool s_BangsRegistered = []()
 	{
 		REGISTER_METER_BANG(MeterTextEdit, FocusBang, USTR("TextEdit:Focus"));
@@ -174,6 +171,7 @@ MeterTextEdit::MeterTextEdit(Skin* skin, const WCHAR* name) : MeterStringBase(sk
 		REGISTER_METER_BANG(MeterTextEdit, ResetBang, USTR("TextEdit:Reset"));
 		return true;
 	} ();
+#endif  // _WIN32
 }
 
 MeterTextEdit::~MeterTextEdit()
@@ -286,7 +284,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 	else
 	{
-		LogErrorF(this, USTR("InputFilter=%s is not valid"), filter);
+		LogErrorF(this, USTR("InputFilter=%ls is not valid"), filter);
 		SetInputRegExp(USTR(""));
 	}
 
@@ -363,12 +361,9 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 
 	// The default is the system highlight at half alpha, since the highlight is drawn behind the
 	// text rather than under a recolored run of it.
-	const COLORREF highlight = GetSysColor(COLOR_HIGHLIGHT);
-	m_SelectionColor = reader.ReadColor<"SelectionColor">(Gfx::Color(
-		GetRValue(highlight) / 255.0f,
-		GetGValue(highlight) / 255.0f,
-		GetBValue(highlight) / 255.0f,
-		0.5f));
+	Gfx::Color highlight = InputUtil::GetSelectionColor();
+	highlight.a = 0.5f;
+	m_SelectionColor = reader.ReadColor<"SelectionColor">(highlight);
 
 	// Without AccurateText the renderer emulates GDI+ by nudging the draw origin and by adding
 	// per-character spacing to the layout. Editing only has to be correct in one of the two text
@@ -403,7 +398,7 @@ void MeterTextEdit::ApplyTextTransformations(UString& text) const
 		text.resize(m_MaxLength);
 
 		// Truncating must not leave a high surrogate without its pair.
-		if (IS_HIGH_SURROGATE(text.back())) text.pop_back();
+		if (StringUtil::IsHighSurrogate(text.back())) text.pop_back();
 	}
 
 	ApplyCase(text);
@@ -468,6 +463,27 @@ bool MeterTextEdit::Draw(Gfx::Canvas& canvas)
 	// cut at the box. An auto-sized one grows to its text and has nothing to cut.
 	const bool clip = m_WDefined || m_HDefined || ShouldClip() || m_TextOffset.x != 0.0f || m_TextOffset.y != 0.0f;
 	if (clip) canvas.PushClip(GetMeterRectPadding());
+
+	if (!m_MarkedText.empty())
+	{
+		const UString display = GetInputDisplayText();
+		ApplyTextState(canvas);
+		DrawString(canvas, &display);
+		std::vector<Gfx::Rect> marks;
+		if (canvas.GetTextRangeRects(display, *m_TextFormat, GetTextRect(), GetSelectionStart(), (UINT32)m_MarkedText.length(), marks))
+		{
+			for (const auto& mark : marks)
+			{
+				canvas.FillRectangle(Gfx::Rect(mark.left, mark.bottom - 1, mark.right, mark.bottom), m_CaretColor);
+			}
+		}
+
+		Gfx::Rect caret;
+		if (GetInputCaretRect(caret)) canvas.FillRectangle(caret, m_CaretColor);
+		if (clip) canvas.PopClip();
+		DrawFocusBorder(canvas);
+		return true;
+	}
 
 	// The highlight goes behind the glyphs, so it has to be drawn before the text. It builds the
 	// same layout DrawString() is about to use, so the extra call is not an extra layout.
@@ -661,13 +677,13 @@ void MeterTextEdit::DrawFocusBorder(Gfx::Canvas& canvas)
 
 bool MeterTextEdit::IsCaretVisible() const
 {
-	const UINT blinkTime = GetCaretBlinkTime();
+	const UINT blinkTime = InputUtil::GetCaretBlinkTime();
 
-	// GetCaretBlinkTime() returns INFINITE when the user has turned caret blinking off.
-	if (blinkTime == 0U || blinkTime == INFINITE) return true;
+	// A zero interval means caret blinking is disabled.
+	if (blinkTime == 0U) return true;
 
-	const ULONGLONG elapsed = GetTickCount64() - m_CaretBlinkStart;
-	return ((elapsed / blinkTime) % 2ULL) == 0ULL;
+	const ULONGLONG elapsed = TimeUtil::GetTick() - m_CaretBlinkStart;
+	return ((elapsed / blinkTime) % 2) == 0;
 }
 
 void MeterTextEdit::SetFocus(bool focus)
@@ -675,12 +691,16 @@ void MeterTextEdit::SetFocus(bool focus)
 	if (m_Focused == focus) return;
 
 	m_Focused = focus;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_Submitted = false;
 
 	// The scroll is the field's own and outlives being left, so that a skin can put a field where it
 	// wants it and have it stay there, and so that coming back to one finds it as it was.
-	if (!focus) return;
+	if (!focus)
+	{
+		ClearMarkedText();
+		return;
+	}
 
 	m_TrackInitialText = false;
 
@@ -691,9 +711,9 @@ void MeterTextEdit::SetFocus(bool focus)
 	EnsureCaretVisible();
 }
 
-bool MeterTextEdit::IsSubmitKey(WPARAM key) const
+bool MeterTextEdit::IsSubmitKey(Key key) const
 {
-	return key == VK_RETURN && m_SubmitOnEnter;
+	return key == Key::Return && m_SubmitOnEnter;
 }
 
 void MeterTextEdit::Submit()
@@ -702,7 +722,7 @@ void MeterTextEdit::Submit()
 
 	if (!m_OnSubmitAction.empty())
 	{
-		GetRainmeter().ExecuteActionCommand(m_OnSubmitAction.c_str(), this);
+		ExecuteEditAction(m_OnSubmitAction, this);
 	}
 }
 
@@ -774,7 +794,7 @@ void MeterTextEdit::Reset()
 
 	m_SelectionAnchor = m_CaretPos = 0U;
 	m_CaretTrailing = false;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 	m_TextOffset = Gfx::Point();
 	ClearUndoHistory();
@@ -797,7 +817,7 @@ void MeterTextEdit::MoveCaretTo(UINT32 pos, bool extend, bool trailing)
 	EnsureCaretVisible();
 
 	// Restart the blink cycle so the caret is solid wherever it just landed.
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 
 	// Moving the caret ends the current run of edits, so typing either side of a click undoes as
 	// two steps rather than one.
@@ -815,7 +835,7 @@ void MeterTextEdit::PushUndo(EditKind kind)
 		return;
 	}
 
-	if (m_UndoStack.size() >= c_MaxUndoSteps)
+	if (m_UndoStack.size() >= g_MaxUndoSteps)
 	{
 		m_UndoStack.erase(m_UndoStack.begin());
 	}
@@ -836,7 +856,7 @@ void MeterTextEdit::ApplySnapshot(const EditSnapshot& snapshot)
 	m_CaretPos = std::min(snapshot.caret, len);
 	m_CaretTrailing = snapshot.trailing;
 	m_SelectionAnchor = std::min(snapshot.anchor, len);
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_Submitted = false;
 
 	UpdateAutoSizeForText();
@@ -897,7 +917,7 @@ void MeterTextEdit::SelectAll()
 	m_SelectionAnchor = 0U;
 	m_CaretPos = (UINT32)m_String.length();
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 }
 
@@ -909,7 +929,7 @@ void MeterTextEdit::SelectRange(int start, int length)
 	m_SelectionAnchor = from;
 	m_CaretPos = length < 0 ? textLength : std::min(from + (UINT32)length, textLength);
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 
 	EnsureCaretVisible();
@@ -933,7 +953,7 @@ bool MeterTextEdit::SelectLineAtCaret()
 	m_SelectionAnchor = lineStart;
 	m_CaretPos = lineEnd;
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 	return true;
 }
@@ -947,20 +967,20 @@ bool MeterTextEdit::SelectWordAtCaret()
 
 	// Double-clicking past the end of a word should still select that word, so start from the
 	// character to the left when the caret sits on a boundary.
-	const bool onBoundary = pos == len || ClassifyChar(m_String[pos]) == CharClass::Space;
+	const bool onBoundary = pos == len || StringUtil::ClassifyChar(m_String[pos]) == StringUtil::CharClass::Space;
 	const UINT32 probe = onBoundary && pos > 0U ? pos - 1U : pos;
-	const CharClass wanted = ClassifyChar(m_String[probe]);
+	const auto wanted = StringUtil::ClassifyChar(m_String[probe]);
 
 	UINT32 start = probe;
-	while (start > 0U && ClassifyChar(m_String[start - 1U]) == wanted) --start;
+	while (start > 0U && StringUtil::ClassifyChar(m_String[start - 1U]) == wanted) --start;
 
 	UINT32 end = probe;
-	while (end < len && ClassifyChar(m_String[end]) == wanted) ++end;
+	while (end < len && StringUtil::ClassifyChar(m_String[end]) == wanted) ++end;
 
 	m_SelectionAnchor = start;
 	m_CaretPos = end;
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 	return true;
 }
@@ -982,7 +1002,7 @@ bool MeterTextEdit::GetAdjacentCaretIndex(UINT32 pos, bool forward, UINT32& adja
 	if (forward ? pos >= len : pos == 0U) return false;
 
 	UINT32 next = forward ? pos + 1U : pos - 1U;
-	if (next > 0U && next < len && IS_LOW_SURROGATE(m_Text[next]))
+	if (next > 0U && next < len && StringUtil::IsLowSurrogate(m_Text[next]))
 	{
 		next = forward ? next + 1U : next - 1U;
 	}
@@ -1002,18 +1022,18 @@ UINT32 MeterTextEdit::FindWordBoundary(UINT32 pos, bool forward) const
 		// whitespace following it.
 		if (pos >= len) return len;
 
-		const CharClass cls = ClassifyChar(m_String[pos]);
-		while (pos < len && ClassifyChar(m_String[pos]) == cls) ++pos;
-		while (pos < len && ClassifyChar(m_String[pos]) == CharClass::Space) ++pos;
+		const auto cls = StringUtil::ClassifyChar(m_String[pos]);
+		while (pos < len && StringUtil::ClassifyChar(m_String[pos]) == cls) ++pos;
+		while (pos < len && StringUtil::ClassifyChar(m_String[pos]) == StringUtil::CharClass::Space) ++pos;
 		return pos;
 	}
 
 	// Stop at the start of the word to the left, stepping back over any whitespace first.
-	while (pos > 0U && ClassifyChar(m_String[pos - 1U]) == CharClass::Space) --pos;
+	while (pos > 0U && StringUtil::ClassifyChar(m_String[pos - 1U]) == StringUtil::CharClass::Space) --pos;
 	if (pos == 0U) return 0U;
 
-	const CharClass cls = ClassifyChar(m_String[pos - 1U]);
-	while (pos > 0U && ClassifyChar(m_String[pos - 1U]) == cls) --pos;
+	const auto cls = StringUtil::ClassifyChar(m_String[pos - 1U]);
+	while (pos > 0U && StringUtil::ClassifyChar(m_String[pos - 1U]) == cls) --pos;
 	return pos;
 }
 
@@ -1034,7 +1054,7 @@ UString MeterTextEdit::GetInputValue(int group)
 	if (!m_RegExp || group > maxGroup) return {};
 
 	int ovector[(maxGroup + 1) * 3] = { 0 };
-	const int rc = m_RegExp->Execute(m_Text, PCRE_ANCHORED, ovector, (int)_countof(ovector));
+	const int rc = m_RegExp->Execute(m_Text, PCRE_ANCHORED, ovector, (int)std::size(ovector));
 
 	// The filter accepts a partial match so that the field can be typed into one character at a
 	// time, but the groups of one are unset or hold only the part typed so far.
@@ -1067,7 +1087,8 @@ void MeterTextEdit::CompileInputRegExp()
 	m_RegExp = std::make_unique<Pcre>(m_InputRegExpPattern.c_str(), &error);
 	if (*m_RegExp) return;
 
-	LogErrorF(this, USTR("Error: \"%S\" in InputRegExp=%s"), error, m_InputRegExpPattern.c_str());
+	const UString message(error, error + std::char_traits<char>::length(error));
+	LogErrorF(this, USTR("Error: \"%ls\" in InputRegExp=%ls"), message.c_str(), m_InputRegExpPattern.c_str());
 
 	// Fail open: a pattern that does not compile cannot say what is allowed, and refusing
 	// everything would leave the field impossible to type into. No pattern is no filter, so
@@ -1098,7 +1119,7 @@ UString MeterTextEdit::PreviewReplacement(const UString& text, UString& insert) 
 			insert.resize(room);
 
 			// Truncating must not leave a high surrogate without its pair.
-			if (!insert.empty() && IS_HIGH_SURROGATE(insert.back())) insert.pop_back();
+			if (!insert.empty() && StringUtil::IsHighSurrogate(insert.back())) insert.pop_back();
 		}
 	}
 
@@ -1128,7 +1149,7 @@ bool MeterTextEdit::AcceptsReplacement(const UString& text) const
 	// pattern is judged against the whole text, so a pattern that would otherwise match a fragment
 	// of it - and validate nothing - cannot.
 	int ovector[3] = { 0 };
-	const int rc = m_RegExp->Execute(result, PCRE_ANCHORED | PCRE_PARTIAL_SOFT, ovector, (int)_countof(ovector));
+	const int rc = m_RegExp->Execute(result, PCRE_ANCHORED | PCRE_PARTIAL_SOFT, ovector, (int)std::size(ovector));
 
 	// A partial match is text on its way to matching: the pattern ran out of subject rather than
 	// failing against it. Accepting it is what lets a field be typed into one character at a time
@@ -1160,7 +1181,7 @@ void MeterTextEdit::ReplaceSelection(const UString& text)
 	UpdateAutoSizeForText();
 
 	EnsureCaretVisible();
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 }
 
 bool MeterTextEdit::CopySelection(bool cut)
@@ -1172,7 +1193,8 @@ bool MeterTextEdit::CopySelection(bool cut)
 	if (!HasSelection()) return false;
 
 	const UINT32 start = GetSelectionStart();
-	System::SetClipboardText(m_Text.substr(start, GetSelectionEnd() - start));
+	const UString text = m_Text.substr(start, GetSelectionEnd() - start);
+	Clipboard::SetText(text);
 
 	if (!cut) return false;  // Copying changes nothing on screen.
 
@@ -1183,7 +1205,7 @@ bool MeterTextEdit::CopySelection(bool cut)
 
 bool MeterTextEdit::Paste()
 {
-	auto clipboard = System::GetClipboardText();
+	auto clipboard = Clipboard::GetText();
 	if (!clipboard || clipboard->empty()) return false;
 
 	UString text = std::move(*clipboard);
@@ -1263,13 +1285,62 @@ void MeterTextEdit::DeleteSelectionOr(bool forward)
 	ReplaceSelection(UString());
 }
 
+void MeterTextEdit::SetMarkedText(const UString& text, UINT32 selectedOffset)
+{
+	if (m_ReadOnly || !m_AcceptsInput) return;
+
+	m_MarkedText = text;
+	m_MarkedCaret = std::min(selectedOffset, (UINT32)text.length());
+}
+
+void MeterTextEdit::ClearMarkedText()
+{
+	m_MarkedText.clear();
+	m_MarkedCaret = 0;
+}
+
+UString MeterTextEdit::GetInputDisplayText() const
+{
+	UString display = m_String;
+	if (!m_MarkedText.empty())
+	{
+		display.replace(GetSelectionStart(), GetSelectionEnd() - GetSelectionStart(),
+			m_Password ? UString(m_MarkedText.length(), m_PasswordChar) : m_MarkedText);
+	}
+
+	return display;
+}
+
+bool MeterTextEdit::GetInputCaretRect(Gfx::Rect& rect)
+{
+	Gfx::Canvas& canvas = m_Skin->GetCanvas();
+	ApplyTextState(canvas);
+	const UINT32 index = m_MarkedText.empty() ? m_CaretPos : GetSelectionStart() + m_MarkedCaret;
+	return canvas.GetCaretRect(GetInputDisplayText(), *m_TextFormat, GetTextRect(), index, m_CaretTrailing, 1.0f, rect);
+}
+
+UINT32 MeterTextEdit::GetInputIndexAtPoint(const Gfx::Point& point)
+{
+	Gfx::Canvas& canvas = m_Skin->GetCanvas();
+	ApplyTextState(canvas);
+	UINT32 index = 0;
+	bool trailing = false;
+	canvas.HitTestTextPoint(GetInputDisplayText(), *m_TextFormat, GetTextRect(), point, index, trailing);
+	return index;
+}
+
 bool MeterTextEdit::HandleChar(WCHAR ch)
 {
-	if (!m_AcceptsInput || m_ReadOnly) return false;
+	return HandleText(UString(1, ch));
+}
+
+bool MeterTextEdit::HandleText(const UString& insert)
+{
+	if (!m_AcceptsInput || m_ReadOnly || insert.empty()) return false;
 
 	// Control characters arrive here too (Ctrl+A as 0x01, Escape as 0x1B, and so on). They are
 	// either handled as key presses or not at all, so none of them belong in the text.
-	if (ch < USTR(' ') || ch == 0x7F) return false;
+	if (std::any_of(insert.begin(), insert.end(), [](WCHAR ch) { return ch < USTR(' ') || ch == 0x7F; })) return false;
 
 	// A full field still accepts typing that replaces a selection.
 	if (IsFull() && !HasSelection()) return false;
@@ -1277,7 +1348,6 @@ bool MeterTextEdit::HandleChar(WCHAR ch)
 	// Asked before the undo stack is touched: a refused keystroke is not an edit and must leave
 	// nothing behind, not even a step that undoes to itself, and it must not reach
 	// ReplaceSelection() to delete the selection in place of the character that was refused.
-	const UString insert(1U, ch);
 	if (!AcceptsReplacement(insert)) return false;
 
 	// Replacing a selection is a distinct step from the typing that follows it, so it does not
@@ -1288,7 +1358,7 @@ bool MeterTextEdit::HandleChar(WCHAR ch)
 	return true;
 }
 
-bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
+bool MeterTextEdit::HandleKeyDown(Key key, bool ctrl, bool shift)
 {
 	if (!m_AcceptsInput) return false;
 
@@ -1297,41 +1367,41 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 
 	switch (key)
 	{
-	case 'A':
+	case Key::A:
 		if (!ctrl) return false;
 		SelectAll();
 		return true;
 
-	case 'C':
+	case Key::C:
 		if (!ctrl) return false;
 		return CopySelection(false);
 
-	case 'X':
+	case Key::X:
 		if (!ctrl || m_ReadOnly) return false;
 		return CopySelection(true);
 
-	case 'V':
+	case Key::V:
 		if (!ctrl || m_ReadOnly) return false;
 		return Paste();
 
-	case 'Z':
+	case Key::Z:
 		if (!ctrl || m_ReadOnly) return false;
 		return shift ? Redo() : Undo();
 
-	case 'Y':
+	case Key::Y:
 		if (!ctrl || m_ReadOnly) return false;
 		return Redo();
 
-	case VK_INSERT:
+	case Key::Insert:
 		// The older bindings for the same three operations.
 		if (ctrl) return CopySelection(false);
 		if (shift && !m_ReadOnly) return Paste();
 		return false;
 
-	case VK_LEFT:
-	case VK_RIGHT:
+	case Key::Left:
+	case Key::Right:
 		{
-			const bool forward = key == VK_RIGHT;
+			const bool forward = key == Key::Right;
 
 			// An unshifted arrow against a selection collapses it to that side rather than moving.
 			if (!shift && HasSelection())
@@ -1354,8 +1424,8 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		}
 		return true;
 
-	case VK_UP:
-	case VK_DOWN:
+	case Key::Up:
+	case Key::Down:
 		{
 			ApplyTextState(canvas);
 
@@ -1370,7 +1440,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 			// Step a whole line height above/below the caret and hit-test there, which keeps the
 			// caret in roughly the same column the way an edit control does.
 			const FLOAT lineHeight = caretRect.bottom - caretRect.top;
-			const FLOAT y = key == VK_UP ?
+			const FLOAT y = key == Key::Up ?
 				caretRect.top - lineHeight / 2.0f : caretRect.bottom + lineHeight / 2.0f;
 
 			UINT32 caretPos = 0U;
@@ -1383,10 +1453,10 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		}
 		return true;
 
-	case VK_HOME:
-	case VK_END:
+	case Key::Home:
+	case Key::End:
 		{
-			const bool end = key == VK_END;
+			const bool end = key == Key::End;
 			if (ctrl)
 			{
 				MoveCaretTo(end ? len : 0U, shift, end);
@@ -1405,7 +1475,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		}
 		return true;
 
-	case VK_RETURN:
+	case Key::Return:
 		// The skin handles the submit. Shift+Enter still adds a line, where there may be one, as it
 		// does in a chat box that sends on Enter.
 		if (!shift && m_SubmitOnEnter) return false;
@@ -1424,7 +1494,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		ReplaceSelection(UString(1U, USTR('\n')));
 		return true;
 
-	case VK_BACK:
+	case Key::Backspace:
 		if (m_ReadOnly) return false;
 
 		if (ctrl)
@@ -1436,7 +1506,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		DeleteSelectionOr(false);
 		return true;
 
-	case VK_DELETE:
+	case Key::Delete:
 		if (m_ReadOnly) return false;
 
 		// Shift+Delete is cut, which has to be checked before the deletion bindings.
@@ -1451,7 +1521,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		DeleteSelectionOr(true);
 		return true;
 
-	case VK_ESCAPE:
+	case Key::Escape:
 		// Handled by the skin, which drops the focus.
 		return false;
 	}
@@ -1464,14 +1534,10 @@ void MeterTextEdit::DrawCaret(Gfx::Canvas& canvas)
 	m_CaretDrawnVisible = IsCaretVisible();
 	if (!m_CaretDrawnVisible) return;
 
-	DWORD caretWidth = 1UL;
-	if (!SystemParametersInfo(SPI_GETCARETWIDTH, 0U, &caretWidth, 0U) || caretWidth == 0UL)
-	{
-		caretWidth = 1UL;
-	}
+	const FLOAT caretWidth = InputUtil::GetCaretWidth();
 
 	Gfx::Rect caretRect = { 0 };
-	if (canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, (FLOAT)caretWidth, caretRect))
+	if (canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, caretWidth, caretRect))
 	{
 		canvas.FillRectangle(caretRect, m_CaretColor);
 	}

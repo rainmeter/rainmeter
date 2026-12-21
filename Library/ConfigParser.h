@@ -2,17 +2,15 @@
 
 #pragma once
 
-#pragma warning(disable: 4503)
-
-#include "../Common/Map.h"
-#include "../Common/ParseUtil.h"
+#include "../Common/WinTypes.h"
+#include "../Common/WideString.h"
+#include "../Common/Gfx/Types.h"
 #include "IniNameRegistry.h"
-#include <windows.h>
+#include <cstdint>
+#include <list>
 #include <optional>
 #include "../Common/String.h"
 #include <vector>
-#include <cstdint>
-#include "../Common/Gfx/Types.h"
 
 class MathParser;
 class Rainmeter;
@@ -28,13 +26,15 @@ enum class VariableExpandMode : BYTE
 	DollarMouseOnly
 };
 
+struct ConfigReadOptions
+{
+	bool sectionVariables = true;
+};
+
 class ConfigParser
 {
 public:
-	struct ReadOptions
-	{
-		bool sectionVariables = true;
-	};
+	using ReadOptions = ConfigReadOptions;
 
 	template<typename T>
 	struct EnumOption
@@ -240,6 +240,12 @@ private:
 
 	void ReadVariables();
 
+	static UString GetFolder(const UString& path);
+	static std::optional<UString> ReadEnvironmentVariable(UStringView variable);
+	static UString EncodeVariableUrl(UString value);
+	static bool IsAbsolute(const UString& path);
+	void ReportIncludeLoop(const UString& iniFile);
+	void LogReadingFile(const UString& iniFile);
 	void ReadIniFile(const UString& iniFile, LPCTSTR skinSection = nullptr, int depth = 0);
 
 	std::optional<UString> GetSectionVariable(UStringView variableStr, Section* currentSection = nullptr, void* logEntry = nullptr);

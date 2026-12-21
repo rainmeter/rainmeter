@@ -1,6 +1,7 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Common/Clipboard.h"
 #include "Rainmeter.h"
 #include "Language.h"
 #include "System.h"
@@ -178,7 +179,7 @@ INT_PTR DialogAbout::OnCommand(WPARAM wParam, LPARAM lParam)
 			text += GetRainmeter().GetSettingsPath();
 			text += L"\nIniFile: ";
 			text += GetRainmeter().GetIniFile();
-			System::SetClipboardText(text);
+			Clipboard::SetText(text);
 		}
 		return TRUE;
 

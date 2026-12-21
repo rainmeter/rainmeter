@@ -15,12 +15,12 @@ public:
 	MeterRotator(const MeterRotator& other) = delete;
 	MeterRotator& operator=(MeterRotator other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeterRotator>(); }
+	UINT GetTypeID() override { return TypeID<MeterRotator>(); }
 
-	virtual void Initialize();
+	void Initialize() override;
 	virtual void InvalidateDeviceResources() override;
-	virtual bool Update();
-	virtual bool Draw(Gfx::Canvas& canvas);
+	bool Update() override;
+	bool Draw(Gfx::Canvas& canvas) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;

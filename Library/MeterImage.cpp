@@ -3,8 +3,13 @@
 #include "StdAfx.h"
 #include "MeterImage.h"
 #include "Measure.h"
-#include "Rainmeter.h"
+#include "../Common/WideString.h"
+#ifdef _WIN32
 #include "../Common/PathUtil.h"
+#endif  // _WIN32
+#include "Skin.h"
+#include <algorithm>
+#include <cmath>
 #include "../Common/Gfx/Canvas.h"
 
 GeneralImageHelper_DefineOptionArray(MeterImage::c_MaskOptionArray, "Mask");
@@ -116,7 +121,9 @@ void MeterImage::ReadOptions(ConfigParser::OptionReader& reader)
 	if (m_Skin->GetSyntaxVersion() < 2)
 	{
 		path = reader.ReadString<"Path">(USTR(""));
+#ifdef _WIN32
 		PathUtil::AppendBackslashIfMissing(path);
+#endif  // _WIN32
 	}
 
 	// Read tinting options

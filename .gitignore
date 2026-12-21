@@ -15,3 +15,6 @@ obj
 x32*
 x64*
 /RainLexer/AGENTS.md
+
+xcuserdata/
+*.xcodeproj/project.xcworkspace/

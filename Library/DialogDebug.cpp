@@ -1,6 +1,7 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Common/Clipboard.h"
 #include "../Common/WindowsTheme.h"
 #include "../Common/MenuModifier.h"
 #include "../Common/MenuTemplate.h"
@@ -123,7 +124,7 @@ void CopyListViewRows(HWND list, bool selectedOnly)
 		copiedRow = true;
 	}
 
-	if (!text.empty()) System::SetClipboardText(text);
+	if (!text.empty()) Clipboard::SetText(text);
 }
 
 void ShowListViewCopyMenu(HWND owner, HWND list)
@@ -1022,7 +1023,7 @@ private:
 					UString text(length + 1, L'\0');
 					GetWindowText(result, &text[0], length + 1);
 					text.resize(length);
-					System::SetClipboardText(text);
+					Clipboard::SetText(text);
 				}
 			}
 			break;
@@ -1807,7 +1808,7 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 			Measure* measure = getMeasure();
 			if (measure)
 			{
-				System::SetClipboardText(measure->GetName());
+				Clipboard::SetText(measure->GetName());
 			}
 		}
 		break;
@@ -1821,7 +1822,7 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 				int bufferLen = _snwprintf_s(buffer, _TRUNCATE, L"%.5f", measure->GetValue());
 				Measure::RemoveTrailingZero(buffer, bufferLen);
 				UString numValue = buffer;
-				System::SetClipboardText(numValue);
+				Clipboard::SetText(numValue);
 			}
 		}
 		break;
@@ -1832,7 +1833,7 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 			if (measure)
 			{
 				const UString strValue(measure->GetStringOrFormattedValue(AUTOSCALE_OFF, 1.0, -1, false));
-				System::SetClipboardText(strValue);
+				Clipboard::SetText(strValue);
 			}
 		}
 		break;
@@ -1850,7 +1851,7 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 				UString variable;
 				if (m_SkinWindow->GetParser().GetVariable(var, variable))
 				{
-					System::SetClipboardText(variable);
+					Clipboard::SetText(variable);
 				}
 			}
 		}
@@ -1993,7 +1994,7 @@ INT_PTR DialogDebug::TabSkins::OnNotify(WPARAM wParam, LPARAM lParam)
 						if (measure)
 						{
 							const UString strValue(measure->GetStringOrFormattedValue(AUTOSCALE_OFF, 1.0, -1, false));
-							System::SetClipboardText(strValue);
+							Clipboard::SetText(strValue);
 						}
 					}
 					else if (lvi.iGroupId == 1)  // It's a Variable
@@ -2001,7 +2002,7 @@ INT_PTR DialogDebug::TabSkins::OnNotify(WPARAM wParam, LPARAM lParam)
 						UString variable;
 						if (m_SkinWindow->GetParser().GetVariable(temp, variable))
 						{
-							System::SetClipboardText(variable);
+							Clipboard::SetText(variable);
 						}
 					}
 				}

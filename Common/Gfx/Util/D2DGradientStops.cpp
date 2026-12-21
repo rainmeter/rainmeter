@@ -1,6 +1,7 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "D2DGradientStops.h"
 #include "../GradientStopCollection.h"
 
 namespace Gfx {

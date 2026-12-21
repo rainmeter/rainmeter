@@ -169,7 +169,7 @@ HRESULT ClickCaptureController::CreateOverlays(const Gfx::Color& color)
 {
 	// Keep the old input shield until all replacement windows are ready.
 	Microsoft::WRL::ComPtr<IDCompositionDevice> device;
-	HRESULT result = Gfx::Canvas::CreateCompositionDevice(device.GetAddressOf());
+	HRESULT result = Gfx::PlatformCanvas::CreateCompositionDevice(device.GetAddressOf());
 	if (FAILED(result)) return result;
 
 	// Every monitor can stretch the same solid pixel instead of allocating a full-screen bitmap.

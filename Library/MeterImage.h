@@ -16,18 +16,18 @@ public:
 	MeterImage(const MeterImage& other) = delete;
 	MeterImage& operator=(MeterImage other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeterImage>(); }
+	UINT GetTypeID() override { return TypeID<MeterImage>(); }
 
-	virtual void Initialize();
+	void Initialize() override;
 	virtual void InvalidateDeviceResources() override;
-	virtual bool Update();
-	virtual bool Draw(Gfx::Canvas& canvas);
+	bool Update() override;
+	bool Draw(Gfx::Canvas& canvas) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	void BindMeasures(ConfigParser::OptionReader& reader) override;
 
-	virtual bool IsFixedSize(bool overwrite = false) { return overwrite ? true : m_ImageName.empty(); }
+	bool IsFixedSize(bool overwrite = false) override { return overwrite ? true : m_ImageName.empty(); }
 
 private:
 	void LoadImage(const UString& imageName, bool bLoadAlways);

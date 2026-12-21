@@ -4,6 +4,11 @@
 
 #include "../Common/String.h"
 #include "Measure.h"
+#include <ctime>
+#include <cfloat>
+#ifndef _WIN32
+#include <xlocale.h>
+#endif
 
 class MeasureTime : public Measure
 {
@@ -14,9 +19,9 @@ public:
 	MeasureTime(const MeasureTime& other) = delete;
 	MeasureTime& operator=(MeasureTime other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeasureTime>(); }
+	UINT GetTypeID() override { return TypeID<MeasureTime>(); }
 
-	virtual std::optional<UStringView> GetStringValue();
+	std::optional<UStringView> GetStringValue() override;
 
 	void UpdateDelta();
 
@@ -24,9 +29,11 @@ public:
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
-	virtual void UpdateValue();
+	void UpdateValue() override;
 
 private:
+	static constexpr double c_LocalTimeZone = DBL_MIN;
+
 	enum TIMESTAMP_TYPE
 	{
 		FIXED,
@@ -37,12 +44,20 @@ private:
 		INVALID
 	};
 
-	size_t TimeToString(WCHAR* buf, size_t bufLen, const WCHAR* format, const tm* time);
+#ifdef _WIN32
+	size_t TimeToString(WCHAR* buffer, size_t size, const WCHAR* format, const tm* time);
+#else
+	size_t TimeToString(WCHAR* buffer, size_t size);
+#endif
 	void FillCurrentTime();
 	void FreeLocale();
 
 	UString m_Format;
+#ifdef _WIN32
 	_locale_t m_FormatLocale;
+#else
+	locale_t m_FormatLocale;
+#endif
 
 	LARGE_INTEGER m_Delta;
 	LARGE_INTEGER m_Time;
