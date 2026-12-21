@@ -323,7 +323,7 @@ void Skin::Initialize()
 	const auto hr = m_Canvas.InitializeDeviceContextForWindow(m_Window);
 	if (FAILED(hr))
 	{
-		LogErrorF(this, L"Render target initialization failed, error: %s (0x%08x)", _com_error(hr).ErrorMessage(), hr);
+		LogErrorF(this, USTR("Render target initialization failed, error: %s (0x%08x)"), _com_error(hr).ErrorMessage(), hr);
 
 		// Unload skin to prevent crashes
 		Deactivate();
@@ -460,7 +460,7 @@ void Skin::RemoveWindowExStyle(LONG_PTR flag)
 
 void Skin::Deactivate()
 {
-	LogNoticeF(this, L"Deactivating skin");
+	LogNoticeF(this, USTR("Deactivating skin"));
 
 	UpdateFadeDuration();
 
@@ -481,7 +481,7 @@ void Skin::Refresh(bool init, bool all)
 
 	GetRainmeter().SetCurrentParser(&m_Parser);
 
-	LogNoticeF(this, L"Refreshing skin");
+	LogNoticeF(this, USTR("Refreshing skin"));
 
 	WriteDeferredOptions();
 
@@ -1331,19 +1331,19 @@ void Skin::DoBang(Bang bang, const std::vector<UString>& args)
 		break;
 
 	case Bang::DisableMouseActionSkinGroup:
-		DisableMouseAction(L"Rainmeter", args[0]);
+		DisableMouseAction(USTR("Rainmeter"), args[0]);
 		break;
 
 	case Bang::ClearMouseActionSkinGroup:
-		ClearMouseAction(L"Rainmeter", args[0]);
+		ClearMouseAction(USTR("Rainmeter"), args[0]);
 		break;
 
 	case Bang::EnableMouseActionSkinGroup:
-		EnableMouseAction(L"Rainmeter", args[0]);
+		EnableMouseAction(USTR("Rainmeter"), args[0]);
 		break;
 
 	case Bang::ToggleMouseActionSkinGroup:
-		ToggleMouseAction(L"Rainmeter", args[0]);
+		ToggleMouseAction(USTR("Rainmeter"), args[0]);
 		break;
 
 	case Bang::ToggleMeasure:
@@ -1480,7 +1480,7 @@ void Skin::DoBang(Bang bang, const std::vector<UString>& args)
 		break;
 
 	case Bang::SetZoomFactor:
-		if (_wcsicmp(args[0].c_str(), L"Default") == 0)
+		if (_wcsicmp(args[0].c_str(), USTR("Default")) == 0)
 		{
 			ClearZoom();
 		}
@@ -1551,13 +1551,13 @@ void Skin::DoBang(Bang bang, const std::vector<UString>& args)
 		{
 			UString arg = args[0];
 			UString::size_type pos;
-			while ((pos = arg.find(L'"')) != UString::npos)
+			while ((pos = arg.find(USTR('"'))) != UString::npos)
 			{
 				arg.erase(pos, 1);
 			}
 
 			UString measure;
-			pos = arg.find(L' ');
+			pos = arg.find(USTR(' '));
 			if (pos != UString::npos)
 			{
 				measure.assign(arg, 0, pos);
@@ -1578,11 +1578,11 @@ void Skin::DoBang(Bang bang, const std::vector<UString>& args)
 					return;
 				}
 
-				LogWarningF(this, L"!PluginBang: [%s] not found", measure.c_str());
+				LogWarningF(this, USTR("!PluginBang: [%s] not found"), measure.c_str());
 			}
 			else
 			{
-				LogErrorF(this, L"!PluginBang: Invalid parameters");
+				LogErrorF(this, USTR("!PluginBang: Invalid parameters"));
 			}
 		}
 		break;
@@ -1654,34 +1654,34 @@ void Skin::ResizeBlur(const UString& arg, int mode)
 	int type = 0, x = 0, y = 0, w = 0, h = 0;
 
 	WCHAR* context = nullptr;
-	WCHAR* token = wcstok(parseSz, L",", &context);
+	WCHAR* token = wcstok(parseSz, USTR(","), &context);
 	if (token)
 	{
-		while (token[0] == L' ') ++token;
+		while (token[0] == USTR(' ')) ++token;
 		type = m_Parser.ParseInt(token, 0);
 
-		token = wcstok(nullptr, L",", &context);
+		token = wcstok(nullptr, USTR(","), &context);
 		if (token)
 		{
-			while (token[0] == L' ') ++token;
+			while (token[0] == USTR(' ')) ++token;
 			x = m_Parser.ParseInt(token, 0);
 
-			token = wcstok(nullptr, L",", &context);
+			token = wcstok(nullptr, USTR(","), &context);
 			if (token)
 			{
-				while (token[0] == L' ') ++token;
+				while (token[0] == USTR(' ')) ++token;
 				y = m_Parser.ParseInt(token, 0);
 
-				token = wcstok(nullptr, L",", &context);
+				token = wcstok(nullptr, USTR(","), &context);
 				if (token)
 				{
-					while (token[0] == L' ') ++token;
+					while (token[0] == USTR(' ')) ++token;
 					w = m_Parser.ParseInt(token, 0);
 
-					token = wcstok(nullptr, L",", &context);
+					token = wcstok(nullptr, USTR(","), &context);
 					if (token)
 					{
-						while (token[0] == L' ') ++token;
+						while (token[0] == USTR(' ')) ++token;
 						h = m_Parser.ParseInt(token, 0);
 					}
 				}
@@ -1701,10 +1701,10 @@ void Skin::ResizeBlur(const UString& arg, int mode)
 			break;
 
 		case 2:
-			token = wcstok(nullptr, L",", &context);
+			token = wcstok(nullptr, USTR(","), &context);
 			if (token)
 			{
-				while (token[0] == L' ') ++token;
+				while (token[0] == USTR(' ')) ++token;
 				const int r = LogicalToPhysical(m_Parser.ParseInt(token, 0));
 				tempRegion = CreateRoundRectRgn(rect.left, rect.top, rect.right, rect.bottom, r, r);
 			}
@@ -1750,7 +1750,7 @@ void Skin::ShowMeter(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ShowMeter: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ShowMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::HideMeter(UStringView name, bool group)
@@ -1768,7 +1768,7 @@ void Skin::HideMeter(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!HideMeter: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!HideMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::ToggleMeter(UStringView name, bool group)
@@ -1793,7 +1793,7 @@ void Skin::ToggleMeter(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ToggleMeter: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ToggleMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::MoveMeter(UStringView name, int x, int y)
@@ -1810,7 +1810,7 @@ void Skin::MoveMeter(UStringView name, int x, int y)
 		}
 	}
 
-	LogErrorF(this, L"!MoveMeter: [%.*s] not found", (int)name.length(), name.data());
+	LogErrorF(this, USTR("!MoveMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::UpdateMeter(UStringView name, bool group)
@@ -1818,7 +1818,7 @@ void Skin::UpdateMeter(UStringView name, bool group)
 	if (ConsumeGroupSelector(name)) group = true;
 	bool all = false;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1856,14 +1856,14 @@ void Skin::UpdateMeter(UStringView name, bool group)
 	// Post-updates
 	PostUpdate(bActiveTransition);
 
-	if (!group && bContinue) LogErrorF(this, L"!UpdateMeter: [%.*s] not found", (int)name.length(), name.data());
+	if (!group && bContinue) LogErrorF(this, USTR("!UpdateMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::DisableMouseAction(UStringView name, const UString& options, bool group)
 {
 	bool all = false;
 
-	if (StringUtil::EqualsIgnoreCase(name, L"Rainmeter"))
+	if (StringUtil::EqualsIgnoreCase(name, USTR("Rainmeter")))
 	{
 		m_Mouse.DisableMouseAction(options);
 		return;
@@ -1871,7 +1871,7 @@ void Skin::DisableMouseAction(UStringView name, const UString& options, bool gro
 
 	if (ConsumeGroupSelector(name)) group = true;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1886,14 +1886,14 @@ void Skin::DisableMouseAction(UStringView name, const UString& options, bool gro
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!DisableMouseAction: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!DisableMouseAction: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::ClearMouseAction(UStringView name, const UString& options, bool group)
 {
 	bool all = false;
 
-	if (StringUtil::EqualsIgnoreCase(name, L"Rainmeter"))
+	if (StringUtil::EqualsIgnoreCase(name, USTR("Rainmeter")))
 	{
 		m_Mouse.ClearMouseAction(options);
 		return;
@@ -1901,7 +1901,7 @@ void Skin::ClearMouseAction(UStringView name, const UString& options, bool group
 
 	if (ConsumeGroupSelector(name)) group = true;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1916,14 +1916,14 @@ void Skin::ClearMouseAction(UStringView name, const UString& options, bool group
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ClearMouseAction: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ClearMouseAction: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::EnableMouseAction(UStringView name, const UString& options, bool group)
 {
 	bool all = false;
 
-	if (StringUtil::EqualsIgnoreCase(name, L"Rainmeter"))
+	if (StringUtil::EqualsIgnoreCase(name, USTR("Rainmeter")))
 	{
 		m_Mouse.EnableMouseAction(options);
 		return;
@@ -1931,7 +1931,7 @@ void Skin::EnableMouseAction(UStringView name, const UString& options, bool grou
 
 	if (ConsumeGroupSelector(name)) group = true;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1946,14 +1946,14 @@ void Skin::EnableMouseAction(UStringView name, const UString& options, bool grou
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!EnableMouseAction: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!EnableMouseAction: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::ToggleMouseAction(UStringView name, const UString& options, bool group)
 {
 	bool all = false;
 
-	if (StringUtil::EqualsIgnoreCase(name, L"Rainmeter"))
+	if (StringUtil::EqualsIgnoreCase(name, USTR("Rainmeter")))
 	{
 		m_Mouse.ToggleMouseAction(options);
 		return;
@@ -1961,7 +1961,7 @@ void Skin::ToggleMouseAction(UStringView name, const UString& options, bool grou
 
 	if (ConsumeGroupSelector(name)) group = true;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1976,7 +1976,7 @@ void Skin::ToggleMouseAction(UStringView name, const UString& options, bool grou
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ToggleMouseAction: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ToggleMouseAction: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::EnableMeasure(UStringView name, bool group)
@@ -1993,7 +1993,7 @@ void Skin::EnableMeasure(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!EnableMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!EnableMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::DisableMeasure(UStringView name, bool group)
@@ -2010,7 +2010,7 @@ void Skin::DisableMeasure(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!DisableMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!DisableMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::ToggleMeasure(UStringView name, bool group)
@@ -2034,7 +2034,7 @@ void Skin::ToggleMeasure(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ToggleMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ToggleMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::PauseMeasure(UStringView name, bool group)
@@ -2051,7 +2051,7 @@ void Skin::PauseMeasure(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!PauseMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!PauseMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::UnpauseMeasure(UStringView name, bool group)
@@ -2068,7 +2068,7 @@ void Skin::UnpauseMeasure(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!UnpauseMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!UnpauseMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::TogglePauseMeasure(UStringView name, bool group)
@@ -2092,7 +2092,7 @@ void Skin::TogglePauseMeasure(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!TogglePauseMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!TogglePauseMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::UpdateMeasure(UStringView name, bool group)
@@ -2100,7 +2100,7 @@ void Skin::UpdateMeasure(UStringView name, bool group)
 	if (ConsumeGroupSelector(name)) group = true;
 	bool all = false;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -2128,7 +2128,7 @@ void Skin::UpdateMeasure(UStringView name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!UpdateMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!UpdateMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::CommandMeasure(UStringView name, const UString& command, bool group)
@@ -2144,7 +2144,7 @@ void Skin::CommandMeasure(UStringView name, const UString& command, bool group)
 		}
 	}
 
-	if (!group) LogWarningF(this, L"!CommandMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogWarningF(this, USTR("!CommandMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
 void Skin::SetVariable(UStringView variable, UStringView value)
@@ -2153,7 +2153,7 @@ void Skin::SetVariable(UStringView variable, UStringView value)
 	if (m_Parser.ParseFormula(value, &result))
 	{
 		WCHAR buffer[256] = { 0 };
-		int len = _snwprintf_s(buffer, _TRUNCATE, L"%.5f", result);
+		int len = _snwprintf_s(buffer, _TRUNCATE, USTR("%.5f"), result);
 		Measure::RemoveTrailingZero(buffer, len);
 
 		m_Parser.SetVariable(variable, buffer);
@@ -2211,8 +2211,8 @@ void Skin::SetOption(UStringView section, UStringView option, UStringView value,
 		}
 
 		// ContextTitle and ContextAction in [Rainmeter] are dynamic
-		if (StringUtil::EqualsIgnoreCase(section, L"Rainmeter") &&
-			StringUtil::EqualsIgnoreCase(option.substr(0, 7), L"Context"))
+		if (StringUtil::EqualsIgnoreCase(section, USTR("Rainmeter")) &&
+			StringUtil::EqualsIgnoreCase(option.substr(0, 7), USTR("Context")))
 		{
 			if (value.empty())
 			{
@@ -2301,7 +2301,7 @@ void Skin::ReadOptions(ConfigParser& parser, IniSectionID section, bool isDefaul
 
 	auto makeKey = [&](LPCWSTR key) -> LPCWSTR
 	{
-		_snwprintf_s(buffer, _TRUNCATE, L"%s%s", isDefault ? L"Default" : L"", key);
+		_snwprintf_s(buffer, _TRUNCATE, USTR("%s%s"), isDefault ? USTR("Default") : USTR(""), key);
 		return buffer;
 	};
 
@@ -2333,59 +2333,59 @@ void Skin::ReadOptions(ConfigParser& parser, IniSectionID section, bool isDefaul
 
 	// Check if the window position should be read as a formula
 	UString windowX;
-	reader.ReadString(windowX, makeKey(L"WindowX"), L"0");
-	isDefault ? writeDefaultString(L"WindowX", windowX.c_str()) : addWriteFlag(OPTION_POSITION);
+	reader.ReadString(windowX, makeKey(USTR("WindowX")), USTR("0"));
+	isDefault ? writeDefaultString(USTR("WindowX"), windowX.c_str()) : addWriteFlag(OPTION_POSITION);
 	m_Position.GetX().SetAuthoredWindowOption(parser.ParseFormulaWithModifiers(windowX));
 
 	UString windowY;
-	reader.ReadString(windowY, makeKey(L"WindowY"), L"0");
-	isDefault ? writeDefaultString(L"WindowY", windowY.c_str()) : addWriteFlag(OPTION_POSITION);
+	reader.ReadString(windowY, makeKey(USTR("WindowY")), USTR("0"));
+	isDefault ? writeDefaultString(USTR("WindowY"), windowY.c_str()) : addWriteFlag(OPTION_POSITION);
 	m_Position.GetY().SetAuthoredWindowOption(parser.ParseFormulaWithModifiers(windowY));
 
 	UString anchorX;
-	reader.ReadString(anchorX, makeKey(L"AnchorX"), L"0");
-	if (isDefault) writeDefaultString(L"AnchorX", anchorX.c_str());
+	reader.ReadString(anchorX, makeKey(USTR("AnchorX")), USTR("0"));
+	if (isDefault) writeDefaultString(USTR("AnchorX"), anchorX.c_str());
 	m_Position.GetX().SetAnchorOption(parser.ParseFormulaWithModifiers(anchorX));
 
 	UString anchorY;
-	reader.ReadString(anchorY, makeKey(L"AnchorY"), L"0");
-	if (isDefault) writeDefaultString(L"AnchorY", anchorY.c_str());
+	reader.ReadString(anchorY, makeKey(USTR("AnchorY")), USTR("0"));
+	if (isDefault) writeDefaultString(USTR("AnchorY"), anchorY.c_str());
 	m_Position.GetY().SetAnchorOption(parser.ParseFormulaWithModifiers(anchorY));
 
-	int zPos = reader.ReadInt(makeKey(L"AlwaysOnTop"), ZPOSITION_NORMAL);
-	isDefault ? writeDefaultInt(L"AlwaysOnTop", zPos) : addWriteFlag(OPTION_ALWAYSONTOP);
+	int zPos = reader.ReadInt(makeKey(USTR("AlwaysOnTop")), ZPOSITION_NORMAL);
+	isDefault ? writeDefaultInt(USTR("AlwaysOnTop"), zPos) : addWriteFlag(OPTION_ALWAYSONTOP);
 	m_WindowZPosition = (zPos >= ZPOSITION_ONDESKTOP && zPos <= ZPOSITION_ONTOPMOST) ? (ZPOSITION)zPos : ZPOSITION_NORMAL;
 
-	int hideMode = reader.ReadInt(makeKey(L"HideOnMouseOver"), HIDEMODE_NONE);  // Deprecated
+	int hideMode = reader.ReadInt(makeKey(USTR("HideOnMouseOver")), HIDEMODE_NONE);  // Deprecated
 	const auto hideOnMouseOverDefined = reader.GetLastValueDefined();
-	hideMode = reader.ReadInt(makeKey(L"OnHover"), hideMode);
+	hideMode = reader.ReadInt(makeKey(USTR("OnHover")), hideMode);
 	if (isDefault && (!reader.GetLastDefaultUsed() || hideOnMouseOverDefined))
 	{
 		_itow_s(hideMode, buffer, 10);
-		ini->WriteKey(config, L"OnHover", buffer);
+		ini->WriteKey(config, USTR("OnHover"), buffer);
 	}
 	m_WindowHide = (hideMode >= HIDEMODE_NONE && hideMode <= HIDEMODE_FADEOUT) ? (HIDEMODE)hideMode : HIDEMODE_NONE;
 
-	m_WindowDraggable = reader.ReadBool(makeKey(L"Draggable"), true);
-	isDefault ? writeDefaultString(L"Draggable", m_WindowDraggable ? L"1" : L"0") : addWriteFlag(OPTION_DRAGGABLE);
+	m_WindowDraggable = reader.ReadBool(makeKey(USTR("Draggable")), true);
+	isDefault ? writeDefaultString(USTR("Draggable"), m_WindowDraggable ? USTR("1") : USTR("0")) : addWriteFlag(OPTION_DRAGGABLE);
 
-	m_SnapEdges = reader.ReadBool(makeKey(L"SnapEdges"), true);
-	isDefault ? writeDefaultString(L"SnapEdges", m_SnapEdges ? L"1" : L"0") : addWriteFlag(OPTION_SNAPEDGES);
+	m_SnapEdges = reader.ReadBool(makeKey(USTR("SnapEdges")), true);
+	isDefault ? writeDefaultString(USTR("SnapEdges"), m_SnapEdges ? USTR("1") : USTR("0")) : addWriteFlag(OPTION_SNAPEDGES);
 
-	m_ClickThrough = reader.ReadBool(makeKey(L"ClickThrough"), false);
-	isDefault ? writeDefaultString(L"ClickThrough", m_ClickThrough ? L"1" : L"0") : addWriteFlag(OPTION_CLICKTHROUGH);
+	m_ClickThrough = reader.ReadBool(makeKey(USTR("ClickThrough")), false);
+	isDefault ? writeDefaultString(USTR("ClickThrough"), m_ClickThrough ? USTR("1") : USTR("0")) : addWriteFlag(OPTION_CLICKTHROUGH);
 
-	m_KeepOnScreen = reader.ReadBool(makeKey(L"KeepOnScreen"), true);
-	isDefault ? writeDefaultString(L"KeepOnScreen", m_KeepOnScreen ? L"1" : L"0") : addWriteFlag(OPTION_KEEPONSCREEN);
+	m_KeepOnScreen = reader.ReadBool(makeKey(USTR("KeepOnScreen")), true);
+	isDefault ? writeDefaultString(USTR("KeepOnScreen"), m_KeepOnScreen ? USTR("1") : USTR("0")) : addWriteFlag(OPTION_KEEPONSCREEN);
 
-	m_SavePosition = reader.ReadBool(makeKey(L"SavePosition"), true);
-	if (isDefault) writeDefaultString(L"SavePosition", m_SavePosition ? L"1" : L"0");
+	m_SavePosition = reader.ReadBool(makeKey(USTR("SavePosition")), true);
+	if (isDefault) writeDefaultString(USTR("SavePosition"), m_SavePosition ? USTR("1") : USTR("0"));
 
-	m_WindowStartHidden = reader.ReadBool(makeKey(L"StartHidden"), false);
-	if (isDefault) writeDefaultString(L"StartHidden", m_WindowStartHidden ? L"1" : L"0");
+	m_WindowStartHidden = reader.ReadBool(makeKey(USTR("StartHidden")), false);
+	if (isDefault) writeDefaultString(USTR("StartHidden"), m_WindowStartHidden ? USTR("1") : USTR("0"));
 
-	m_AutoSelectScreen = reader.ReadBool(makeKey(L"AutoSelectScreen"), false);
-	if (isDefault) writeDefaultString(L"AutoSelectScreen", m_AutoSelectScreen ? L"1" : L"0");
+	m_AutoSelectScreen = reader.ReadBool(makeKey(USTR("AutoSelectScreen")), false);
+	if (isDefault) writeDefaultString(USTR("AutoSelectScreen"), m_AutoSelectScreen ? USTR("1") : USTR("0"));
 
 	if (!isDefault)
 	{
@@ -2394,21 +2394,21 @@ void Skin::ReadOptions(ConfigParser& parser, IniSectionID section, bool isDefaul
 		UpdateZoom();
 	}
 
-	m_AlphaValue = reader.ReadInt(makeKey(L"AlphaValue"), 255);
+	m_AlphaValue = reader.ReadInt(makeKey(USTR("AlphaValue")), 255);
 	m_AlphaValue = std::max(m_AlphaValue, 0);
 	m_AlphaValue = std::min(m_AlphaValue, 255);
-	if (isDefault) writeDefaultInt(L"AlphaValue", m_AlphaValue);
+	if (isDefault) writeDefaultInt(USTR("AlphaValue"), m_AlphaValue);
 
-	m_FadeDuration = reader.ReadInt(makeKey(L"FadeDuration"), 250);
+	m_FadeDuration = reader.ReadInt(makeKey(USTR("FadeDuration")), 250);
 	m_FadeDuration = std::max(m_FadeDuration, 0);
-	if (isDefault) writeDefaultInt(L"FadeDuration", m_FadeDuration);
+	if (isDefault) writeDefaultInt(USTR("FadeDuration"), m_FadeDuration);
 	if (ini) ini->Save();
 
 	if (!isDefault)
 	{
-		reader.ReadString<"Group">(m_SkinGroup, L"");  // |DefaultGroup| not supported
+		reader.ReadString<"Group">(m_SkinGroup, USTR(""));  // |DefaultGroup| not supported
 
-		const UString dragGroup = reader.ReadString<"DragGroup">(L"");  // |DefaultDragGroup| not supported
+		const UString dragGroup = reader.ReadString<"DragGroup">(USTR(""));  // |DefaultDragGroup| not supported
 		m_DragGroup.InitializeGroup(dragGroup);
 
 		// Set screen position variables temporarily
@@ -2465,16 +2465,16 @@ void Skin::WriteOptions(INT setting)
 
 		if (setting & OPTION_ANCHOR)
 		{
-			ini.WriteKey(section, L"AnchorX", m_Position.GetX().GetAnchorOption());
-			ini.WriteKey(section, L"AnchorY", m_Position.GetY().GetAnchorOption());
+			ini.WriteKey(section, USTR("AnchorX"), m_Position.GetX().GetAnchorOption());
+			ini.WriteKey(section, USTR("AnchorY"), m_Position.GetY().GetAnchorOption());
 		}
 
 		if (setting & OPTION_POSITION)
 		{
 			if (m_SavePosition)
 			{
-				ini.WriteKey(section, L"WindowX", m_Position.GetX().GetWindowOptionToSave());
-				ini.WriteKey(section, L"WindowY", m_Position.GetY().GetWindowOptionToSave());
+				ini.WriteKey(section, USTR("WindowX"), m_Position.GetX().GetWindowOptionToSave());
+				ini.WriteKey(section, USTR("WindowY"), m_Position.GetY().GetWindowOptionToSave());
 			}
 
 			if (setting == OPTION_POSITION)
@@ -2487,71 +2487,71 @@ void Skin::WriteOptions(INT setting)
 		if (setting & OPTION_ALPHAVALUE)
 		{
 			_itow_s(m_AlphaValue, buffer, 10);
-			ini.WriteKey(section, L"AlphaValue", buffer);
+			ini.WriteKey(section, USTR("AlphaValue"), buffer);
 		}
 
 		if (setting & OPTION_ZOOM)
 		{
 			if (!m_Zoom)
 			{
-				ini.DeleteKey(section, L"Zoom");
+				ini.DeleteKey(section, USTR("Zoom"));
 			}
 			else
 			{
 				_itow_s(*m_Zoom, buffer, 10);
-				ini.WriteKey(section, L"Zoom", buffer);
+				ini.WriteKey(section, USTR("Zoom"), buffer);
 			}
 		}
 
 		if (setting & OPTION_FADEDURATION)
 		{
 			_itow_s(m_FadeDuration, buffer, 10);
-			ini.WriteKey(section, L"FadeDuration", buffer);
+			ini.WriteKey(section, USTR("FadeDuration"), buffer);
 		}
 
 		if (setting & OPTION_CLICKTHROUGH)
 		{
-			ini.WriteKey(section, L"ClickThrough", m_ClickThrough ? L"1" : L"0");
+			ini.WriteKey(section, USTR("ClickThrough"), m_ClickThrough ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_DRAGGABLE)
 		{
-			ini.WriteKey(section, L"Draggable", m_WindowDraggable ? L"1" : L"0");
+			ini.WriteKey(section, USTR("Draggable"), m_WindowDraggable ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_ONHOVER)
 		{
 			// "HideOnMouseOver" is now deprecated, remove the key
-			ini.DeleteKey(section, L"HideOnMouseOver");
+			ini.DeleteKey(section, USTR("HideOnMouseOver"));
 
 			_itow_s(m_WindowHide, buffer, 10);
-			ini.WriteKey(section, L"OnHover", buffer);
+			ini.WriteKey(section, USTR("OnHover"), buffer);
 		}
 
 		if (setting & OPTION_SAVEPOSITION)
 		{
-			ini.WriteKey(section, L"SavePosition", m_SavePosition ? L"1" : L"0");
+			ini.WriteKey(section, USTR("SavePosition"), m_SavePosition ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_SNAPEDGES)
 		{
-			ini.WriteKey(section, L"SnapEdges", m_SnapEdges ? L"1" : L"0");
+			ini.WriteKey(section, USTR("SnapEdges"), m_SnapEdges ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_KEEPONSCREEN)
 		{
-			ini.WriteKey(section, L"KeepOnScreen", m_KeepOnScreen ? L"1" : L"0");
+			ini.WriteKey(section, USTR("KeepOnScreen"), m_KeepOnScreen ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_AUTOSELECTSCREEN)
 		{
-			ini.WriteKey(section, L"AutoSelectScreen", m_AutoSelectScreen ? L"1" : L"0");
+			ini.WriteKey(section, USTR("AutoSelectScreen"), m_AutoSelectScreen ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_ALWAYSONTOP)
 		{
 			_itow_s(m_WindowZPosition, buffer, 10);
-			ini.WriteKey(section, L"AlwaysOnTop", buffer);
+			ini.WriteKey(section, USTR("AlwaysOnTop"), buffer);
 		}
 
 		ini.Save();
@@ -2574,7 +2574,7 @@ void Skin::ReadUpdateOption(ConfigParser::OptionReader& reader)
 {
 	const auto skipWS = StringParser::SkipWhitespace;
 	const MathParser& mathParser = m_Parser.GetMathParser();
-	const UString& update = reader.ReadString<"Update">(L"");
+	const UString& update = reader.ReadString<"Update">(USTR(""));
 	StringParser updateParser(update);
 
 	m_WindowUpdate = updateParser.ConsumeIntOrFormula(mathParser, skipWS).value_or(INTERVAL_METER);
@@ -2582,7 +2582,7 @@ void Skin::ReadUpdateOption(ConfigParser::OptionReader& reader)
 
 	if (updateParser.IsConsumed()) return;
 
-	if (updateParser.Consume(L'|', skipWS) && updateParser.Consume(L"Invisible", skipWS))
+	if (updateParser.Consume(USTR('|'), skipWS) && updateParser.Consume(USTR("Invisible"), skipWS))
 	{
 		const auto invisibleUpdate = updateParser.ConsumeRestIntOrFormula(mathParser, skipWS);
 		if (invisibleUpdate)
@@ -2592,7 +2592,7 @@ void Skin::ReadUpdateOption(ConfigParser::OptionReader& reader)
 		}
 	}
 
-	LogErrorF(this, L"Invalid Update: %s", update.c_str());
+	LogErrorF(this, USTR("Invalid Update: %s"), update.c_str());
 }
 
 bool Skin::ReadSkin()
@@ -2612,18 +2612,18 @@ bool Skin::ReadSkin()
 		return false;
 	}
 
-	m_ResourcesPath = GetRootPath() + L"@Resources\\";
+	m_ResourcesPath = GetRootPath() + USTR("@Resources\\");
 	const bool hasResourcesFolder = (_waccess_s(m_ResourcesPath.c_str(), 0) == 0);
 
 	m_Parser.Initialize(iniFile, this, nullptr);
 
 	const auto rainmeterID = IniNameRegistry::InternSection<"Rainmeter">();
-	auto reader = m_Parser.GetOptionReader(L"Rainmeter", rainmeterID);
+	auto reader = m_Parser.GetOptionReader(USTR("Rainmeter"), rainmeterID);
 
 	const int syntaxVersion = reader.ReadInt<"SyntaxVersion">(1);
 	if (syntaxVersion > 2)
 	{
-		UString text = GetFormattedString(IDS_NewVersionRequired, m_FolderPath.c_str(), m_FileName.c_str(), L"5.1");
+		UString text = GetFormattedString(IDS_NewVersionRequired, m_FolderPath.c_str(), m_FileName.c_str(), USTR("5.1"));
 		GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_OK | MB_ICONEXCLAMATION);
 		return false;
 	}
@@ -2650,24 +2650,24 @@ bool Skin::ReadSkin()
 	m_Canvas.Resize(1, 1);
 
 	// Check the version
-	UString appVersion = reader.ReadString<"AppVersion">(L"0");
-	if (appVersion.find(L'.') == UString::npos)
+	UString appVersion = reader.ReadString<"AppVersion">(USTR("0"));
+	if (appVersion.find(USTR('.')) == UString::npos)
 	{
 		const UINT packedVersion = reader.ReadUInt<"AppVersion">(0);
 		if (packedVersion % 1000 != 0)
 		{
-			_snwprintf_s(buffer, _TRUNCATE, L"%u.%u.%u", packedVersion / 1000000, (packedVersion / 1000) % 1000, packedVersion % 1000);
+			_snwprintf_s(buffer, _TRUNCATE, USTR("%u.%u.%u"), packedVersion / 1000000, (packedVersion / 1000) % 1000, packedVersion % 1000);
 		}
 		else
 		{
-			_snwprintf_s(buffer, _TRUNCATE, L"%u.%u", packedVersion / 1000000, (packedVersion / 1000) % 1000);
+			_snwprintf_s(buffer, _TRUNCATE, USTR("%u.%u"), packedVersion / 1000000, (packedVersion / 1000) % 1000);
 		}
 
 		appVersion = buffer;
 	}
 
 	VersionHelper::Version requiredVersion(appVersion);
-	VersionHelper::Version rainmeterVersion(fmt::format(L"{}.{}", VersionInfo::GetAppVersion(), VersionInfo::GetRevision()));
+	VersionHelper::Version rainmeterVersion(fmt::format(USTR("{}.{}"), VersionInfo::GetAppVersion(), VersionInfo::GetRevision()));
 	if (requiredVersion.IsValid() && requiredVersion > rainmeterVersion)
 	{
 		UString text = GetFormattedString(IDS_NewVersionRequired, m_FolderPath.c_str(), m_FileName.c_str(), appVersion.c_str());
@@ -2682,15 +2682,15 @@ bool Skin::ReadSkin()
 	m_WindowH = m_SkinH;
 
 	// Global settings
-	const UString& group = reader.ReadString<"Group">(L"");
+	const UString& group = reader.ReadString<"Group">(USTR(""));
 	if (!group.empty())
 	{
-		m_SkinGroup += L'|';
+		m_SkinGroup += USTR('|');
 		m_SkinGroup += group;
 	}
 	InitializeGroup(m_SkinGroup);
 
-	const UString dragGroup = reader.ReadString<"DragGroup">(L"");
+	const UString dragGroup = reader.ReadString<"DragGroup">(USTR(""));
 	m_DragGroup.AddToGroup(dragGroup);
 
 	static const RECT defMargins = { 0 };
@@ -2710,7 +2710,7 @@ bool Skin::ReadSkin()
 
 	if (m_BackgroundMode == BGMODE_IMAGE || m_BackgroundMode == BGMODE_SCALED_IMAGE || m_BackgroundMode == BGMODE_TILED_IMAGE)
 	{
-		reader.ReadString<"Background">(m_BackgroundName, L"");
+		reader.ReadString<"Background">(m_BackgroundName, USTR(""));
 		if (!m_BackgroundName.empty())
 		{
 			MakePathAbsolute(m_BackgroundName);
@@ -2741,14 +2741,14 @@ bool Skin::ReadSkin()
 	m_DefaultUpdateDivider = reader.ReadInt<"DefaultUpdateDivider">(1);
 	m_ToolTipHidden = reader.ReadBool<"ToolTipHidden">(false);
 
-	if (!reader.ReadString<"UpdateMode">(L"").empty())
+	if (!reader.ReadString<"UpdateMode">(USTR("")).empty())
 	{
-		LogWarningF(this, L"UpdateMode is no longer supported, see pre-release notes");
+		LogWarningF(this, USTR("UpdateMode is no longer supported, see pre-release notes"));
 	}
 
 	if (reader.ReadBool<"Blur">(false))
 	{
-		const WCHAR* blurRegion = reader.ReadString<"BlurRegion">(L"", { .sectionVariables = false }).c_str();
+		const WCHAR* blurRegion = reader.ReadString<"BlurRegion">(USTR(""), { .sectionVariables = false }).c_str();
 
 		if (*blurRegion)
 		{
@@ -2761,8 +2761,8 @@ bool Skin::ReadSkin()
 				ResizeBlur(blurRegion, RGN_OR);
 
 				// Check for BlurRegion2, BlurRegion3, etc.
-				_snwprintf_s(buffer, _TRUNCATE, L"BlurRegion%i", ++i);
-				blurRegion = reader.ReadString(buffer, L"").c_str();
+				_snwprintf_s(buffer, _TRUNCATE, USTR("BlurRegion%i"), ++i);
+				blurRegion = reader.ReadString(buffer, USTR("")).c_str();
 			}
 			while (*blurRegion);
 		}
@@ -2781,7 +2781,7 @@ bool Skin::ReadSkin()
 	if (hasResourcesFolder)
 	{
 		WIN32_FIND_DATA fd = { 0 };
-		UString resourceFontPath = m_ResourcesPath + L"Fonts\\*";
+		UString resourceFontPath = m_ResourcesPath + USTR("Fonts\\*");
 
 		HANDLE find = FindFirstFileEx(
 			resourceFontPath.c_str(),
@@ -2807,7 +2807,7 @@ bool Skin::ReadSkin()
 					}
 					else
 					{
-						LogErrorF(this, L"Unable to load font: %s", file.c_str());
+						LogErrorF(this, USTR("Unable to load font: %s"), file.c_str());
 					}
 				}
 			}
@@ -2819,7 +2819,7 @@ bool Skin::ReadSkin()
 
 	// Load local fonts
 	bool hasLocalFonts = false;
-	const WCHAR* localFont = reader.ReadString<"LocalFont">(L"").c_str();
+	const WCHAR* localFont = reader.ReadString<"LocalFont">(USTR("")).c_str();
 	if (*localFont)
 	{
 		if (!m_FontCollection)
@@ -2831,7 +2831,7 @@ bool Skin::ReadSkin()
 		do
 		{
 			// Try program folder first
-			UString szFontFile = GetRainmeter().GetPath() + L"Fonts\\";
+			UString szFontFile = GetRainmeter().GetPath() + USTR("Fonts\\");
 			szFontFile += localFont;
 			if (!m_FontCollection->AddFile(szFontFile.c_str()))
 			{
@@ -2843,13 +2843,13 @@ bool Skin::ReadSkin()
 				}
 				else
 				{
-					LogErrorF(this, L"Unable to load font: %s", localFont);
+					LogErrorF(this, USTR("Unable to load font: %s"), localFont);
 				}
 			}
 
 			// Check for LocalFont2, LocalFont3, etc.
-			_snwprintf_s(buffer, _TRUNCATE, L"LocalFont%i", ++i);
-			localFont = reader.ReadString(buffer, L"").c_str();
+			_snwprintf_s(buffer, _TRUNCATE, USTR("LocalFont%i"), ++i);
+			localFont = reader.ReadString(buffer, USTR("")).c_str();
 		}
 		while (*localFont);
 	}
@@ -2860,13 +2860,13 @@ bool Skin::ReadSkin()
 		auto fontCollection = m_FontCollection;
 		if (fontCollection && fontCollection->InitializeCollection())
 		{
-			UString fontResourcePath = m_ResourcesPath + L"Fonts\\";
-			UString fontSource = L"Source: ";
-			if (hasLocalFonts) fontSource += L"LocalFont";
+			UString fontResourcePath = m_ResourcesPath + USTR("Fonts\\");
+			UString fontSource = USTR("Source: ");
+			if (hasLocalFonts) fontSource += USTR("LocalFont");
 			if (hasResourceFonts)
 			{
-				if (hasLocalFonts) fontSource += L", ";
-				fontSource += L"@Resources=";
+				if (hasLocalFonts) fontSource += USTR(", ");
+				fontSource += USTR("@Resources=");
 				fontSource += fontResourcePath;
 			}
 
@@ -2875,14 +2875,14 @@ bool Skin::ReadSkin()
 			bool success = fontCollection->GetFontFamilies(familyCount, families);
 			if (familyCount > 0 && !families.empty())
 			{
-				LogDebugF(this, L"Local Font families: Count=%i %s", familyCount, fontSource.c_str());
+				LogDebugF(this, USTR("Local Font families: Count=%i %s"), familyCount, fontSource.c_str());
 				if (success)
 				{
-					LogDebugF(this, L"Local Font families: %s", families.c_str());
+					LogDebugF(this, USTR("Local Font families: %s"), families.c_str());
 				}
 				else
 				{
-					LogErrorF(this, L"Local Font families: %s", families.c_str());
+					LogErrorF(this, USTR("Local Font families: %s"), families.c_str());
 				}
 			}
 		}
@@ -2896,13 +2896,13 @@ bool Skin::ReadSkin()
 	for (auto iter = m_Parser.GetSectionNames().cbegin(); iter != m_Parser.GetSectionNames().cend(); ++iter)
 	{
 		const WCHAR* section = (*iter).c_str();
-		if (_wcsicmp(L"Rainmeter", section) != 0 &&
-			_wcsicmp(L"Variables", section) != 0 &&
-			_wcsicmp(L"Metadata", section) != 0)
+		if (_wcsicmp(USTR("Rainmeter"), section) != 0 &&
+			_wcsicmp(USTR("Variables"), section) != 0 &&
+			_wcsicmp(USTR("Metadata"), section) != 0)
 		{
 			const auto sectionID = IniNameRegistry::FindSection(section).value_or(IniSectionID{});
 			auto sectionScope = m_Parser.GetOptionReader(section, sectionID);
-			UString measureName = sectionScope.ReadString(L"Measure", L"", { .sectionVariables = false });
+			UString measureName = sectionScope.ReadString(USTR("Measure"), USTR(""), { .sectionVariables = false });
 			if (!measureName.empty())
 			{
 				// In the past, Rainmeter included several default plugins. These plugins are now
@@ -2913,9 +2913,9 @@ bool Skin::ReadSkin()
 				//
 				// into:
 				//   Measure=Foo
-				if (_wcsicmp(measureName.c_str(), L"Plugin") == 0)
+				if (_wcsicmp(measureName.c_str(), USTR("Plugin")) == 0)
 				{
-					const UStringView pluginPath = sectionScope.ReadString(L"Plugin", L"", { .sectionVariables = false });
+					const UStringView pluginPath = sectionScope.ReadString(USTR("Plugin"), USTR(""), { .sectionVariables = false });
 					const UStringView pluginName = PathUtil::GetFileNameWithoutExtension(pluginPath);
 					for (const auto oldDefaultPlugin : GetRainmeter().GetOldDefaultPlugins())
 					{
@@ -2923,14 +2923,14 @@ bool Skin::ReadSkin()
 						{
 							// Equality comparison is OK since oldDefaultPlugin from a string literal as well.
 							const WCHAR* adjustedName =
-								oldDefaultPlugin == L"Drag&Drop" ? L"DragDrop" :
-								oldDefaultPlugin == L"iTunesPlugin" ? L"iTunes" :
-								oldDefaultPlugin == L"PingPlugin" ? L"Ping" :
-								oldDefaultPlugin == L"PowerPlugin" ? L"Power" :
-								oldDefaultPlugin == L"QuotePlugin" ? L"Quote" :
-								oldDefaultPlugin == L"SpeedFanPlugin" ? L"SpeedFan" :
-								oldDefaultPlugin == L"Win7AudioPlugin" ? L"Audio" :
-								oldDefaultPlugin == L"WindowMessagePlugin" ? L"WindowMessage" :
+								oldDefaultPlugin == USTR("Drag&Drop") ? USTR("DragDrop") :
+								oldDefaultPlugin == USTR("iTunesPlugin") ? USTR("iTunes") :
+								oldDefaultPlugin == USTR("PingPlugin") ? USTR("Ping") :
+								oldDefaultPlugin == USTR("PowerPlugin") ? USTR("Power") :
+								oldDefaultPlugin == USTR("QuotePlugin") ? USTR("Quote") :
+								oldDefaultPlugin == USTR("SpeedFanPlugin") ? USTR("SpeedFan") :
+								oldDefaultPlugin == USTR("Win7AudioPlugin") ? USTR("Audio") :
+								oldDefaultPlugin == USTR("WindowMessagePlugin") ? USTR("WindowMessage") :
 								nullptr;
 							if (adjustedName)
 							{
@@ -2961,7 +2961,7 @@ bool Skin::ReadSkin()
 				continue;
 			}
 
-			const UString& meterName = sectionScope.ReadString(L"Meter", L"", { .sectionVariables = false });
+			const UString& meterName = sectionScope.ReadString(USTR("Meter"), USTR(""), { .sectionVariables = false });
 			if (!meterName.empty())
 			{
 				// It's a meter
@@ -3075,10 +3075,10 @@ bool Skin::ResizeWindow(bool reset)
 
 	if ((m_BackgroundMode == BGMODE_IMAGE || m_BackgroundMode == BGMODE_SCALED_IMAGE || m_BackgroundMode == BGMODE_TILED_IMAGE) && !m_BackgroundName.empty())
 	{
-		m_Background = new GeneralImage(L"Background", nullptr, false, this);
+		m_Background = new GeneralImage(USTR("Background"), nullptr, false, this);
 
 		const auto rainmeterID = IniNameRegistry::InternSection<"Rainmeter">();
-		auto reader = m_Parser.GetOptionReader(L"Rainmeter", rainmeterID);
+		auto reader = m_Parser.GetOptionReader(USTR("Rainmeter"), rainmeterID);
 		m_Background->ReadOptions(m_Parser, reader);
 		m_Background->LoadImage(m_BackgroundName);
 
@@ -3172,7 +3172,7 @@ void Skin::Redraw()
 		{
 			if (!m_Canvas.Resize(w, h))
 			{
-				LogErrorF(this, L"Canvas resize failed (W=%d H=%d)", w, h);
+				LogErrorF(this, USTR("Canvas resize failed (W=%d H=%d)"), w, h);
 			}
 		}
 	}
@@ -4386,7 +4386,7 @@ LRESULT Skin::OnCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 			UString action;
 
 			const auto rainmeterID = IniNameRegistry::InternSection<"Rainmeter">();
-			auto reader = m_Parser.GetOptionReader(L"Rainmeter", rainmeterID);
+			auto reader = m_Parser.GetOptionReader(USTR("Rainmeter"), rainmeterID);
 
 			int position = (int)wParam - IDM_SKIN_CUSTOMCONTEXTMENU_FIRST + 1;
 			if (position == 1)
@@ -4396,7 +4396,7 @@ LRESULT Skin::OnCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 			else
 			{
 				WCHAR buffer[128] = { 0 };
-				_snwprintf_s(buffer, _TRUNCATE, L"ContextAction%i", position);
+				_snwprintf_s(buffer, _TRUNCATE, USTR("ContextAction%i"), position);
 				reader.ReadActionString(action, buffer);
 			}
 
@@ -6259,7 +6259,7 @@ LRESULT Skin::OnCopyData(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		else
 		{
 			// This meterwindow has been deactivated
-			LogWarning(L"Unable to bang unloaded skin");
+			LogWarning(USTR("Unable to bang unloaded skin"));
 		}
 
 		return TRUE;
@@ -6280,7 +6280,7 @@ void Skin::MakePathAbsolute(UString& path)
 		absolute.reserve(GetRainmeter().GetSkinPath().size() + m_FolderPath.size() + 1 + path.size());
 		absolute = GetRainmeter().GetSkinPath();
 		absolute += m_FolderPath;
-		absolute += L'\\';
+		absolute += USTR('\\');
 		absolute += path;
 		absolute.swap(path);
 	}
@@ -6289,7 +6289,7 @@ void Skin::MakePathAbsolute(UString& path)
 UString Skin::GetFilePath()
 {
 	UString file = GetRainmeter().GetSkinPath() + m_FolderPath;
-	file += L'\\';
+	file += USTR('\\');
 	file += m_FileName;
 	return file;
 }
@@ -6297,7 +6297,7 @@ UString Skin::GetFilePath()
 UString Skin::GetRootName()
 {
 	UString::size_type loc;
-	if ((loc = m_FolderPath.find_first_of(L'\\')) != UString::npos)
+	if ((loc = m_FolderPath.find_first_of(USTR('\\'))) != UString::npos)
 	{
 		return m_FolderPath.substr(0, loc);
 	}
@@ -6310,14 +6310,14 @@ UString Skin::GetRootPath()
 	UString path = GetRainmeter().GetSkinPath();
 
 	UString::size_type loc;
-	if ((loc = m_FolderPath.find_first_of(L'\\')) != UString::npos)
+	if ((loc = m_FolderPath.find_first_of(USTR('\\'))) != UString::npos)
 	{
 		path.append(m_FolderPath, 0, loc + 1);
 	}
 	else
 	{
 		path += m_FolderPath;
-		path += L'\\';
+		path += USTR('\\');
 	}
 
 	return path;
@@ -6329,7 +6329,7 @@ UString Skin::GetSkinPath()
 	if (!m_FolderPath.empty())
 	{
 		path += m_FolderPath;
-		path += L"\\";
+		path += USTR("\\");
 	}
 
 	path += m_FileName;
@@ -6341,7 +6341,7 @@ bool Skin::GetMathParserValue(const WCHAR* str, int len, double* value, void* co
 	auto skin = (Skin*)context;
 
 	UStringView variable(str, len);
-	if (!variable.empty() && variable[0] == L'$')
+	if (!variable.empty() && variable[0] == USTR('$'))
 	{
 		variable.remove_prefix(1);
 		if (const auto result = skin->GetParser().GetDollarVariable(variable))
@@ -6349,7 +6349,7 @@ bool Skin::GetMathParserValue(const WCHAR* str, int len, double* value, void* co
 			errno = 0;
 			WCHAR* end = nullptr;
 			const double parsedValue = wcstod(result->c_str(), &end);
-			if (errno != ERANGE && end && *end == L'\0')
+			if (errno != ERANGE && end && *end == USTR('\0'))
 			{
 				*value = parsedValue;
 				return true;

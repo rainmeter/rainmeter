@@ -21,7 +21,7 @@ bool EnsureDirectoryExists(const UString& path)
 
 UString GetFileStem(const UString& fileName)
 {
-	const auto dotPos = fileName.find_last_of(L'.');
+	const auto dotPos = fileName.find_last_of(USTR('.'));
 	return dotPos == UString::npos ? fileName : fileName.substr(0, dotPos);
 }
 
@@ -67,63 +67,63 @@ void MeasureDragDrop::ReadOptions(ConfigParser::OptionReader& reader)
 	auto& parser = m_Skin->GetParser();
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"Path">(m_Path, L"");
+	reader.ReadString<"Path">(m_Path, USTR(""));
 	m_Skin->MakePathAbsolute(m_Path);
 
-	reader.ReadString<"OnDropAction">(m_OnDropAction, L"");
+	reader.ReadString<"OnDropAction">(m_OnDropAction, USTR(""));
 	if (m_OnDropAction.empty())
 	{
 		// For backwards compatibility.
-		reader.ReadString<"OnDroppedAction">(m_OnDropAction, L"");
+		reader.ReadString<"OnDroppedAction">(m_OnDropAction, USTR(""));
 	}
 
-	reader.ReadString<"OnEnterAction">(m_OnEnterAction, L"");
-	reader.ReadString<"OnOverAction">(m_OnOverAction, L"");
-	reader.ReadString<"OnLeaveAction">(m_OnLeaveAction, L"");
+	reader.ReadString<"OnEnterAction">(m_OnEnterAction, USTR(""));
+	reader.ReadString<"OnOverAction">(m_OnOverAction, USTR(""));
+	reader.ReadString<"OnLeaveAction">(m_OnLeaveAction, USTR(""));
 
 	m_ProcessAllFiles = reader.ReadBool<"ProcessAllFiles">(false);
 	m_OverrideExisting = reader.ReadBool<"OverrideExisting">(false);
 	m_Silent = reader.ReadBool<"Silent">(false);
 
 	m_Action = DropAction::None;
-	const auto* action = reader.ReadString<"Action">(L"").c_str();
-	if (_wcsicmp(action, L"Move") == 0)
+	const auto* action = reader.ReadString<"Action">(USTR("")).c_str();
+	if (_wcsicmp(action, USTR("Move")) == 0)
 	{
 		m_Action = DropAction::Move;
 	}
-	else if (_wcsicmp(action, L"Copy") == 0)
+	else if (_wcsicmp(action, USTR("Copy")) == 0)
 	{
 		m_Action = DropAction::Copy;
 	}
-	else if (_wcsicmp(action, L"Delete") == 0)
+	else if (_wcsicmp(action, USTR("Delete")) == 0)
 	{
 		m_Action = DropAction::Delete;
 	}
-	else if (_wcsicmp(action, L"Shortcut") == 0)
+	else if (_wcsicmp(action, USTR("Shortcut")) == 0)
 	{
 		m_Action = DropAction::Shortcut;
 	}
-	else if (_wcsicmp(action, L"Path") == 0)
+	else if (_wcsicmp(action, USTR("Path")) == 0)
 	{
 		m_Action = DropAction::Path;
 	}
-	else if (!reader.GetLastDefaultUsed() && _wcsicmp(action, L"None") != 0)
+	else if (!reader.GetLastDefaultUsed() && _wcsicmp(action, USTR("None")) != 0)
 	{
-		LogErrorF(this, L"Invalid Action=%s", action);
+		LogErrorF(this, USTR("Invalid Action=%s"), action);
 		m_Disabled = true;
 	}
 
 	if ((m_Action == DropAction::Move || m_Action == DropAction::Copy || m_Action == DropAction::Shortcut) && m_Path.empty())
 	{
-		LogWarningF(this, L"No Path specified, disabling measure");
+		LogWarningF(this, USTR("No Path specified, disabling measure"));
 		m_Disabled = true;
 	}
 
 	m_UsingFixedBounds = false;
 	m_BoundsMeter.clear();
-	m_BoundsFormulas.fill(L"");
+	m_BoundsFormulas.fill(USTR(""));
 
-	const UString& bounds = reader.ReadString<"Bounds">(L"", { .sectionVariables = false });
+	const UString& bounds = reader.ReadString<"Bounds">(USTR(""), { .sectionVariables = false });
 	if (!bounds.empty())
 	{
 		std::vector<UStringView> tokens;
@@ -132,7 +132,7 @@ void MeasureDragDrop::ReadOptions(ConfigParser::OptionReader& reader)
 		while (!values.IsConsumed())
 		{
 			tokens.emplace_back(values.ConsumeUntilOrRest(
-				L',', StringParser::SkipWhitespace | StringParser::SkipNestedParentheses));
+				USTR(','), StringParser::SkipWhitespace | StringParser::SkipNestedParentheses));
 			values.ConsumeWhitespace();
 		}
 
@@ -150,7 +150,7 @@ void MeasureDragDrop::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 		else
 		{
-			LogErrorF(this, L"Bounds must contain either a meter name or X,Y,W,H");
+			LogErrorF(this, USTR("Bounds must contain either a meter name or X,Y,W,H"));
 			m_Disabled = true;
 		}
 	}
@@ -325,17 +325,17 @@ bool MeasureDragDrop::ExecuteSingleAction(const UString& action, const UString& 
 	const DWORD attributes = GetFileAttributes(file.c_str());
 	const bool isFolder = attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 
-	const auto separatorPos = file.find_last_of(L"\\/");
+	const auto separatorPos = file.find_last_of(USTR("\\/"));
 	const UString leafName = separatorPos == UString::npos ? file : file.substr(separatorPos + 1);
 	if (isFolder)
 	{
 		fileName = leafName;
-		fileType = L"folder";
+		fileType = USTR("folder");
 	}
 	else
 	{
 		fileName = GetFileStem(leafName);
-		const auto dotPos = leafName.find_last_of(L'.');
+		const auto dotPos = leafName.find_last_of(USTR('.'));
 		if (dotPos != UString::npos)
 		{
 			fileType = leafName.substr(dotPos + 1);
@@ -348,9 +348,9 @@ bool MeasureDragDrop::ExecuteSingleAction(const UString& action, const UString& 
 		destinationFile = m_Path;
 		PathUtil::AppendBackslashIfMissing(destinationFile);
 		destinationFile += fileName;
-		if (!fileType.empty() && fileType != L"folder" && m_Action != DropAction::Shortcut)
+		if (!fileType.empty() && fileType != USTR("folder") && m_Action != DropAction::Shortcut)
 		{
-			destinationFile += L'.';
+			destinationFile += USTR('.');
 			destinationFile += fileType;
 		}
 	}
@@ -371,17 +371,17 @@ bool MeasureDragDrop::ExecuteSingleAction(const UString& action, const UString& 
 	}
 
 	UString substituted = action;
-	substituted = ReplaceToken(substituted, L"$Name$", fileName);
-	substituted = ReplaceToken(substituted, L"$FileName$", fileName);
-	substituted = ReplaceToken(substituted, L"$Type$", fileType);
-	substituted = ReplaceToken(substituted, L"$FileType$", fileType);
-	substituted = ReplaceToken(substituted, L"$Directory$", directory);
-	substituted = ReplaceToken(substituted, L"$FileDirectory$", directory);
-	substituted = ReplaceToken(substituted, L"$File$", file);
-	substituted = ReplaceToken(substituted, L"$FilePath$", file);
-	substituted = ReplaceToken(substituted, L"$FileNr$", ToUString(number));
-	substituted = ReplaceToken(substituted, L"$MouseX$", ToUString(screenPoint.x));
-	substituted = ReplaceToken(substituted, L"$MouseY$", ToUString(screenPoint.y));
+	substituted = ReplaceToken(substituted, USTR("$Name$"), fileName);
+	substituted = ReplaceToken(substituted, USTR("$FileName$"), fileName);
+	substituted = ReplaceToken(substituted, USTR("$Type$"), fileType);
+	substituted = ReplaceToken(substituted, USTR("$FileType$"), fileType);
+	substituted = ReplaceToken(substituted, USTR("$Directory$"), directory);
+	substituted = ReplaceToken(substituted, USTR("$FileDirectory$"), directory);
+	substituted = ReplaceToken(substituted, USTR("$File$"), file);
+	substituted = ReplaceToken(substituted, USTR("$FilePath$"), file);
+	substituted = ReplaceToken(substituted, USTR("$FileNr$"), ToUString(number));
+	substituted = ReplaceToken(substituted, USTR("$MouseX$"), ToUString(screenPoint.x));
+	substituted = ReplaceToken(substituted, USTR("$MouseY$"), ToUString(screenPoint.y));
 	GetRainmeter().ExecuteCommand(substituted.c_str(), m_Skin);
 	return true;
 }
@@ -397,7 +397,7 @@ bool MeasureDragDrop::PerformDropAction(const UString& file, const UString& dest
 	case DropAction::Copy:
 		if (!EnsureDirectoryExists(m_Path))
 		{
-			LogErrorF(this, L"Could not create directory: %s", m_Path.c_str());
+			LogErrorF(this, USTR("Could not create directory: %s"), m_Path.c_str());
 			return false;
 		}
 		return isFolder ? CopyDirectory(file, destinationFile) : CopyFile(file.c_str(), destinationFile.c_str(), !m_OverrideExisting) != 0;
@@ -405,7 +405,7 @@ bool MeasureDragDrop::PerformDropAction(const UString& file, const UString& dest
 	case DropAction::Move:
 		if (!EnsureDirectoryExists(m_Path))
 		{
-			LogErrorF(this, L"Could not create directory: %s", m_Path.c_str());
+			LogErrorF(this, USTR("Could not create directory: %s"), m_Path.c_str());
 			return false;
 		}
 		return MoveFile(file.c_str(), destinationFile.c_str()) != 0;
@@ -413,7 +413,7 @@ bool MeasureDragDrop::PerformDropAction(const UString& file, const UString& dest
 	case DropAction::Delete:
 		{
 			UString from = file;
-			from.push_back(L'\0');
+			from.push_back(USTR('\0'));
 
 			SHFILEOPSTRUCT operation = { 0 };
 			operation.wFunc = FO_DELETE;
@@ -430,7 +430,7 @@ bool MeasureDragDrop::PerformDropAction(const UString& file, const UString& dest
 	case DropAction::Shortcut:
 		if (!EnsureDirectoryExists(m_Path))
 		{
-			LogErrorF(this, L"Could not create directory: %s", m_Path.c_str());
+			LogErrorF(this, USTR("Could not create directory: %s"), m_Path.c_str());
 			return false;
 		}
 		return CreateShortcut(file, destinationFile);
@@ -452,7 +452,7 @@ bool MeasureDragDrop::CopyDirectory(const UString& from, const UString& to)
 
 	UString spec = from;
 	PathUtil::AppendBackslashIfMissing(spec);
-	spec += L'*';
+	spec += USTR('*');
 
 	WIN32_FIND_DATA findData = { 0 };
 	HANDLE find = FindFirstFileEx(spec.c_str(), FindExInfoBasic, &findData, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
@@ -499,7 +499,7 @@ bool MeasureDragDrop::CreateShortcut(const UString& targetFile, const UString& s
 	if (SUCCEEDED(hr))
 	{
 		shellLink->SetPath(targetFile.c_str());
-		shellLink->SetDescription(L"Automatically generated shortcut by Rainmeter DragDrop");
+		shellLink->SetDescription(USTR("Automatically generated shortcut by Rainmeter DragDrop"));
 
 		Microsoft::WRL::ComPtr<IPersistFile> persistFile;
 		hr = shellLink->QueryInterface(IID_PPV_ARGS(&persistFile));
@@ -511,7 +511,7 @@ bool MeasureDragDrop::CreateShortcut(const UString& targetFile, const UString& s
 
 	if (FAILED(hr))
 	{
-		LogErrorF(this, L"Could not create shortcut: %s", shortcutFile.c_str());
+		LogErrorF(this, USTR("Could not create shortcut: %s"), shortcutFile.c_str());
 		return false;
 	}
 

@@ -13,19 +13,19 @@
 // Helper macro to define an array of option names. A prefix must be given.
 #define GeneralImageHelper_DefineOptionArray(name, prefix) \
 	const WCHAR* (name)[GeneralImage::OptionCount] = { \
-		prefix  L"ImageCrop", \
-		prefix  L"Greyscale", \
-		prefix  L"ImageTint", \
-		prefix  L"ImageAlpha", \
-		prefix  L"ColorMatrix1", \
-		prefix  L"ColorMatrix2", \
-		prefix  L"ColorMatrix3", \
-		prefix  L"ColorMatrix4", \
-		prefix  L"ColorMatrix5", \
-		prefix  L"ImageFlip", \
-		prefix  L"ImageRotate", \
-		prefix  L"UseExifOrientation", \
-		prefix  L"ImagePath" \
+		USTR(prefix) USTR("ImageCrop"), \
+		USTR(prefix) USTR("Greyscale"), \
+		USTR(prefix) USTR("ImageTint"), \
+		USTR(prefix) USTR("ImageAlpha"), \
+		USTR(prefix) USTR("ColorMatrix1"), \
+		USTR(prefix) USTR("ColorMatrix2"), \
+		USTR(prefix) USTR("ColorMatrix3"), \
+		USTR(prefix) USTR("ColorMatrix4"), \
+		USTR(prefix) USTR("ColorMatrix5"), \
+		USTR(prefix) USTR("ImageFlip"), \
+		USTR(prefix) USTR("ImageRotate"), \
+		USTR(prefix) USTR("UseExifOrientation"), \
+		USTR(prefix) USTR("ImagePath") \
 	};
 
 class GeneralImage
@@ -50,7 +50,7 @@ public:
 		OptionCount
 	};
 
-	GeneralImage(const WCHAR* name = L"ImageName", const WCHAR** optionArray = c_DefaultOptionArray,
+	GeneralImage(const WCHAR* name = USTR("ImageName"), const WCHAR** optionArray = c_DefaultOptionArray,
 		bool disableTransform = false, Skin* skin = nullptr);
 	~GeneralImage();
 
@@ -60,7 +60,7 @@ public:
 	bool IsLoaded();
 	Gfx::Bitmap* GetImage();
 
-	void ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader, const WCHAR* imagePath = L"");
+	void ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader, const WCHAR* imagePath = USTR(""));
 	bool LoadImage(const UString& imageName, bool createAlphaMask = false);
 
 private:

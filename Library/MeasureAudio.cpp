@@ -53,19 +53,19 @@ bool CreateEnumerator(MeasureAudio* measure, IMMDeviceEnumerator** enumerator)
 
 	if (hr == REGDB_E_CLASSNOTREG)
 	{
-		LogErrorF(measure, L"Audio: COM creation failed REGDB_E_CLASSNOTREG");
+		LogErrorF(measure, USTR("Audio: COM creation failed REGDB_E_CLASSNOTREG"));
 	}
 	else if (hr == CLASS_E_NOAGGREGATION)
 	{
-		LogErrorF(measure, L"Audio: COM creation failed CLASS_E_NOAGGREGATION");
+		LogErrorF(measure, USTR("Audio: COM creation failed CLASS_E_NOAGGREGATION"));
 	}
 	else if (hr == E_NOINTERFACE)
 	{
-		LogErrorF(measure, L"Audio: COM creation failed E_NOINTERFACE");
+		LogErrorF(measure, USTR("Audio: COM creation failed E_NOINTERFACE"));
 	}
 	else
 	{
-		LogErrorF(measure, L"Audio: COM creation failed %li", (long)hr);
+		LogErrorF(measure, USTR("Audio: COM creation failed %li"), (long)hr);
 	}
 
 	return false;
@@ -112,11 +112,11 @@ MeasureAudio::MeasureAudio(Skin* skin, const WCHAR* name) : Measure(skin, name),
 
 	static const bool s_BangsRegistered = []()
 	{
-		REGISTER_MEASURE_BANG(MeasureAudio, SetVolumeBang, L"Audio:SetVolume");
-		REGISTER_MEASURE_BANG(MeasureAudio, SetOutputIndexBang, L"Audio:SetOutputIndex");
-		REGISTER_MEASURE_BANG(MeasureAudio, Mute, L"Audio:Mute");
-		REGISTER_MEASURE_BANG(MeasureAudio, Unmute, L"Audio:Unmute");
-		REGISTER_MEASURE_BANG(MeasureAudio, ToggleMute, L"Audio:ToggleMute");
+		REGISTER_MEASURE_BANG(MeasureAudio, SetVolumeBang, USTR("Audio:SetVolume"));
+		REGISTER_MEASURE_BANG(MeasureAudio, SetOutputIndexBang, USTR("Audio:SetOutputIndex"));
+		REGISTER_MEASURE_BANG(MeasureAudio, Mute, USTR("Audio:Mute"));
+		REGISTER_MEASURE_BANG(MeasureAudio, Unmute, USTR("Audio:Unmute"));
+		REGISTER_MEASURE_BANG(MeasureAudio, ToggleMute, USTR("Audio:ToggleMute"));
 		return true;
 	} ();
 }
@@ -145,12 +145,12 @@ void MeasureAudio::UpdateValue()
 
 std::optional<UStringView> MeasureAudio::GetStringValue()
 {
-	m_StringValue = L"ERROR";
+	m_StringValue = USTR("ERROR");
 
 	IMMDeviceEnumerator* enumerator = nullptr;
 	if (!CreateEnumerator(this, &enumerator))
 	{
-		m_StringValue = L"ERROR - Initializing COM";
+		m_StringValue = USTR("ERROR - Initializing COM");
 		return CheckSubstitute(m_StringValue);
 	}
 
@@ -168,20 +168,20 @@ std::optional<UStringView> MeasureAudio::GetStringValue()
 			}
 			else
 			{
-				m_StringValue = L"ERROR - Getting Device Description";
+				m_StringValue = USTR("ERROR - Getting Device Description");
 			}
 			PropVariantClear(&varName);
 		}
 		else
 		{
-			m_StringValue = L"ERROR - Getting Property";
+			m_StringValue = USTR("ERROR - Getting Property");
 		}
 
 		SafeRelease(props);
 	}
 	else
 	{
-		m_StringValue = L"ERROR - Getting Default Device";
+		m_StringValue = USTR("ERROR - Getting Default Device");
 	}
 
 	SafeRelease(endpoint);
@@ -195,19 +195,19 @@ void MeasureAudio::Command(const UString& command)
 	UString argument;
 	if (ReadCommandArgument(command, &bang, &argument))
 	{
-		const bool output = _wcsicmp(bang.c_str(), L"SetOutputIndex") == 0;
-		const bool volume = _wcsicmp(bang.c_str(), L"SetVolume") == 0;
-		const bool relative = _wcsicmp(bang.c_str(), L"ChangeVolume") == 0;
+		const bool output = _wcsicmp(bang.c_str(), USTR("SetOutputIndex")) == 0;
+		const bool volume = _wcsicmp(bang.c_str(), USTR("SetVolume")) == 0;
+		const bool relative = _wcsicmp(bang.c_str(), USTR("ChangeVolume")) == 0;
 		if (!output && !volume && !relative)
 		{
-			LogWarningF(this, L"Audio: Unknown bang");
+			LogWarningF(this, USTR("Audio: Unknown bang"));
 			return;
 		}
 
 		int value = 0;
-		if (swscanf_s(argument.c_str(), L"%d", &value) != 1 || (relative && value == 0))
+		if (swscanf_s(argument.c_str(), USTR("%d"), &value) != 1 || (relative && value == 0))
 		{
-			LogWarningF(this, L"Audio: Incorrect number of arguments for bang");
+			LogWarningF(this, USTR("Audio: Incorrect number of arguments for bang"));
 			return;
 		}
 
@@ -221,29 +221,29 @@ void MeasureAudio::Command(const UString& command)
 		}
 
 	}
-	else if (_wcsicmp(command.c_str(), L"ToggleNext") == 0)
+	else if (_wcsicmp(command.c_str(), USTR("ToggleNext")) == 0)
 	{
 		SetOutputIndex(1, true);
 	}
-	else if (_wcsicmp(command.c_str(), L"TogglePrevious") == 0)
+	else if (_wcsicmp(command.c_str(), USTR("TogglePrevious")) == 0)
 	{
 		SetOutputIndex(-1, true);
 	}
-	else if (_wcsicmp(command.c_str(), L"ToggleMute") == 0)
+	else if (_wcsicmp(command.c_str(), USTR("ToggleMute")) == 0)
 	{
 		ToggleMute();
 	}
-	else if (_wcsicmp(command.c_str(), L"Mute") == 0)
+	else if (_wcsicmp(command.c_str(), USTR("Mute")) == 0)
 	{
 		Mute();
 	}
-	else if (_wcsicmp(command.c_str(), L"Unmute") == 0)
+	else if (_wcsicmp(command.c_str(), USTR("Unmute")) == 0)
 	{
 		Unmute();
 	}
 	else
 	{
-		LogWarningF(this, L"Audio: Unknown bang");
+		LogWarningF(this, USTR("Audio: Unknown bang"));
 	}
 }
 
@@ -265,7 +265,7 @@ void MeasureAudio::SetOutputIndex(long value, bool relative, bool clamp)
 	const long long count = (long long)m_EndpointIDs.size();
 	if (count == 0)
 	{
-		LogErrorF(this, L"Audio: No output device found");
+		LogErrorF(this, USTR("Audio: No output device found"));
 		return;
 	}
 
@@ -275,7 +275,7 @@ void MeasureAudio::SetOutputIndex(long value, bool relative, bool clamp)
 		const UINT currentIndex = GetDefaultEndpointIndex();
 		if (!currentIndex)
 		{
-			LogErrorF(this, L"Audio: Could not find default output");
+			LogErrorF(this, USTR("Audio: Could not find default output"));
 			return;
 		}
 
@@ -287,14 +287,14 @@ void MeasureAudio::SetOutputIndex(long value, bool relative, bool clamp)
 	}
 	else if (index < 1 || index > count)
 	{
-		LogErrorF(this, L"Audio: Output index out of range: %li", value);
+		LogErrorF(this, USTR("Audio: Output index out of range: %li"), value);
 		return;
 	}
 
 	const HRESULT hr = RegisterDevice(m_EndpointIDs[(size_t)(index - 1)].c_str());
 	if (FAILED(hr))
 	{
-		LogErrorF(this, L"Audio: Error setting output (%li)", (long)hr);
+		LogErrorF(this, USTR("Audio: Error setting output (%li)"), (long)hr);
 	}
 }
 
@@ -317,7 +317,7 @@ void MeasureAudio::SetMute(VolumeAction action)
 {
 	if (!GetAudioState(action))
 	{
-		LogErrorF(this, L"Audio: Error setting mute state");
+		LogErrorF(this, USTR("Audio: Error setting mute state"));
 	}
 }
 
@@ -334,7 +334,7 @@ void MeasureAudio::EnumerateEndpoints()
 	IMMDeviceCollection* collection = nullptr;
 	if (enumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &collection) != S_OK || !collection)
 	{
-		LogWarningF(this, L"Audio: Could not enumerate AudioEndpoints");
+		LogWarningF(this, USTR("Audio: Could not enumerate AudioEndpoints"));
 		SafeRelease(enumerator);
 		return;
 	}
@@ -452,7 +452,7 @@ void MeasureAudio::SetVolume(long value, bool relative, bool unmute)
 	SafeRelease(enumerator);
 	if (!success)
 	{
-		LogErrorF(this, L"Audio: Error setting volume");
+		LogErrorF(this, USTR("Audio: Error setting volume"));
 	}
 }
 

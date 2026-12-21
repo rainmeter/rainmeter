@@ -91,7 +91,7 @@ HRESULT Svg::SetAttribute(const UString& selector, const UString& attribute, con
 	m_Document->GetRoot(root.GetAddressOf());
 	if (!root) return HRESULT_FROM_WIN32(ERROR_NOT_FOUND);
 
-	if (selector == L"*")
+	if (selector == USTR("*"))
 	{
 		SetAttributeRecursive(root.Get(), attribute.c_str(), value.c_str());
 	}
@@ -99,7 +99,7 @@ HRESULT Svg::SetAttribute(const UString& selector, const UString& attribute, con
 	{
 		HRESULT hr = S_OK;
 		Microsoft::WRL::ComPtr<ID2D1SvgElement> element;
-		if (_wcsicmp(selector.c_str(), L"svg") == 0)
+		if (_wcsicmp(selector.c_str(), USTR("svg")) == 0)
 		{
 			element = root;
 		}
@@ -128,15 +128,15 @@ Gfx::Size Svg::GetIntrinsicSize() const
 
 	D2D1_SVG_LENGTH width = {};
 	D2D1_SVG_LENGTH height = {};
-	const bool hasWidth = SUCCEEDED(root->GetAttributeValue(L"width", D2D1_SVG_ATTRIBUTE_POD_TYPE_LENGTH, &width, sizeof(width))) &&
+	const bool hasWidth = SUCCEEDED(root->GetAttributeValue(USTR("width"), D2D1_SVG_ATTRIBUTE_POD_TYPE_LENGTH, &width, sizeof(width))) &&
 		width.units == D2D1_SVG_LENGTH_UNITS_NUMBER && width.value > 0.0f;
-	const bool hasHeight = SUCCEEDED(root->GetAttributeValue(L"height", D2D1_SVG_ATTRIBUTE_POD_TYPE_LENGTH, &height, sizeof(height))) &&
+	const bool hasHeight = SUCCEEDED(root->GetAttributeValue(USTR("height"), D2D1_SVG_ATTRIBUTE_POD_TYPE_LENGTH, &height, sizeof(height))) &&
 		height.units == D2D1_SVG_LENGTH_UNITS_NUMBER && height.value > 0.0f;
 	if (hasWidth) size.width = width.value;
 	if (hasHeight) size.height = height.value;
 
 	D2D1_SVG_VIEWBOX viewBox = {};
-	const bool hasViewBox = SUCCEEDED(root->GetAttributeValue(L"viewBox", D2D1_SVG_ATTRIBUTE_POD_TYPE_VIEWBOX, &viewBox, sizeof(viewBox))) &&
+	const bool hasViewBox = SUCCEEDED(root->GetAttributeValue(USTR("viewBox"), D2D1_SVG_ATTRIBUTE_POD_TYPE_VIEWBOX, &viewBox, sizeof(viewBox))) &&
 		viewBox.width > 0.0f && viewBox.height > 0.0f;
 	if (hasViewBox)
 	{

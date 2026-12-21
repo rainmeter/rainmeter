@@ -254,14 +254,14 @@ private:
 
 static void GetParentFolder(UString& path)
 {
-	size_t pos = path.find_last_not_of(L"\\");
+	size_t pos = path.find_last_not_of(USTR("\\"));
 	if (pos == UString::npos)
 	{
 		path.clear();
 		return;
 	}
 
-	pos = path.find_last_of(L"\\", pos);
+	pos = path.find_last_of(USTR("\\"), pos);
 	if (pos == UString::npos)
 	{
 		path.clear();
@@ -375,13 +375,13 @@ void MeasureFileView::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<DateType> s_DateTypes[] =
 	{
-		{ L"MODIFIED", DTYPE_MODIFIED },
-		{ L"CREATED", DTYPE_CREATED },
-		{ L"ACCESSED", DTYPE_ACCESSED },
+		{ USTR("MODIFIED"), DTYPE_MODIFIED },
+		{ USTR("CREATED"), DTYPE_CREATED },
+		{ USTR("ACCESSED"), DTYPE_ACCESSED },
 	};
 
-	const UStringView path = reader.ReadString<"Path">(L"", { .sectionVariables = false });
-	if (path.starts_with(L'[') && path.ends_with(L']'))
+	const UStringView path = reader.ReadString<"Path">(USTR(""), { .sectionVariables = false });
+	if (path.starts_with(USTR('[')) && path.ends_with(USTR(']')))
 	{
 		// Path is a reference to another FileView measure, so share its parent data
 		Skin* skin = GetSkin();
@@ -402,7 +402,7 @@ void MeasureFileView::ReadOptions(ConfigParser::OptionReader& reader)
 
 		if (!m_Parent)
 		{
-			LogErrorF(this, L"Invalid Path: \"%.*s\"", (int)path.length(), path.data());
+			LogErrorF(this, USTR("Invalid Path: \"%.*s\""), (int)path.length(), path.data());
 			return;
 		}
 	}
@@ -418,17 +418,17 @@ void MeasureFileView::ReadOptions(ConfigParser::OptionReader& reader)
 
 		m_Parent->path = path;
 
-		if (!m_Parent->path.empty() && !m_Parent->path.ends_with(L'\\'))
+		if (!m_Parent->path.empty() && !m_Parent->path.ends_with(USTR('\\')))
 		{
-			m_Parent->path += L'\\';
+			m_Parent->path += USTR('\\');
 		}
 
 		static constexpr ConfigParser::EnumOption<SortType> s_SortTypes[] =
 		{
-			{ L"NAME", STYPE_NAME },
-			{ L"SIZE", STYPE_SIZE },
-			{ L"TYPE", STYPE_TYPE },
-			{ L"DATE", STYPE_DATE },
+			{ USTR("NAME"), STYPE_NAME },
+			{ USTR("SIZE"), STYPE_SIZE },
+			{ USTR("TYPE"), STYPE_TYPE },
+			{ USTR("DATE"), STYPE_DATE },
 		};
 		m_Parent->sortType = reader.ReadEnum<"SortType">(STYPE_NAME, s_SortTypes);
 
@@ -444,7 +444,7 @@ void MeasureFileView::ReadOptions(ConfigParser::OptionReader& reader)
 		switch (recursive)
 		{
 		default:
-			LogWarningF(m_Parent->owner, L"Invalid Recursive type");
+			LogWarningF(m_Parent->owner, USTR("Invalid Recursive type"));
 
 		case 0:
 			m_Parent->recursiveType = RECURSIVE_NONE;
@@ -466,21 +466,21 @@ void MeasureFileView::ReadOptions(ConfigParser::OptionReader& reader)
 		m_Parent->showHidden = reader.ReadBool<"ShowHidden">(true);
 		m_Parent->showSystem = reader.ReadBool<"ShowSystem">(false);
 		m_Parent->hideExtension = reader.ReadBool<"HideExtensions">(false);
-		const UString* extensions = &reader.ReadString<"Extensions">(L"");
+		const UString* extensions = &reader.ReadString<"Extensions">(USTR(""));
 		if (!reader.GetLastDefaultUsed())
 		{
 			m_Parent->extensionsFilter = ExtensionsFilter::Include;
 		}
 		else
 		{
-			extensions = &reader.ReadString<"ExcludeExtensions">(L"");
+			extensions = &reader.ReadString<"ExcludeExtensions">(USTR(""));
 			m_Parent->extensionsFilter = ExtensionsFilter::Exclude;
 		}
-		StringParser::Split(*extensions, L';', m_Parent->extensions);
+		StringParser::Split(*extensions, USTR(';'), m_Parent->extensions);
 
 		extensions = nullptr;
 
-		reader.ReadString<"WildcardSearch">(m_Parent->wildcardSearch, L"*");
+		reader.ReadString<"WildcardSearch">(m_Parent->wildcardSearch, USTR("*"));
 
 		reader.ReadActionString<"FinishAction">(m_Parent->finishAction);
 	}
@@ -496,17 +496,17 @@ void MeasureFileView::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<MeasureType> s_Types[] =
 	{
-		{ L"FOLDERPATH", TYPE_FOLDERPATH },
-		{ L"FOLDERSIZE", TYPE_FOLDERSIZE },
-		{ L"FILECOUNT", TYPE_FILECOUNT },
-		{ L"FOLDERCOUNT", TYPE_FOLDERCOUNT },
-		{ L"FILENAME", TYPE_FILENAME },
-		{ L"FILETYPE", TYPE_FILETYPE },
-		{ L"FILESIZE", TYPE_FILESIZE },
-		{ L"FILEDATE", TYPE_FILEDATE },
-		{ L"FILEPATH", TYPE_FILEPATH },
-		{ L"PATHTOFILE", TYPE_PATHTOFILE },
-		{ L"ICON", TYPE_ICON },
+		{ USTR("FOLDERPATH"), TYPE_FOLDERPATH },
+		{ USTR("FOLDERSIZE"), TYPE_FOLDERSIZE },
+		{ USTR("FILECOUNT"), TYPE_FILECOUNT },
+		{ USTR("FOLDERCOUNT"), TYPE_FOLDERCOUNT },
+		{ USTR("FILENAME"), TYPE_FILENAME },
+		{ USTR("FILETYPE"), TYPE_FILETYPE },
+		{ USTR("FILESIZE"), TYPE_FILESIZE },
+		{ USTR("FILEDATE"), TYPE_FILEDATE },
+		{ USTR("FILEPATH"), TYPE_FILEPATH },
+		{ USTR("PATHTOFILE"), TYPE_PATHTOFILE },
+		{ USTR("ICON"), TYPE_ICON },
 	};
 	m_Type = reader.ReadEnum<"Type">(TYPE_FOLDERPATH, s_Types);
 
@@ -516,7 +516,7 @@ void MeasureFileView::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 	else if (m_Type == TYPE_ICON)
 	{
-		m_IconPath = reader.ReadString<"IconPath">(L"");
+		m_IconPath = reader.ReadString<"IconPath">(USTR(""));
 		if (!m_IconPath.empty())
 		{
 			GetSkin()->MakePathAbsolute(m_IconPath);
@@ -524,17 +524,17 @@ void MeasureFileView::ReadOptions(ConfigParser::OptionReader& reader)
 		else if (previousType != TYPE_ICON)
 		{
 			// Remove icons written by versions that predate SystemImage support.
-			UString iconPath = fmt::format(L"icon{}.ico", m_Index + 1);
+			UString iconPath = fmt::format(USTR("icon{}.ico"), m_Index + 1);
 			GetSkin()->MakePathAbsolute(iconPath);
 			DeleteFile(iconPath.c_str());
 		}
 
 		static constexpr ConfigParser::EnumOption<int> s_IconSizes[] =
 		{
-			{ L"SMALL", SHIL_SMALL },
-			{ L"MEDIUM", SHIL_LARGE },
-			{ L"LARGE", SHIL_EXTRALARGE },
-			{ L"EXTRALARGE", SHIL_JUMBO },
+			{ USTR("SMALL"), SHIL_SMALL },
+			{ USTR("MEDIUM"), SHIL_LARGE },
+			{ USTR("LARGE"), SHIL_EXTRALARGE },
+			{ USTR("EXTRALARGE"), SHIL_JUMBO },
 		};
 		m_IconSize = reader.ReadEnum<"IconSize">((int)SHIL_LARGE, s_IconSizes);
 	}
@@ -623,7 +623,7 @@ void MeasureFileView::UpdateValue()
 std::optional<UStringView> MeasureFileView::GetStringValue()
 {
 	FileViewParentData* parent = m_Parent;
-	if (!parent) return CheckSubstitute(L"");
+	if (!parent) return CheckSubstitute(USTR(""));
 
 	const int trueIndex = GetTrueIndex(parent);
 	if (!parent->files.empty() && trueIndex >= 0 && trueIndex < (int)parent->files.size())
@@ -641,7 +641,7 @@ std::optional<UStringView> MeasureFileView::GetStringValue()
 			m_StrValue = parent->files[trueIndex].fileName;
 			if (parent->hideExtension && !parent->files[trueIndex].isFolder)
 			{
-				size_t pos = m_StrValue.find_last_of(L".");
+				size_t pos = m_StrValue.find_last_of(USTR("."));
 				if (pos != UString::npos)
 				{
 					m_StrValue.resize(pos);
@@ -681,7 +681,7 @@ std::optional<UStringView> MeasureFileView::GetStringValue()
 				SystemTimeToTzSpecificLocalTime(nullptr, &stUTC, &stLOCAL);
 				GetDateFormat(LOCALE_USER_DEFAULT, 0, &stLOCAL, nullptr, temp, _countof(temp));
 				m_StrValue = temp;
-				m_StrValue += L" ";
+				m_StrValue += USTR(" ");
 				GetTimeFormat(LOCALE_USER_DEFAULT, 0, &stLOCAL, nullptr, temp, _countof(temp));
 				m_StrValue += temp;
 			}
@@ -699,7 +699,7 @@ std::optional<UStringView> MeasureFileView::GetStringValue()
 			}
 			else if (parent->files[trueIndex].iconIndex >= 0)
 			{
-				m_StrValue = fmt::format(L"SystemImage:{},{}", parent->files[trueIndex].iconIndex, m_IconSize);
+				m_StrValue = fmt::format(USTR("SystemImage:{},{}"), parent->files[trueIndex].iconIndex, m_IconSize);
 			}
 			else if (!parent->task)
 			{
@@ -708,13 +708,13 @@ std::optional<UStringView> MeasureFileView::GetStringValue()
 			break;
 
 		case TYPE_FILEPATH:
-			m_StrValue = (_wcsicmp(parent->files[trueIndex].fileName.c_str(), L"..") == 0) ?
+			m_StrValue = (_wcsicmp(parent->files[trueIndex].fileName.c_str(), USTR("..")) == 0) ?
 				parent->path :
 				parent->files[trueIndex].path + parent->files[trueIndex].fileName;
 			break;
 
 		case TYPE_PATHTOFILE:
-			m_StrValue = (_wcsicmp(parent->files[trueIndex].fileName.c_str(), L"..") == 0) ?
+			m_StrValue = (_wcsicmp(parent->files[trueIndex].fileName.c_str(), USTR("..")) == 0) ?
 				parent->path :
 				parent->files[trueIndex].path;
 			break;
@@ -764,11 +764,11 @@ void MeasureFileView::Command(const UString& command)
 
 			if (cmd.empty())
 			{
-				si.lpFile = L"ms-settings:about";
+				si.lpFile = USTR("ms-settings:about");
 			}
 			else
 			{
-				si.lpVerb = L"properties";
+				si.lpVerb = USTR("properties");
 			}
 		}
 
@@ -780,12 +780,12 @@ void MeasureFileView::Command(const UString& command)
 	{
 		if ((int)parent->files.size() > parent->count)
 		{
-			const WCHAR* cmdIndexUp = L"INDEXUP";
+			const WCHAR* cmdIndexUp = USTR("INDEXUP");
 			const size_t lenIndexUp = wcslen(cmdIndexUp);
-			const WCHAR* cmdIndexDown = L"INDEXDOWN";
+			const WCHAR* cmdIndexDown = USTR("INDEXDOWN");
 			const size_t lenIndexDown = wcslen(cmdIndexDown);
 
-			if (_wcsicmp(args, L"PAGEUP") == 0)
+			if (_wcsicmp(args, USTR("PAGEUP")) == 0)
 			{
 				if ((parent->indexOffset - parent->count) >= 0)
 				{
@@ -799,7 +799,7 @@ void MeasureFileView::Command(const UString& command)
 				}
 				return;
 			}
-			else if (_wcsicmp(args, L"PAGEDOWN") == 0)
+			else if (_wcsicmp(args, USTR("PAGEDOWN")) == 0)
 			{
 				if ((parent->indexOffset + (2 * parent->count)) < (int)parent->files.size())
 				{
@@ -813,16 +813,16 @@ void MeasureFileView::Command(const UString& command)
 				}
 				return;
 			}
-			else if (_wcsnicmp(args, cmdIndexUp, lenIndexUp) == 0 && (args[lenIndexUp] == L' ' || args[lenIndexUp] == L'\0'))
+			else if (_wcsnicmp(args, cmdIndexUp, lenIndexUp) == 0 && (args[lenIndexUp] == USTR(' ') || args[lenIndexUp] == USTR('\0')))
 			{
-				const int shift = (args[lenIndexUp] == L'\0') ? 1 : std::max(_wtoi(args + lenIndexUp + 1), 1);
+				const int shift = (args[lenIndexUp] == USTR('\0')) ? 1 : std::max(_wtoi(args + lenIndexUp + 1), 1);
 				parent->indexOffset = std::max(parent->indexOffset - shift, 0);
 				parent->needsIcons = true;
 				return;
 			}
-			else if (_wcsnicmp(args, cmdIndexDown, lenIndexDown) == 0 && (args[lenIndexDown] == L' ' || args[lenIndexDown] == L'\0'))
+			else if (_wcsnicmp(args, cmdIndexDown, lenIndexDown) == 0 && (args[lenIndexDown] == USTR(' ') || args[lenIndexDown] == USTR('\0')))
 			{
-				const int shift = (args[lenIndexDown] == L'\0') ? 1 : std::max(_wtoi(args + lenIndexDown + 1), 1);
+				const int shift = (args[lenIndexDown] == USTR('\0')) ? 1 : std::max(_wtoi(args + lenIndexDown + 1), 1);
 				const int maxOffset = std::max((int)parent->files.size() - parent->count, 0);
 				parent->indexOffset = std::min(parent->indexOffset + shift, maxOffset);
 				parent->needsIcons = true;
@@ -830,24 +830,24 @@ void MeasureFileView::Command(const UString& command)
 			}
 		}
 
-		if (_wcsicmp(args, L"UPDATE") == 0)
+		if (_wcsicmp(args, USTR("UPDATE")) == 0)
 		{
 			parent->indexOffset = 0;
 			parent->needsIcons = true;
 			parent->needsUpdating = true;
 		}
-		else if (_wcsicmp(args, L"CONTEXTMENU") == 0)
+		else if (_wcsicmp(args, USTR("CONTEXTMENU")) == 0)
 		{
 			if (!ShowContextMenu(parent->hwnd, parent->path))
 			{
-				LogErrorF(this, L"Cannot open context menu for \"%s\"", parent->path.c_str());
+				LogErrorF(this, USTR("Cannot open context menu for \"%s\""), parent->path.c_str());
 			}
 		}
-		else if (_wcsicmp(args, L"PROPERTIES") == 0)
+		else if (_wcsicmp(args, USTR("PROPERTIES")) == 0)
 		{
-			runFile(L"", parent->path, true);
+			runFile(USTR(""), parent->path, true);
 		}
-		else if (parent->recursiveType != RECURSIVE_FULL && _wcsicmp(args, L"PREVIOUSFOLDER") == 0)
+		else if (parent->recursiveType != RECURSIVE_FULL && _wcsicmp(args, USTR("PREVIOUSFOLDER")) == 0)
 		{
 			GetParentFolder(parent->path);
 
@@ -859,7 +859,7 @@ void MeasureFileView::Command(const UString& command)
 		{
 			// Special commands that allow for a user defined file/folder
 			UString arg = args;
-			UString::size_type pos = arg.find_first_of(L' ');
+			UString::size_type pos = arg.find_first_of(USTR(' '));
 			if (pos != UString::npos)
 			{
 				arg = arg.substr(pos);
@@ -867,25 +867,25 @@ void MeasureFileView::Command(const UString& command)
 				{
 					arg.erase(0, 1);	// Skip the space
 
-					if (_wcsnicmp(args, L"CONTEXTMENU", 11) == 0)
+					if (_wcsnicmp(args, USTR("CONTEXTMENU"), 11) == 0)
 					{
 						if (!ShowContextMenu(parent->hwnd, arg))
 						{
-							LogErrorF(this, L"Cannot open context menu for \"%s\"", arg.c_str());
+							LogErrorF(this, USTR("Cannot open context menu for \"%s\""), arg.c_str());
 						}
 					}
-					else if (_wcsnicmp(args, L"PROPERTIES", 10) == 0)
+					else if (_wcsnicmp(args, USTR("PROPERTIES"), 10) == 0)
 					{
-						runFile(arg, L"", true);
+						runFile(arg, USTR(""), true);
 					}
 					else
 					{
-						LogWarningF(this, L"!CommandMeasure: Unknown path: %s", arg.c_str());
+						LogWarningF(this, USTR("!CommandMeasure: Unknown path: %s"), arg.c_str());
 					}
 				}
 				else
 				{
-					LogWarningF(this, L"!CommandMeasure: Unknown command: %s", args);
+					LogWarningF(this, USTR("!CommandMeasure: Unknown command: %s"), args);
 				}
 			}
 		}
@@ -897,46 +897,46 @@ void MeasureFileView::Command(const UString& command)
 	const int trueIndex = GetTrueIndex(parent);
 	if (!parent->files.empty() && trueIndex >= 0 && trueIndex < (int)parent->files.size())
 	{
-		if (_wcsicmp(args, L"OPEN") == 0)
+		if (_wcsicmp(args, USTR("OPEN")) == 0)
 		{
 			runFile(parent->files[trueIndex].fileName, parent->files[trueIndex].path, false);
 		}
-		else if (_wcsicmp(args, L"CONTEXTMENU") == 0)
+		else if (_wcsicmp(args, USTR("CONTEXTMENU")) == 0)
 		{
 			UString path = parent->files[trueIndex].path;
 			UString fileName = parent->files[trueIndex].fileName;
 
-			if (_wcsicmp(fileName.c_str(), L"..") == 0)
+			if (_wcsicmp(fileName.c_str(), USTR("..")) == 0)
 			{
 				path = parent->path;
 				GetParentFolder(path);
-				fileName = L"";
+				fileName = USTR("");
 			}
 
 			path.append(fileName);
 
 			if (!ShowContextMenu(parent->hwnd, path))
 			{
-				LogErrorF(this, L"Cannot open context menu for \"%s\"", path.c_str());
+				LogErrorF(this, USTR("Cannot open context menu for \"%s\""), path.c_str());
 			}
 		}
-		else if (_wcsicmp(args, L"PROPERTIES") == 0)
+		else if (_wcsicmp(args, USTR("PROPERTIES")) == 0)
 		{
 			UString path = parent->files[trueIndex].path;
 			UString fileName = parent->files[trueIndex].fileName;
 
-			if (_wcsicmp(fileName.c_str(), L"..") == 0)
+			if (_wcsicmp(fileName.c_str(), USTR("..")) == 0)
 			{
 				path = parent->path;
 				GetParentFolder(path);
-				fileName = L"";
+				fileName = USTR("");
 			}
 
 			runFile(fileName, path, true);
 		}
-		else if (parent->recursiveType != RECURSIVE_FULL && _wcsicmp(args, L"FOLLOWPATH") == 0)
+		else if (parent->recursiveType != RECURSIVE_FULL && _wcsicmp(args, USTR("FOLLOWPATH")) == 0)
 		{
-			if (_wcsicmp(parent->files[trueIndex].fileName.c_str(), L"..") == 0)
+			if (_wcsicmp(parent->files[trueIndex].fileName.c_str(), USTR("..")) == 0)
 			{
 				GetParentFolder(parent->path);
 
@@ -947,9 +947,9 @@ void MeasureFileView::Command(const UString& command)
 			else if (parent->files[trueIndex].isFolder)
 			{
 				parent->path += parent->files[trueIndex].fileName;
-				if (parent->path[parent->path.size() - 1] != L'\\')
+				if (parent->path[parent->path.size() - 1] != USTR('\\'))
 				{
-					parent->path += L'\\';
+					parent->path += USTR('\\');
 				}
 
 				parent->indexOffset = 0;
@@ -963,13 +963,13 @@ void MeasureFileView::Command(const UString& command)
 		}
 		else
 		{
-			LogWarningF(this, L"!CommandMeasure: Unknown command: %s", args);
+			LogWarningF(this, USTR("!CommandMeasure: Unknown command: %s"), args);
 		}
 
 		return;
 	}
 
-	LogWarningF(this, L"!CommandMeasure: Unknown command: %s", args);
+	LogWarningF(this, USTR("!CommandMeasure: Unknown command: %s"), args);
 }
 
 void MeasureFileView::UpdateTask::StartWorkOnWorkerThread()
@@ -983,7 +983,7 @@ void MeasureFileView::UpdateTask::StartWorkOnWorkerThread()
 		// If no path is specified, get all the drives instead
 		if (m_Path.empty())
 		{
-			WCHAR drive[4] = L" :\\";
+			WCHAR drive[4] = USTR(" :\\");
 			DWORD driveMask = GetLogicalDrives();
 			for (int i = 0; i < 32; ++i)
 			{
@@ -1003,7 +1003,7 @@ void MeasureFileView::UpdateTask::StartWorkOnWorkerThread()
 		{
 			if (m_ShowDotDot && m_RecursiveType != RECURSIVE_FULL)
 			{
-				file.fileName = L"..";
+				file.fileName = USTR("..");
 				file.isFolder = true;
 
 				m_Files.push_back(file);
@@ -1151,7 +1151,7 @@ void MeasureFileView::UpdateTask::StartWorkOnWorkerThread()
 			auto& file = m_Files[trueIndex];
 			file.iconIndex = -1;
 			UString filePath = file.path;
-			filePath += (file.fileName == L"..") ? L"" : file.fileName;
+			filePath += (file.fileName == USTR("..")) ? USTR("") : file.fileName;
 
 			SHFILEINFO fileInfo = { 0 };
 			if (SHGetFileInfo(filePath.c_str(), 0, &fileInfo, sizeof(fileInfo), SHGFI_SYSICONINDEX))
@@ -1207,7 +1207,7 @@ void MeasureFileView::UpdateTask::FinishWorkOnMainThread()
 void MeasureFileView::UpdateTask::GetFolderInfo(std::queue<UString>& folderQueue, UString& folder, RecursiveType rType)
 {
 	UString path = folder;
-	folder += (rType == RECURSIVE_NONE) ? m_WildcardSearch : L"*";
+	folder += (rType == RECURSIVE_NONE) ? m_WildcardSearch : USTR("*");
 
 	WIN32_FIND_DATA fd = { 0 };
 	HANDLE find = FindFirstFileEx(folder.c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
@@ -1218,7 +1218,7 @@ void MeasureFileView::UpdateTask::GetFolderInfo(std::queue<UString>& folderQueue
 			FileInfo file;
 
 			file.fileName = fd.cFileName;
-			if (_wcsicmp(file.fileName.c_str(), L".") == 0 || _wcsicmp(file.fileName.c_str(), L"..") == 0)
+			if (_wcsicmp(file.fileName.c_str(), USTR(".")) == 0 || _wcsicmp(file.fileName.c_str(), USTR("..")) == 0)
 			{
 				continue;
 			}
@@ -1227,7 +1227,7 @@ void MeasureFileView::UpdateTask::GetFolderInfo(std::queue<UString>& folderQueue
 			bool isHidden = (fd.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) > 0;
 			bool isSystem = (fd.dwFileAttributes & FILE_ATTRIBUTE_SYSTEM) > 0;
 
-			if (rType == RECURSIVE_FULL && m_WildcardSearch != L"*" && !file.isFolder)
+			if (rType == RECURSIVE_FULL && m_WildcardSearch != USTR("*") && !file.isFolder)
 			{
 				if (!PathMatchSpec(file.fileName.c_str(), m_WildcardSearch.c_str()))
 				{
@@ -1245,7 +1245,7 @@ void MeasureFileView::UpdateTask::GetFolderInfo(std::queue<UString>& folderQueue
 
 			if (rType != RECURSIVE_PARTIAL && !file.isFolder)
 			{
-				size_t pos = file.fileName.find_last_of(L".");
+				size_t pos = file.fileName.find_last_of(USTR("."));
 				bool found = false;
 				if (pos != UString::npos)
 				{
@@ -1276,7 +1276,7 @@ void MeasureFileView::UpdateTask::GetFolderInfo(std::queue<UString>& folderQueue
 					++m_FolderCount;
 				}
 
-				folderQueue.push(path + file.fileName + L"\\");
+				folderQueue.push(path + file.fileName + USTR("\\"));
 			}
 			else
 			{
@@ -1310,9 +1310,9 @@ static void WriteIcon(int iconIndex, int iconSize, const UString& iconPath)
 		imageList->GetIcon(iconIndex, ILD_TRANSPARENT, &icon);
 	}
 
-	const UString tempPath = iconPath + L".temp";
+	const UString tempPath = iconPath + USTR(".temp");
 	FILE* fp = nullptr;
-	if (_wfopen_s(&fp, tempPath.c_str(), L"wb") == 0)
+	if (_wfopen_s(&fp, tempPath.c_str(), USTR("wb")) == 0)
 	{
 		const bool saved = iconIndex < 0 || (icon && SaveIcon(icon, fp));
 		const bool closed = fclose(fp) == 0;

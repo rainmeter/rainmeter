@@ -44,20 +44,20 @@ MeasureNowPlaying::MeasureNowPlaying(Skin* skin, const WCHAR* name) : Measure(sk
 {
 	static const bool s_BangsRegistered = []()
 	{
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, Play, L"NowPlaying:Play");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, Pause, L"NowPlaying:Pause");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, PlayPause, L"NowPlaying:TogglePlay");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, Stop, L"NowPlaying:Stop");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, Next, L"NowPlaying:Next");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, Previous, L"NowPlaying:Previous");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, OpenPlayer, L"NowPlaying:OpenPlayer");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, ClosePlayer, L"NowPlaying:ClosePlayer");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, TogglePlayer, L"NowPlaying:TogglePlayer");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetPosition, L"NowPlaying:SetPosition");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetRating, L"NowPlaying:SetRating");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetVolume, L"NowPlaying:SetVolume");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetShuffle, L"NowPlaying:SetShuffle");
-		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetRepeat, L"NowPlaying:SetRepeat");
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, Play, USTR("NowPlaying:Play"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, Pause, USTR("NowPlaying:Pause"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, PlayPause, USTR("NowPlaying:TogglePlay"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, Stop, USTR("NowPlaying:Stop"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, Next, USTR("NowPlaying:Next"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, Previous, USTR("NowPlaying:Previous"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, OpenPlayer, USTR("NowPlaying:OpenPlayer"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, ClosePlayer, USTR("NowPlaying:ClosePlayer"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, TogglePlayer, USTR("NowPlaying:TogglePlayer"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetPosition, USTR("NowPlaying:SetPosition"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetRating, USTR("NowPlaying:SetRating"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetVolume, USTR("NowPlaying:SetVolume"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetShuffle, USTR("NowPlaying:SetShuffle"));
+		REGISTER_MEASURE_BANG(MeasureNowPlaying, SetRepeat, USTR("NowPlaying:SetRepeat"));
 		return true;
 	} ();
 }
@@ -86,8 +86,8 @@ void MeasureNowPlaying::ReadOptions(ConfigParser::OptionReader& reader)
 	// referenced in PlayerName=[section].
 
 	// Read settings from the ini-file
-	const UStringView playerName = reader.ReadString<"PlayerName">(L"", { .sectionVariables = false });
-	if (playerName.starts_with(L'['))
+	const UStringView playerName = reader.ReadString<"PlayerName">(USTR(""), { .sectionVariables = false });
+	if (playerName.starts_with(USTR('[')))
 	{
 		if (m_Parent)
 		{
@@ -96,7 +96,7 @@ void MeasureNowPlaying::ReadOptions(ConfigParser::OptionReader& reader)
 		else
 		{
 			// PlayerName starts with [ so use the ParentMeasure of the referenced section
-			if (m_Skin && playerName.length() >= 3 && playerName.back() == L']')
+			if (m_Skin && playerName.length() >= 3 && playerName.back() == USTR(']'))
 			{
 				const UStringView name = playerName.substr(1, playerName.length() - 2);
 				Measure* measure = m_Skin->GetMeasure(name);
@@ -113,7 +113,7 @@ void MeasureNowPlaying::ReadOptions(ConfigParser::OptionReader& reader)
 				if (!m_Parent)
 				{
 					// The referenced section doesn't exist, or is not a player measure
-					LogWarningF(this, L"Invalid PlayerName=%.*s", (int)playerName.length(), playerName.data());
+					LogWarningF(this, USTR("Invalid PlayerName=%.*s"), (int)playerName.length(), playerName.data());
 					return;
 				}
 			}
@@ -139,45 +139,45 @@ void MeasureNowPlaying::ReadOptions(ConfigParser::OptionReader& reader)
 			m_Parent->owner = this;
 		}
 
-		if (StringUtil::EqualsIgnoreCase(playerName, L"AIMP"))
+		if (StringUtil::EqualsIgnoreCase(playerName, USTR("AIMP")))
 		{
 			m_Parent->player = PlayerAIMP::Create();
 		}
-		else if (StringUtil::EqualsIgnoreCase(playerName, L"CAD"))
+		else if (StringUtil::EqualsIgnoreCase(playerName, USTR("CAD")))
 		{
 			m_Parent->player = PlayerCAD::Create();
 		}
-		else if (StringUtil::EqualsIgnoreCase(playerName, L"foobar2000"))
+		else if (StringUtil::EqualsIgnoreCase(playerName, USTR("foobar2000")))
 		{
-			HWND fooWindow = FindWindow(L"foo_rainmeter_class", nullptr);
+			HWND fooWindow = FindWindow(USTR("foo_rainmeter_class"), nullptr);
 			if (fooWindow)
 			{
-				const WCHAR* error = L"Your foobar2000 plugin is out of date.\n\nDo you want to update the plugin now?";
-				if (WindowsTheme::ShowMessageBox(nullptr, error, L"Rainmeter", MB_YESNO | MB_ICONINFORMATION | MB_TOPMOST) == IDYES)
+				const WCHAR* error = USTR("Your foobar2000 plugin is out of date.\n\nDo you want to update the plugin now?");
+				if (WindowsTheme::ShowMessageBox(nullptr, error, USTR("Rainmeter"), MB_YESNO | MB_ICONINFORMATION | MB_TOPMOST) == IDYES)
 				{
-					ShellExecute(nullptr, L"open", L"http://github.com/poiru/foo-cad#readme", nullptr, nullptr, SW_SHOWNORMAL);
+					ShellExecute(nullptr, USTR("open"), USTR("http://github.com/poiru/foo-cad#readme"), nullptr, nullptr, SW_SHOWNORMAL);
 				}
 			}
 
 			m_Parent->player = PlayerCAD::Create();
 		}
-		else if (StringUtil::EqualsIgnoreCase(playerName, L"iTunes"))
+		else if (StringUtil::EqualsIgnoreCase(playerName, USTR("iTunes")))
 		{
 			m_Parent->player = PlayerITunes::Create();
 		}
-		else if (StringUtil::EqualsIgnoreCase(playerName, L"MediaMonkey"))
+		else if (StringUtil::EqualsIgnoreCase(playerName, USTR("MediaMonkey")))
 		{
 			m_Parent->player = PlayerWinamp::Create(WA_MEDIAMONKEY);
 		}
-		else if (StringUtil::EqualsIgnoreCase(playerName, L"Windows") || StringUtil::EqualsIgnoreCase(playerName, L"Spotify"))
+		else if (StringUtil::EqualsIgnoreCase(playerName, USTR("Windows")) || StringUtil::EqualsIgnoreCase(playerName, USTR("Spotify")))
 		{
 			m_Parent->player = PlayerSMTC::Create();
 		}
-		else if (StringUtil::EqualsIgnoreCase(playerName, L"WinAmp"))
+		else if (StringUtil::EqualsIgnoreCase(playerName, USTR("WinAmp")))
 		{
 			m_Parent->player = PlayerWinamp::Create(WA_WINAMP);
 		}
-		else if (StringUtil::EqualsIgnoreCase(playerName, L"WMP"))
+		else if (StringUtil::EqualsIgnoreCase(playerName, USTR("WMP")))
 		{
 			m_Parent->player = PlayerWMP::Create();
 		}
@@ -186,14 +186,14 @@ void MeasureNowPlaying::ReadOptions(ConfigParser::OptionReader& reader)
 			// Default to WLM
 			m_Parent->player = PlayerWLM::Create();
 
-			if (!StringUtil::EqualsIgnoreCase(playerName, L"WLM"))
+			if (!StringUtil::EqualsIgnoreCase(playerName, USTR("WLM")))
 			{
-				LogErrorF(this, L"Invalid PlayerName=%.*s", (int)playerName.length(), playerName.data());
+				LogErrorF(this, USTR("Invalid PlayerName=%.*s"), (int)playerName.length(), playerName.data());
 			}
 		}
 
 		m_Parent->player->AddInstance();
-		reader.ReadString<"PlayerPath">(m_Parent->playerPath, L"");
+		reader.ReadString<"PlayerPath">(m_Parent->playerPath, USTR(""));
 		reader.ReadActionString<"TrackChangeAction">(m_Parent->trackChangeAction);
 		m_Parent->disableLeadingZero = reader.ReadBool<"DisableLeadingZero">(false);
 
@@ -209,24 +209,24 @@ void MeasureNowPlaying::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<MeasureType> s_PlayerTypes[] =
 	{
-		{ L"ARTIST", MEASURE_ARTIST },
-		{ L"TITLE", MEASURE_TITLE },
-		{ L"ALBUM", MEASURE_ALBUM },
-		{ L"COVER", MEASURE_COVER },
-		{ L"DURATION", MEASURE_DURATION },
-		{ L"POSITION", MEASURE_POSITION },
-		{ L"PROGRESS", MEASURE_PROGRESS },
-		{ L"RATING", MEASURE_RATING },
-		{ L"STATE", MEASURE_STATE },
-		{ L"STATUS", MEASURE_STATUS },
-		{ L"VOLUME", MEASURE_VOLUME },
-		{ L"SHUFFLE", MEASURE_SHUFFLE },
-		{ L"REPEAT", MEASURE_REPEAT },
-		{ L"LYRICS", MEASURE_LYRICS },
-		{ L"FILE", MEASURE_FILE },
-		{ L"NUMBER", MEASURE_NUMBER },
-		{ L"YEAR", MEASURE_YEAR },
-		{ L"GENRE", MEASURE_GENRE },
+		{ USTR("ARTIST"), MEASURE_ARTIST },
+		{ USTR("TITLE"), MEASURE_TITLE },
+		{ USTR("ALBUM"), MEASURE_ALBUM },
+		{ USTR("COVER"), MEASURE_COVER },
+		{ USTR("DURATION"), MEASURE_DURATION },
+		{ USTR("POSITION"), MEASURE_POSITION },
+		{ USTR("PROGRESS"), MEASURE_PROGRESS },
+		{ USTR("RATING"), MEASURE_RATING },
+		{ USTR("STATE"), MEASURE_STATE },
+		{ USTR("STATUS"), MEASURE_STATUS },
+		{ USTR("VOLUME"), MEASURE_VOLUME },
+		{ USTR("SHUFFLE"), MEASURE_SHUFFLE },
+		{ USTR("REPEAT"), MEASURE_REPEAT },
+		{ USTR("LYRICS"), MEASURE_LYRICS },
+		{ USTR("FILE"), MEASURE_FILE },
+		{ USTR("NUMBER"), MEASURE_NUMBER },
+		{ USTR("YEAR"), MEASURE_YEAR },
+		{ USTR("GENRE"), MEASURE_GENRE },
 	};
 	m_Type = reader.ReadEnum<"PlayerType">(MEASURE_NONE, s_PlayerTypes);
 
@@ -493,78 +493,78 @@ void MeasureNowPlaying::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
 
-	if (_wcsicmp(args, L"Pause") == 0)
+	if (_wcsicmp(args, USTR("Pause")) == 0)
 	{
 		Pause();
 	}
-	else if (_wcsicmp(args, L"Play") == 0)
+	else if (_wcsicmp(args, USTR("Play")) == 0)
 	{
 		Play();
 	}
-	else if (_wcsicmp(args, L"PlayPause") == 0)
+	else if (_wcsicmp(args, USTR("PlayPause")) == 0)
 	{
 		PlayPause();
 	}
-	else if (_wcsicmp(args, L"Next") == 0)
+	else if (_wcsicmp(args, USTR("Next")) == 0)
 	{
 		Next();
 	}
-	else if (_wcsicmp(args, L"Previous") == 0)
+	else if (_wcsicmp(args, USTR("Previous")) == 0)
 	{
 		Previous();
 	}
-	else if (_wcsicmp(args, L"Stop") == 0)
+	else if (_wcsicmp(args, USTR("Stop")) == 0)
 	{
 		Stop();
 	}
-	else if (_wcsicmp(args, L"OpenPlayer") == 0)
+	else if (_wcsicmp(args, USTR("OpenPlayer")) == 0)
 	{
 		OpenPlayer();
 	}
-	else if (_wcsicmp(args, L"ClosePlayer") == 0)
+	else if (_wcsicmp(args, USTR("ClosePlayer")) == 0)
 	{
 		ClosePlayer();
 	}
-	else if (_wcsicmp(args, L"TogglePlayer") == 0)
+	else if (_wcsicmp(args, USTR("TogglePlayer")) == 0)
 	{
 		TogglePlayer();
 	}
 	else
 	{
-		LPCWSTR arg = wcschr(args, L' ');
+		LPCWSTR arg = wcschr(args, USTR(' '));
 
 		if (arg)
 		{
 			++arg;	// Skip the space
 
-			if (_wcsnicmp(args, L"SetPosition", 11) == 0)
+			if (_wcsnicmp(args, USTR("SetPosition"), 11) == 0)
 			{
-				SetPosition(BangNumber{ _wtof(arg), arg[0] == L'+' || arg[0] == L'-' });
+				SetPosition(BangNumber{ _wtof(arg), arg[0] == USTR('+') || arg[0] == USTR('-') });
 			}
-			else if (_wcsnicmp(args, L"SetRating", 9) == 0)
+			else if (_wcsnicmp(args, USTR("SetRating"), 9) == 0)
 			{
 				SetRating(_wtoi(arg));
 			}
-			else if (_wcsnicmp(args, L"SetVolume", 9) == 0)
+			else if (_wcsnicmp(args, USTR("SetVolume"), 9) == 0)
 			{
-				SetVolume(BangInteger{ _wtoi(arg), arg[0] == L'+' || arg[0] == L'-' });
+				SetVolume(BangInteger{ _wtoi(arg), arg[0] == USTR('+') || arg[0] == USTR('-') });
 			}
-			else if (_wcsnicmp(args, L"SetShuffle", 9) == 0)
+			else if (_wcsnicmp(args, USTR("SetShuffle"), 9) == 0)
 			{
 				SetShuffle(_wtoi(arg));
 			}
-			else if (_wcsnicmp(args, L"SetRepeat", 9) == 0)
+			else if (_wcsnicmp(args, USTR("SetRepeat"), 9) == 0)
 			{
 				SetRepeat(_wtoi(arg));
 			}
 			else
 			{
-				LogWarningF(this, L"Invalid !CommandMeasure");
+				LogWarningF(this, USTR("Invalid !CommandMeasure"));
 			}
 		}
 		else
 		{
-			LogWarningF(this, L"Invalid !CommandMeasure");
+			LogWarningF(this, USTR("Invalid !CommandMeasure"));
 		}
 	}
 }
@@ -586,10 +586,10 @@ void SecondsToTime(UINT seconds, bool leadingZero, WCHAR* buffer)
 
 	if (hours)
 	{
-		_snwprintf_s(buffer, 32, _TRUNCATE, leadingZero ? L"%i:%02i:%02i" : L"%02i:%02i:%02i", hours, mins, secs);
+		_snwprintf_s(buffer, 32, _TRUNCATE, leadingZero ? USTR("%i:%02i:%02i") : USTR("%02i:%02i:%02i"), hours, mins, secs);
 	}
 	else
 	{
-		_snwprintf_s(buffer, 32, _TRUNCATE, leadingZero ? L"%i:%02i" : L"%02i:%02i", mins, secs);
+		_snwprintf_s(buffer, 32, _TRUNCATE, leadingZero ? USTR("%i:%02i") : USTR("%02i:%02i"), mins, secs);
 	}
 }

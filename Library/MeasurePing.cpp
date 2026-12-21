@@ -64,7 +64,7 @@ void PingTask::StartWorkOnWorkerThread()
 	int wsaStartupError = WSAStartup(0x0101, &wsaData);
 	if (wsaStartupError != 0)
 	{
-		LogErrorF(L"Ping: Unable to start WSA (Error %d: %s)", wsaStartupError, LookupErrorCode(wsaStartupError).c_str());
+		LogErrorF(USTR("Ping: Unable to start WSA (Error %d: %s)"), wsaStartupError, LookupErrorCode(wsaStartupError).c_str());
 		return;
 	}
 
@@ -73,7 +73,7 @@ void PingTask::StartWorkOnWorkerThread()
 	if (GetAddrInfo(m_Destination.c_str(), nullptr, nullptr, &destAddrInfo) != 0)
 	{
 		DWORD errorCode = WSAGetLastError();
-		LogErrorF(L"Ping: WSA failed for: %s (Error %d: %s)", m_Destination.c_str(), errorCode, LookupErrorCode(errorCode).c_str());
+		LogErrorF(USTR("Ping: WSA failed for: %s (Error %d: %s)"), m_Destination.c_str(), errorCode, LookupErrorCode(errorCode).c_str());
 		WSACleanup();
 		return;
 	}
@@ -94,7 +94,7 @@ void PingTask::StartWorkOnWorkerThread()
 
 	if (!foundAnAddress)
 	{
-		LogErrorF(L"Ping: Could not find any IPv4 or IPv6 address for: %s", m_Destination.c_str());
+		LogErrorF(USTR("Ping: Could not find any IPv4 or IPv6 address for: %s"), m_Destination.c_str());
 		FreeAddrInfo(destAddrInfo);
 		WSACleanup();
 		return;
@@ -166,7 +166,7 @@ void PingTask::StartWorkOnWorkerThread()
 
 			if (result != IP_SUCCESS && result != IP_REQ_TIMED_OUT)
 			{
-				LogDebugF(L"Ping: Ping failed (Error %d: %s)", result, LookupPingErrorCode(result).c_str());
+				LogDebugF(USTR("Ping: Ping failed (Error %d: %s)"), result, LookupPingErrorCode(result).c_str());
 			}
 
 			IcmpCloseHandle(hIcmpFile);
@@ -219,7 +219,7 @@ void MeasurePing::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"DestAddress">(m_Destination, L"");
+	reader.ReadString<"DestAddress">(m_Destination, USTR(""));
 	m_UpdateRate = reader.ReadUInt<"UpdateRate">(32);
 	m_Timeout = reader.ReadUInt<"Timeout">(30000);
 	m_TimeoutValue = reader.ReadFloat<"TimeoutValue">(30000.0);
@@ -287,7 +287,7 @@ UString LookupErrorCode(DWORD errorCode)
 		0,
 		nullptr))
 	{
-		return L"";
+		return USTR("");
 	}
 
 	UString retval(lpMsgBuf);

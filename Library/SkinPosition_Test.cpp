@@ -154,8 +154,8 @@ public:
 
 	TEST_METHOD(TestOppositeEdgeOption)
 	{
-		SkinPositionOption option(L'R');
-		option.windowOption = L"10R";
+		SkinPositionOption option(USTR('R'));
+		option.windowOption = USTR("10R");
 
 		const float value = option.ParseWindowOption({});
 		const int resolvedPos = option.ResolveLogicalPosition(value, 100, 1000);
@@ -166,8 +166,8 @@ public:
 
 	TEST_METHOD(TestPercentageOption)
 	{
-		SkinPositionOption option(L'R');
-		option.windowOption = L"25%";
+		SkinPositionOption option(USTR('R'));
+		option.windowOption = USTR("25%");
 
 		const float value = option.ParseWindowOption({});
 		const int resolvedPos = option.ResolveLogicalPosition(value, 100, 800);
@@ -178,8 +178,8 @@ public:
 
 	TEST_METHOD(TestBottomEdgeOption)
 	{
-		SkinPositionOption option(L'B');
-		option.windowOption = L"10B";
+		SkinPositionOption option(USTR('B'));
+		option.windowOption = USTR("10B");
 
 		const float value = option.ParseWindowOption({});
 		const int resolvedPos = option.ResolveLogicalPosition(value, 50, 600);
@@ -190,8 +190,8 @@ public:
 
 	TEST_METHOD(TestNegativeOption)
 	{
-		SkinPositionOption option(L'R');
-		option.windowOption = L"-100";
+		SkinPositionOption option(USTR('R'));
+		option.windowOption = USTR("-100");
 
 		const float value = option.ParseWindowOption({});
 		const int resolvedPos = option.ResolveLogicalPosition(value, 10, 1000);
@@ -201,8 +201,8 @@ public:
 
 	TEST_METHOD(TestNegativeOptionFromRight)
 	{
-		SkinPositionOption option(L'R');
-		option.windowOption = L"-100R";
+		SkinPositionOption option(USTR('R'));
+		option.windowOption = USTR("-100R");
 
 		const float value = option.ParseWindowOption({});
 		const int resolvedPos = option.ResolveLogicalPosition(value, 50, 1000);
@@ -213,9 +213,9 @@ public:
 
 	TEST_METHOD(TestAnchorOption)
 	{
-		SkinPositionOption option(L'R');
-		option.windowOption = L"100";
-		option.anchorOption = L"10";
+		SkinPositionOption option(USTR('R'));
+		option.windowOption = USTR("100");
+		option.anchorOption = USTR("10");
 
 		option.ParseAnchorOption(200, 1.0f);
 		const float value = option.ParseWindowOption({});
@@ -227,9 +227,9 @@ public:
 
 	TEST_METHOD(TestOppositeAnchorOption)
 	{
-		SkinPositionOption option(L'R');
-		option.windowOption = L"100";
-		option.anchorOption = L"10R";
+		SkinPositionOption option(USTR('R'));
+		option.windowOption = USTR("100");
+		option.anchorOption = USTR("10R");
 
 		option.ParseAnchorOption(200, 1.0f);
 		const float value = option.ParseWindowOption({});
@@ -242,9 +242,9 @@ public:
 
 	TEST_METHOD(TestPercentageAnchorOption)
 	{
-		SkinPositionOption option(L'R');
-		option.windowOption = L"100";
-		option.anchorOption = L"25%";
+		SkinPositionOption option(USTR('R'));
+		option.windowOption = USTR("100");
+		option.anchorOption = USTR("25%");
 
 		option.ParseAnchorOption(200, 1.0f);
 		const float value = option.ParseWindowOption({});
@@ -257,9 +257,9 @@ public:
 
 	TEST_METHOD(TestOppositePercentageAnchorOption)
 	{
-		SkinPositionOption option(L'R');
-		option.windowOption = L"100";
-		option.anchorOption = L"25%R";
+		SkinPositionOption option(USTR('R'));
+		option.windowOption = USTR("100");
+		option.anchorOption = USTR("25%R");
 
 		option.ParseAnchorOption(200, 1.0f);
 		const float value = option.ParseWindowOption({});
@@ -272,9 +272,9 @@ public:
 	}
 	TEST_METHOD(TestZoomChangesAnchorPosition)
 	{
-		SkinPositionOption option(L'R');
-		option.windowOption = L"100";
-		option.anchorOption = L"10";
+		SkinPositionOption option(USTR('R'));
+		option.windowOption = USTR("100");
+		option.anchorOption = USTR("10");
 
 		option.ParseAnchorOption(200, 1.0f);
 		Assert::AreEqual(10, option.anchorPos);

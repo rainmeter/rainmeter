@@ -62,7 +62,7 @@ void MeasureCPU::ReadOptions(ConfigParser::OptionReader& reader)
 
 	if (processor < 0 || processor > c_NumOfProcessors)
 	{
-		LogWarningF(this, L"CPU: Processor=%i is not valid", processor);
+		LogWarningF(this, USTR("CPU: Processor=%i is not valid"), processor);
 		processor = 0;
 	}
 
@@ -174,7 +174,7 @@ void MeasureCPU::CalcUsage(double idleTime, double systemTime)
 
 void MeasureCPU::InitializeStatic()
 {
-	HMODULE hmod = GetModuleHandle(L"ntdll");
+	HMODULE hmod = GetModuleHandle(USTR("ntdll"));
 	if (hmod)
 	{
 		c_NtQuerySystemInformation = (FPNTQSI)GetProcAddress(hmod, "NtQuerySystemInformation");

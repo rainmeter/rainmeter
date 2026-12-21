@@ -60,7 +60,7 @@ struct SectionBangInfo
 
 UString BuildConfigPath(const UString& folderPath, const UString& file)
 {
-	return UString(folderPath + (file.empty() ? L"" : L"\\") + file);
+	return UString(folderPath + (file.empty() ? USTR("") : USTR("\\")) + file);
 }
 
 bool DoesConfigExist(const UString& folderPath, const UString& file = UString())
@@ -81,7 +81,7 @@ void DoBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 		Section* section = skin->GetCurrentSection();
 		if (!section)
 		{
-			LogWarningF(skin, L"!%s: Section name required", bangInfo.name);
+			LogWarningF(skin, USTR("!%s: Section name required"), bangInfo.name);
 			return;
 		}
 
@@ -101,7 +101,7 @@ void DoBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 			if (argsCount > bangInfo.argCount)
 			{
 				UString& folderPath = args[bangInfo.argCount];
-				if (!folderPath.empty() && (folderPath.length() != 1 || folderPath[0] != L'*'))
+				if (!folderPath.empty() && (folderPath.length() != 1 || folderPath[0] != USTR('*')))
 				{
 					Skin* other = GetRainmeter().GetSkin(folderPath);
 					if (other)
@@ -110,11 +110,11 @@ void DoBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 					}
 					else if (DoesConfigExist(folderPath))
 					{
-						LogWarningF(skin, L"!%s: Skin \"%s\" is not active", bangInfo.name, folderPath.c_str());
+						LogWarningF(skin, USTR("!%s: Skin \"%s\" is not active"), bangInfo.name, folderPath.c_str());
 					}
 					else
 					{
-						LogErrorF(skin, L"!%s: Skin \"%s\" does not exist", bangInfo.name, folderPath.c_str());
+						LogErrorF(skin, USTR("!%s: Skin \"%s\" does not exist"), bangInfo.name, folderPath.c_str());
 					}
 					return;
 				}
@@ -133,20 +133,20 @@ void DoBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 		if (bangInfo.bang == Bang::CommandMeasure && argsCount >= 1)
 		{
 			UString& firstArg = args[0];
-			UString::size_type pos = firstArg.find_first_of(L' ');
+			UString::size_type pos = firstArg.find_first_of(USTR(' '));
 			if (pos != UString::npos)
 			{
 				UString newArg = firstArg.substr(0, pos);
 				firstArg.erase(0, pos + 1);
 				args.insert(args.begin(), newArg);
 
-				LogWarningF(skin, L"!%s: Two parameters required, only one given", bangInfo.name);
+				LogWarningF(skin, USTR("!%s: Two parameters required, only one given"), bangInfo.name);
 				DoBang(bangInfo, args, skin);
 				return;
 			}
 		}
 
-		LogErrorF(skin, L"!%s: Incorrect number of arguments", bangInfo.name);
+		LogErrorF(skin, USTR("!%s: Incorrect number of arguments"), bangInfo.name);
 	}
 }
 
@@ -166,7 +166,7 @@ void DoGroupBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* ski
 	}
 	else
 	{
-		LogErrorF(skin, L"!%s: Incorrect number of arguments", bangInfo.name);
+		LogErrorF(skin, USTR("!%s: Incorrect number of arguments"), bangInfo.name);
 	}
 }
 
@@ -204,7 +204,7 @@ void DoSectionBang(const SectionBangInfo& bangInfo, std::vector<UString>& args, 
 {
 	if (!skin)
 	{
-		LogErrorF(L"!%s: Not run from a skin", bangInfo.name);
+		LogErrorF(USTR("!%s: Not run from a skin"), bangInfo.name);
 		return;
 	}
 
@@ -212,7 +212,7 @@ void DoSectionBang(const SectionBangInfo& bangInfo, std::vector<UString>& args, 
 	{
 		if (args.size() != bangInfo.argCount)
 		{
-			LogErrorF(skin, L"!%s: Incorrect number of arguments", bangInfo.name);
+			LogErrorF(skin, USTR("!%s: Incorrect number of arguments"), bangInfo.name);
 			return;
 		}
 
@@ -237,7 +237,7 @@ void DoSectionBang(const SectionBangInfo& bangInfo, std::vector<UString>& args, 
 		if (!section)
 		{
 			const bool isMeter = bangInfo.type == SectionBangInfo::Type::Meter;
-			LogErrorF(skin, L"!%s: %s [%s] not found", bangInfo.name, isMeter ? L"Meter" : L"Measure", name.c_str());
+			LogErrorF(skin, USTR("!%s: %s [%s] not found"), bangInfo.name, isMeter ? USTR("Meter") : USTR("Measure"), name.c_str());
 			return;
 		}
 	}
@@ -246,19 +246,19 @@ void DoSectionBang(const SectionBangInfo& bangInfo, std::vector<UString>& args, 
 		section = skin->GetCurrentSection();
 		if (!section)
 		{
-			LogWarningF(skin, L"!%s: Section name required", bangInfo.name);
+			LogWarningF(skin, USTR("!%s: Section name required"), bangInfo.name);
 			return;
 		}
 	}
 	else
 	{
-		LogErrorF(skin, L"!%s: Incorrect number of arguments", bangInfo.name);
+		LogErrorF(skin, USTR("!%s: Incorrect number of arguments"), bangInfo.name);
 		return;
 	}
 
 	if (section->GetTypeID() != bangInfo.typeId)
 	{
-		LogErrorF(skin, L"!%s: Invalid bang for [%s]", bangInfo.name, section->GetName());
+		LogErrorF(skin, USTR("!%s: Invalid bang for [%s]"), bangInfo.name, section->GetName());
 		return;
 	}
 
@@ -297,16 +297,16 @@ void Internal_DoActivateBang(std::vector<UString>& args, Skin* skin, LPCWSTR ban
 		UString path = BuildConfigPath(folderPath, file);
 		if (DoesConfigExist(folderPath, file))
 		{
-			LogNoticeF(skin, L"!%s: \"%s\" exists, but is not available. Please refresh Rainmeter.", bangName, path.c_str());
+			LogNoticeF(skin, USTR("!%s: \"%s\" exists, but is not available. Please refresh Rainmeter."), bangName, path.c_str());
 		}
 		else
 		{
-			LogErrorF(skin, L"!%s: \"%s\" does not exist", bangName, path.c_str());
+			LogErrorF(skin, USTR("!%s: \"%s\" does not exist"), bangName, path.c_str());
 		}
 		return;
 	}
 
-	LogErrorF(skin, L"!%s: Invalid parameters", bangName);
+	LogErrorF(skin, USTR("!%s: Invalid parameters"), bangName);
 }
 
 }  // namespace
@@ -316,19 +316,19 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 	// Remove any leading whitespace
 	while (iswspace(command[0])) ++command;
 
-	if (command[0] == L'!')	// Bang
+	if (command[0] == USTR('!'))	// Bang
 	{
 		++command;	// Skip "!"
 
-		if (_wcsnicmp(L"Execute", command, 7) == 0)
+		if (_wcsnicmp(USTR("Execute"), command, 7) == 0)
 		{
 			command += 7;
-			command = wcschr(command, L'[');
+			command = wcschr(command, USTR('['));
 			if (!command) return;
 		}
 		else
 		{
-			if (_wcsnicmp(command, L"Rainmeter", 9) == 0)
+			if (_wcsnicmp(command, USTR("Rainmeter"), 9) == 0)
 			{
 				// Skip "Rainmeter" for backwards compatibility
 				command += 9;
@@ -338,7 +338,7 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 			std::vector<UString> args;
 
 			// Find the first space
-			const WCHAR* pos = wcschr(command, L' ');
+			const WCHAR* pos = wcschr(command, USTR(' '));
 			if (pos)
 			{
 				bang = UStringView(command, pos - command);
@@ -354,14 +354,14 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 		}
 	}
 
-	if (multi && command[0] == L'[')	// Multi-bang
+	if (multi && command[0] == USTR('['))	// Multi-bang
 	{
 		UString bangs = command;
 		UString::size_type start = UString::npos;
 		int count = 0;
 		for (size_t i = 0, isize = bangs.size(); i < isize; ++i)
 		{
-			if (bangs[i] == L'[')
+			if (bangs[i] == USTR('['))
 			{
 				if (count == 0)
 				{
@@ -369,7 +369,7 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 				}
 				++count;
 			}
-			else if (bangs[i] == L']')
+			else if (bangs[i] == USTR(']'))
 			{
 				--count;
 
@@ -386,10 +386,10 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 						{
 							// Surround the replacement bang with brackets (if needed) since
 							// there could be more trailing bangs from the original
-							if (currentBang[0] != L'[')
+							if (currentBang[0] != USTR('['))
 							{
-								currentBang.insert(0, L"[");
-								currentBang.append(L"]");
+								currentBang.insert(0, USTR("["));
+								currentBang.append(USTR("]"));
 							}
 
 							currentBang.append(bangs.substr(i + 1));  // Append trailing bangs
@@ -399,15 +399,15 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 					}
 
 					// Change ] to nullptr
-					bangs[i] = L'\0';
+					bangs[i] = USTR('\0');
 
 					// Skip whitespace
-					start = bangs.find_first_not_of(L" \t\r\n", start + 1, 4);
+					start = bangs.find_first_not_of(USTR(" \t\r\n"), start + 1, 4);
 
 					const WCHAR* newCommand = bangs.c_str() + start;
-					if (skin && _wcsnicmp(newCommand, L"!Delay ", wcslen(L"!Delay ")) == 0)
+					if (skin && _wcsnicmp(newCommand, USTR("!Delay "), wcslen(USTR("!Delay "))) == 0)
 					{
-						auto args = ParseString(newCommand + wcslen(L"!Delay "), &skin->GetParser());
+						auto args = ParseString(newCommand + wcslen(USTR("!Delay ")), &skin->GetParser());
 						if (args.size() == 1)
 						{
 							auto delay = skin->GetParser().ParseUInt(args[0].c_str(), 0);
@@ -421,11 +421,11 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 					}
 				}
 			}
-			else if (bangs[i] == L'"' && isize > (i + 2) && bangs[i + 1] == L'"' && bangs[i + 2] == L'"')
+			else if (bangs[i] == USTR('"') && isize > (i + 2) && bangs[i + 1] == USTR('"') && bangs[i + 2] == USTR('"'))
 			{
 				i += 3;
 
-				UString::size_type pos = bangs.find(L"\"\"\"", i);
+				UString::size_type pos = bangs.find(USTR("\"\"\""), i);
 				if (pos != UString::npos)
 				{
 					i = pos + 2;	// Skip "", loop will skip last "
@@ -436,29 +436,29 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 	else
 	{
 		// Check for built-ins
-		if (_wcsnicmp(L"PLAY", command, 4) == 0)
+		if (_wcsnicmp(USTR("PLAY"), command, 4) == 0)
 		{
-			if (command[4] == L' ' ||                      // PLAY
-				_wcsnicmp(L"LOOP ", &command[4], 5) == 0)  // PLAYLOOP
+			if (command[4] == USTR(' ') ||                      // PLAY
+				_wcsnicmp(USTR("LOOP "), &command[4], 5) == 0)  // PLAYLOOP
 			{
 				command += 4;	// Skip PLAY
 
 				DWORD flags = SND_FILENAME | SND_ASYNC;
 
-				if (command[0] != L' ')
+				if (command[0] != USTR(' '))
 				{
 					flags |= SND_LOOP | SND_NODEFAULT;
 					command += 4;	// Skip LOOP
 				}
 
 				++command;	// Skip the space
-				if (command[0] != L'\0')
+				if (command[0] != USTR('\0'))
 				{
 					UString sound = command;
 
 					// Strip the quotes
 					UString::size_type len = sound.length();
-					if (len >= 2 && sound[0] == L'"' && sound[len - 1] == L'"')
+					if (len >= 2 && sound[0] == USTR('"') && sound[len - 1] == USTR('"'))
 					{
 						len -= 2;
 						sound.assign(sound, 1, len);
@@ -474,7 +474,7 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 				}
 				return;
 			}
-			else if (_wcsnicmp(L"STOP", &command[4], 4) == 0)  // PLAYSTOP
+			else if (_wcsnicmp(USTR("STOP"), &command[4], 4) == 0)  // PLAYSTOP
 			{
 				PlaySound(nullptr, nullptr, SND_PURGE);
 				return;
@@ -493,8 +493,8 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 			bool isVar = (ConfigParser::IsSectionVariableKey(tmpSz[0]) || skin->GetMeasure(tmpSz));
 			if (isVar)
 			{
-				tmpSz.insert(0, L"[");
-				tmpSz.append(L"]");
+				tmpSz.insert(0, USTR("["));
+				tmpSz.append(USTR("]"));
 			}
 
 			if (skin->GetParser().ReplaceMeasures(tmpSz) && isVar)
@@ -512,13 +512,13 @@ void CommandHandler::RunCommand(UString command)
 {
 	UString args;
 
-	size_t notwhite = command.find_first_not_of(L" \t\r\n");
+	size_t notwhite = command.find_first_not_of(USTR(" \t\r\n"));
 	command.erase(0, notwhite);
 
-	size_t quotePos = command.find(L'"');
+	size_t quotePos = command.find(USTR('"'));
 	if (quotePos == 0)
 	{
-		size_t quotePos2 = command.find(L'"', quotePos + 1);
+		size_t quotePos2 = command.find(USTR('"'), quotePos + 1);
 		if (quotePos2 != UString::npos)
 		{
 			args.assign(command, quotePos2 + 1, command.length() - (quotePos2 + 1));
@@ -531,7 +531,7 @@ void CommandHandler::RunCommand(UString command)
 	}
 	else
 	{
-		size_t spacePos = command.find(L' ');
+		size_t spacePos = command.find(USTR(' '));
 		if (spacePos != UString::npos)
 		{
 			args.assign(command, spacePos + 1, command.length() - (spacePos + 1));
@@ -548,16 +548,16 @@ void CommandHandler::RunCommand(UString command)
 void CommandHandler::RunFile(const UString& file, const UString& args)
 {
 	// RestartRainmeter.exe is no longer shipped, but skins may still try to run it.
-	const auto separatorPos = file.find_last_of(L"\\/");
+	const auto separatorPos = file.find_last_of(USTR("\\/"));
 	const auto name = UStringView(file).substr(separatorPos == UString::npos ? 0 : separatorPos + 1);
-	if (name == L"RestartRainmeter.exe")
+	if (name == USTR("RestartRainmeter.exe"))
 	{
 		GetRainmeter().RestartApp();
 		return;
 	}
 
 	SHELLEXECUTEINFO si = {sizeof(SHELLEXECUTEINFO)};
-	si.lpVerb = L"open";
+	si.lpVerb = USTR("open");
 	si.lpFile = file.c_str();
 	si.nShow = SW_SHOWNORMAL;
 
@@ -594,7 +594,7 @@ std::vector<UString> CommandHandler::ParseString(const WCHAR* str, ConfigParser*
 				size_t pos = 0;
 				do
 				{
-					pos = string.find(L'"', pos);
+					pos = string.find(USTR('"'), pos);
 					if (pos != UString::npos)
 					{
 						string.erase(pos, 1);
@@ -613,29 +613,29 @@ std::vector<UString> CommandHandler::ParseString(const WCHAR* str, ConfigParser*
 
 		size_t pos;
 		UString newStr;
-		while ((pos = arg.find_first_not_of(L' ')) != UString::npos)
+		while ((pos = arg.find_first_not_of(USTR(' '))) != UString::npos)
 		{
 			size_t extra = 1;
-			if (arg[pos] == L'"')
+			if (arg[pos] == USTR('"'))
 			{
 				if (arg.size() > (pos + 2) &&
-					arg[pos + 1] == L'"' && arg[pos + 2] == L'"')
+					arg[pos + 1] == USTR('"') && arg[pos + 2] == USTR('"'))
 				{
 					// Eat found quotes and finding ending """
 					arg.erase(0, pos + 3);
 
 					extra = 4;
-					if ((pos = arg.find(L"\"\"\" ")) == UString::npos)
+					if ((pos = arg.find(USTR("\"\"\" "))) == UString::npos)
 					{
 						extra = 3;
-						pos = arg.rfind(L"\"\"\"");  // search backward
+						pos = arg.rfind(USTR("\"\"\""));  // search backward
 					}
 				}
 				else
 				{
 					// Eat found quote and find ending quote
 					arg.erase(0, pos + 1);
-					pos = arg.find_first_of(L'"');
+					pos = arg.find_first_of(USTR('"'));
 				}
 			}
 			else
@@ -647,7 +647,7 @@ std::vector<UString> CommandHandler::ParseString(const WCHAR* str, ConfigParser*
 				}
 
 				// Find the second quote
-				pos = arg.find_first_of(L' ');
+				pos = arg.find_first_of(USTR(' '));
 			}
 
 			if (pos != UString::npos)
@@ -685,7 +685,7 @@ void DoDeactivateSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, 
 {
 	if (!args.empty())
 	{
-		if (args[0] == L"*")
+		if (args[0] == USTR("*"))
 		{
 			const auto windows = GetRainmeter().GetSkinsByLoadOrder();
 			for (const auto& [_, targetSkin] : windows)
@@ -700,7 +700,7 @@ void DoDeactivateSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, 
 		{
 			if (!DoesConfigExist(args[0]))
 			{
-				LogErrorF(L"!%s: \"%s\" does not exist", bangInfo.name, args[0].c_str());
+				LogErrorF(USTR("!%s: \"%s\" does not exist"), bangInfo.name, args[0].c_str());
 			}
 			return;
 		}
@@ -712,7 +712,7 @@ void DoDeactivateSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, 
 	}
 	else
 	{
-		LogErrorF(L"!%s: Invalid parameters", bangInfo.name);
+		LogErrorF(USTR("!%s: Invalid parameters"), bangInfo.name);
 	}
 }
 
@@ -732,7 +732,7 @@ void DoToggleSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin
 	}
 	else
 	{
-		LogErrorF(skin, L"!%s: Invalid parameters", bangInfo.name);
+		LogErrorF(skin, USTR("!%s: Invalid parameters"), bangInfo.name);
 	}
 }
 
@@ -748,7 +748,7 @@ void DoDeactivateSkinGroupBang(const BangInfo& bangInfo, std::vector<UString>& a
 	}
 	else
 	{
-		LogErrorF(skin, L"!DeactivateConfigGroup: Invalid parameters");
+		LogErrorF(skin, USTR("!DeactivateConfigGroup: Invalid parameters"));
 	}
 }
 
@@ -759,9 +759,9 @@ void DoLoadLayoutBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin
 		if (skin)
 		{
 			// Delay to avoid loading theme in the middle of an update.
-			UString command = L"!LoadLayout \"";
+			UString command = USTR("!LoadLayout \"");
 			command += args[0];
-			command += L'"';
+			command += USTR('"');
 			GetRainmeter().DelayedExecuteCommand(command.c_str());
 		}
 		else
@@ -780,7 +780,7 @@ void DoSetClipBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* s
 	}
 	else
 	{
-		LogErrorF(skin, L"!SetClip: Invalid parameter");
+		LogErrorF(skin, USTR("!SetClip: Invalid parameter"));
 	}
 }
 
@@ -788,7 +788,7 @@ void DoSendKeyBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* s
 {
 	if (args.size() != 1)
 	{
-		LogErrorF(skin, L"!SendKey: Incorrect number of arguments");
+		LogErrorF(skin, USTR("!SendKey: Incorrect number of arguments"));
 		return;
 	}
 
@@ -798,13 +798,13 @@ void DoSendKeyBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* s
 		WORD key;
 	} keys[] =
 	{
-		{ L"MediaNextTrack", VK_MEDIA_NEXT_TRACK },
-		{ L"MediaPrevTrack", VK_MEDIA_PREV_TRACK },
-		{ L"MediaStop", VK_MEDIA_STOP },
-		{ L"MediaPlayPause", VK_MEDIA_PLAY_PAUSE },
-		{ L"VolumeMute", VK_VOLUME_MUTE },
-		{ L"VolumeDown", VK_VOLUME_DOWN },
-		{ L"VolumeUp", VK_VOLUME_UP }
+		{ USTR("MediaNextTrack"), VK_MEDIA_NEXT_TRACK },
+		{ USTR("MediaPrevTrack"), VK_MEDIA_PREV_TRACK },
+		{ USTR("MediaStop"), VK_MEDIA_STOP },
+		{ USTR("MediaPlayPause"), VK_MEDIA_PLAY_PAUSE },
+		{ USTR("VolumeMute"), VK_VOLUME_MUTE },
+		{ USTR("VolumeDown"), VK_VOLUME_DOWN },
+		{ USTR("VolumeUp"), VK_VOLUME_UP }
 	};
 
 	for (const auto& key : keys)
@@ -813,14 +813,14 @@ void DoSendKeyBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* s
 		{
 			if (!System::SendKey(key.key))
 			{
-				LogErrorF(skin, L"!SendKey: Failed to send key: %s", key.name);
+				LogErrorF(skin, USTR("!SendKey: Failed to send key: %s"), key.name);
 			}
 
 			return;
 		}
 	}
 
-	LogErrorF(skin, L"!SendKey: Unknown key: %s", args[0].c_str());
+	LogErrorF(skin, USTR("!SendKey: Unknown key: %s"), args[0].c_str());
 }
 
 void DoSetWallpaperBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
@@ -829,7 +829,7 @@ void DoSetWallpaperBang(const BangInfo& bangInfo, std::vector<UString>& args, Sk
 	if (argsSize >= 1 && argsSize <= 2)
 	{
 		UString& file = args[0];
-		const UString& style = (argsSize == 2) ? args[1] : L"";
+		const UString& style = (argsSize == 2) ? args[1] : USTR("");
 
 		if (skin)
 		{
@@ -840,7 +840,7 @@ void DoSetWallpaperBang(const BangInfo& bangInfo, std::vector<UString>& args, Sk
 	}
 	else
 	{
-		LogErrorF(skin, L"!SetWallpaper: Invalid parameters");
+		LogErrorF(skin, USTR("!SetWallpaper: Invalid parameters"));
 	}
 }
 
@@ -848,7 +848,7 @@ void DoAboutBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* ski
 {
 	if (!args.empty())
 	{
-		if (_wcsicmp(args[0].c_str(), L"Version") == 0)
+		if (_wcsicmp(args[0].c_str(), USTR("Version")) == 0)
 		{
 			DialogAbout::Open();
 		}
@@ -873,7 +873,7 @@ void DoDebugBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* ski
 	{
 		DialogDebug::Open(args[0].c_str());
 	}
-	else if (args.size() == 2 && _wcsicmp(args[0].c_str(), L"Skin") == 0)
+	else if (args.size() == 2 && _wcsicmp(args[0].c_str(), USTR("Skin")) == 0)
 	{
 		if (auto* selectedSkin = GetRainmeter().GetSkin(args[1]))
 		{
@@ -881,12 +881,12 @@ void DoDebugBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* ski
 		}
 		else
 		{
-			LogErrorF(skin, L"!Debug: Config not active: %s", args[1].c_str());
+			LogErrorF(skin, USTR("!Debug: Config not active: %s"), args[1].c_str());
 		}
 	}
 	else
 	{
-		LogErrorF(skin, L"!Debug: Invalid parameters");
+		LogErrorF(skin, USTR("!Debug: Invalid parameters"));
 	}
 }
 
@@ -897,15 +897,15 @@ void DoManageBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* sk
 	{
 		DialogManage::Open(args[0].c_str(),
 			args[1].c_str(),
-			(argsSize == 3) ? args[2].c_str() : L"");
+			(argsSize == 3) ? args[2].c_str() : USTR(""));
 	}
 	else if (argsSize <= 1)
 	{
-		DialogManage::Open(args.empty() ? L"" : args[0].c_str());
+		DialogManage::Open(args.empty() ? USTR("") : args[0].c_str());
 	}
 	else
 	{
-		LogErrorF(skin, L"!Manage: Invalid parameters");
+		LogErrorF(skin, USTR("!Manage: Invalid parameters"));
 	}
 }
 
@@ -918,11 +918,11 @@ void DoSkinMenuBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* 
 		{
 			if (DoesConfigExist(args[0]))
 			{
-				LogWarningF(L"!SkinMenu: \"%s\" is not active", args[0].c_str());
+				LogWarningF(USTR("!SkinMenu: \"%s\" is not active"), args[0].c_str());
 			}
 			else
 			{
-				LogErrorF(L"!SkinMenu: \"%s\" does not exist", args[0].c_str());
+				LogErrorF(USTR("!SkinMenu: \"%s\" does not exist"), args[0].c_str());
 			}
 			return;
 		}
@@ -935,7 +935,7 @@ void DoSkinMenuBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* 
 	}
 	else
 	{
-		LogErrorF(L"!SkinMenu: Invalid parameter");
+		LogErrorF(USTR("!SkinMenu: Invalid parameter"));
 	}
 }
 
@@ -959,7 +959,7 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<UString>& args, S
 	}
 	else if (args.size() < 4)
 	{
-		LogErrorF(skin, L"!WriteKeyValue: Invalid parameters");
+		LogErrorF(skin, USTR("!WriteKeyValue: Invalid parameters"));
 		return;
 	}
 
@@ -971,9 +971,9 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<UString>& args, S
 
 	const WCHAR* iniFile = strIniFile.c_str();
 
-	if (strIniFile.find(L"..\\") != UString::npos || strIniFile.find(L"../") != UString::npos)
+	if (strIniFile.find(USTR("..\\")) != UString::npos || strIniFile.find(USTR("../")) != UString::npos)
 	{
-		LogErrorF(skin, L"!WriteKeyValue: Illegal path: %s", iniFile);
+		LogErrorF(skin, USTR("!WriteKeyValue: Illegal path: %s"), iniFile);
 		return;
 	}
 
@@ -982,14 +982,14 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<UString>& args, S
 	if (_wcsnicmp(iniFile, skinPath.c_str(), skinPath.size()) != 0 &&
 		_wcsnicmp(iniFile, settingsPath.c_str(), settingsPath.size()) != 0)
 	{
-		LogErrorF(skin, L"!WriteKeyValue: Illegal path: %s", iniFile);
+		LogErrorF(skin, USTR("!WriteKeyValue: Illegal path: %s"), iniFile);
 		return;
 	}
 
 	// Verify whether the file exists.
 	if (_waccess_s(iniFile, 0) != 0)
 	{
-		LogErrorF(skin, L"!WriteKeyValue: File not found: %s", iniFile);
+		LogErrorF(skin, USTR("!WriteKeyValue: File not found: %s"), iniFile);
 		return;
 	}
 
@@ -997,13 +997,13 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<UString>& args, S
 	DWORD attr = GetFileAttributes(iniFile);
 	if (attr == -1 || (attr & FILE_ATTRIBUTE_READONLY))
 	{
-		LogWarningF(skin, L"!WriteKeyValue: File is read-only: %s", iniFile);
+		LogWarningF(skin, USTR("!WriteKeyValue: File is read-only: %s"), iniFile);
 		return;
 	}
 
 	if (GetRainmeter().GetDebug())
 	{
-		LogDebugF(skin, L"!WriteKeyValue: Writing to: %s", iniFile);
+		LogDebugF(skin, USTR("!WriteKeyValue: Writing to: %s"), iniFile);
 	}
 
 	const WCHAR* section = args[0].c_str();
@@ -1020,7 +1020,7 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<UString>& args, S
 		if (formula)
 		{
 			WCHAR buffer[256];
-			int len = _snwprintf_s(buffer, _TRUNCATE, L"%.5f", value);
+			int len = _snwprintf_s(buffer, _TRUNCATE, USTR("%.5f"), value);
 			Measure::RemoveTrailingZero(buffer, len);
 
 			write = IniFile::WriteKey(strIniFile, section, key, buffer);
@@ -1029,15 +1029,15 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<UString>& args, S
 
 	if (!formula)
 	{
-		size_t pos = strValue.find_first_of(L"\r\n");
+		size_t pos = strValue.find_first_of(USTR("\r\n"));
 		if (pos != UString::npos)
 		{
 			UString escapedValue = strValue;
 			do
 			{
-				size_t length = (escapedValue[pos] == L'\r' && pos + 1 < escapedValue.size() && escapedValue[pos + 1] == L'\n') ? 2 : 1;
-				escapedValue.replace(pos, length, L"#CRLF#");
-				pos = escapedValue.find_first_of(L"\r\n", pos + 6);
+				size_t length = (escapedValue[pos] == USTR('\r') && pos + 1 < escapedValue.size() && escapedValue[pos + 1] == USTR('\n')) ? 2 : 1;
+				escapedValue.replace(pos, length, USTR("#CRLF#"));
+				pos = escapedValue.find_first_of(USTR("\r\n"), pos + 6);
 			} while (pos != UString::npos);
 
 			write = IniFile::WriteKey(strIniFile, section, key, escapedValue);
@@ -1050,7 +1050,7 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<UString>& args, S
 
 	if (!write)
 	{
-		LogErrorF(skin, L"!WriteKeyValue: Failed to write to: %s", iniFile);
+		LogErrorF(skin, USTR("!WriteKeyValue: Failed to write to: %s"), iniFile);
 	}
 }
 
@@ -1062,21 +1062,21 @@ void DoLogBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 		if (args.size() > 1)
 		{
 			const WCHAR* type = args[1].c_str();
-			if (_wcsicmp(type, L"ERROR") == 0)
+			if (_wcsicmp(type, USTR("ERROR")) == 0)
 			{
 				level = Logger::Level::Error;
 			}
-			else if (_wcsicmp(type, L"WARNING") == 0)
+			else if (_wcsicmp(type, USTR("WARNING")) == 0)
 			{
 				level = Logger::Level::Warning;
 			}
-			else if (_wcsicmp(type, L"DEBUG") == 0)
+			else if (_wcsicmp(type, USTR("DEBUG")) == 0)
 			{
 				level = Logger::Level::Debug;
 			}
-			else if (_wcsicmp(type, L"NOTICE") != 0)
+			else if (_wcsicmp(type, USTR("NOTICE")) != 0)
 			{
-				LogErrorF(skin, L"!Log: Invalid type");
+				LogErrorF(skin, USTR("!Log: Invalid type"));
 				return;
 			}
 		}
@@ -1121,7 +1121,7 @@ void DoEditSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* 
 		}
 		else
 		{
-			LogErrorF(skin, L"!%s: Invalid parameters", bangInfo.name);
+			LogErrorF(skin, USTR("!%s: Invalid parameters"), bangInfo.name);
 		}
 	}
 	else if (argSize == 1)
@@ -1134,11 +1134,11 @@ void DoEditSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* 
 		}
 		else if (DoesConfigExist(config))
 		{
-			LogWarningF(skin, L"!%s: \"%s\" is not active", bangInfo.name, config.c_str());
+			LogWarningF(skin, USTR("!%s: \"%s\" is not active"), bangInfo.name, config.c_str());
 		}
 		else
 		{
-			LogErrorF(skin, L"!%s: \"%s\" does not exist", bangInfo.name, config.c_str());
+			LogErrorF(skin, USTR("!%s: \"%s\" does not exist"), bangInfo.name, config.c_str());
 		}
 	}
 	else if (argSize == 0 && skin)
@@ -1147,7 +1147,7 @@ void DoEditSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* 
 	}
 	else
 	{
-		LogErrorF(skin, L"!%s: Invalid parameters", bangInfo.name);
+		LogErrorF(skin, USTR("!%s: Invalid parameters"), bangInfo.name);
 	}
 }
 
@@ -1166,7 +1166,7 @@ void DoSetWindowPositionBang(const BangInfo& bangInfo, std::vector<UString>& arg
 		other = GetRainmeter().GetSkin(folderPath);
 		if (!other)
 		{
-			LogErrorF(skin, L"!SetWindowPosition: Skin \"%s\" not found", folderPath.c_str());
+			LogErrorF(skin, USTR("!SetWindowPosition: Skin \"%s\" not found"), folderPath.c_str());
 			return;
 		}
 
@@ -1188,7 +1188,7 @@ void DoSetWindowPositionBang(const BangInfo& bangInfo, std::vector<UString>& arg
 		}
 	}
 
-	LogErrorF(skin, L"!SetWindowPosition: Invalid parameters");
+	LogErrorF(skin, USTR("!SetWindowPosition: Invalid parameters"));
 }
 
 void DoLsBoxHookBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
@@ -1198,126 +1198,126 @@ void DoLsBoxHookBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin*
 
 const BangInfo g_Bangs[] =
 {
-	{ Bang::Refresh, L"Refresh", 0, DoBang },
-	{ Bang::Redraw, L"Redraw", 0, DoBang },
-	{ Bang::Update, L"Update", 0, DoBang },
-	{ Bang::SetUpdate, L"SetUpdate", 1, DoBang },
-	{ Bang::ForceEnableVisibleMode, L"ForceEnableVisibleMode", 0, DoBang },
-	{ Bang::Hide, L"Hide", 0, DoBang },
-	{ Bang::Show, L"Show", 0, DoBang },
-	{ Bang::Toggle, L"Toggle", 0, DoBang },
-	{ Bang::HideFade, L"HideFade", 0, DoBang },
-	{ Bang::ShowFade, L"ShowFade", 0, DoBang },
-	{ Bang::ToggleFade, L"ToggleFade", 0, DoBang },
-	{ Bang::FadeDuration, L"FadeDuration", 1, DoBang },
-	{ Bang::HideMeter, L"HideMeter", 1, DoBang },
-	{ Bang::ShowMeter, L"ShowMeter", 1, DoBang },
-	{ Bang::ToggleMeter, L"ToggleMeter", 1, DoBang },
-	{ Bang::MoveMeter, L"MoveMeter", 3, DoBang },
-	{ Bang::UpdateMeter, L"UpdateMeter", 1, DoBang },
-	{ Bang::DisableMouseAction, L"DisableMouseAction", 2, DoBang },
-	{ Bang::ClearMouseAction, L"ClearMouseAction", 2, DoBang },
-	{ Bang::EnableMouseAction, L"EnableMouseAction", 2, DoBang },
-	{ Bang::ToggleMouseAction, L"ToggleMouseAction", 2, DoBang },
-	{ Bang::DisableMeasure, L"DisableMeasure", 1, DoBang },
-	{ Bang::EnableMeasure, L"EnableMeasure", 1, DoBang },
-	{ Bang::ToggleMeasure, L"ToggleMeasure", 1, DoBang },
-	{ Bang::PauseMeasure, L"PauseMeasure", 1, DoBang },
-	{ Bang::UnpauseMeasure, L"UnpauseMeasure", 1, DoBang },
-	{ Bang::TogglePauseMeasure, L"TogglePauseMeasure", 1, DoBang },
-	{ Bang::UpdateMeasure, L"UpdateMeasure", 1, DoBang },
-	{ Bang::CommandMeasure, L"CommandMeasure", 2, DoBang },
-	{ Bang::PluginBang, L"PluginBang", 1, DoBang },
-	{ Bang::ShowBlur, L"ShowBlur", 0, DoBang },
-	{ Bang::HideBlur, L"HideBlur", 0, DoBang },
-	{ Bang::ToggleBlur, L"ToggleBlur", 0, DoBang },
-	{ Bang::AddBlur, L"AddBlur", 1, DoBang },
-	{ Bang::RemoveBlur, L"RemoveBlur", 1, DoBang },
-	{ Bang::Move, L"Move", 2, DoBang },
-	{ Bang::SetAnchor, L"SetAnchor", 2, DoBang },
-	{ Bang::SetZoomFactor, L"SetZoomFactor", 1, DoBang },
-	{ Bang::ZPos, L"ZPos", 1, DoBang },
-	{ Bang::ZPos, L"ChangeZPos", 1, DoBang },  // For backwards compatibility.
-	{ Bang::ClickThrough, L"ClickThrough", 1, DoBang },
-	{ Bang::Draggable, L"Draggable", 1, DoBang },
-	{ Bang::SnapEdges, L"SnapEdges", 1, DoBang },
-	{ Bang::KeepOnScreen, L"KeepOnScreen", 1, DoBang },
-	{ Bang::AutoSelectScreen, L"AutoSelectScreen", 1, DoBang },
-	{ Bang::SetTransparency, L"SetTransparency", 1, DoBang },
-	{ Bang::SetVariable, L"SetVariable", 2, DoBang },
-	{ Bang::SetOption, L"SetOption", 3, DoBang },
-	{ Bang::SetOptionGroup, L"SetOptionGroup", 3, DoBang },
-	{ Bang::HideMeterGroup, L"HideMeterGroup", 1, DoBang },
-	{ Bang::ShowMeterGroup, L"ShowMeterGroup", 1, DoBang },
-	{ Bang::ToggleMeterGroup, L"ToggleMeterGroup", 1, DoBang },
-	{ Bang::UpdateMeterGroup, L"UpdateMeterGroup", 1, DoBang },
-	{ Bang::DisableMouseActionGroup, L"DisableMouseActionGroup", 2, DoBang },
-	{ Bang::ClearMouseActionGroup, L"ClearMouseActionGroup", 2, DoBang },
-	{ Bang::EnableMouseActionGroup, L"EnableMouseActionGroup", 2, DoBang },
-	{ Bang::ToggleMouseActionGroup, L"ToggleMouseActionGroup", 2, DoBang },
-	{ Bang::DisableMeasureGroup, L"DisableMeasureGroup", 1, DoBang },
-	{ Bang::EnableMeasureGroup, L"EnableMeasureGroup", 1, DoBang },
-	{ Bang::ToggleMeasureGroup, L"ToggleMeasureGroup", 1, DoBang },
-	{ Bang::PauseMeasureGroup, L"PauseMeasureGroup", 1, DoBang },
-	{ Bang::UnpauseMeasureGroup, L"UnpauseMeasureGroup", 1, DoBang },
-	{ Bang::TogglePauseMeasureGroup, L"TogglePauseMeasureGroup", 1, DoBang },
-	{ Bang::UpdateMeasureGroup, L"UpdateMeasureGroup", 1, DoBang },
-	{ Bang::CommandMeasureGroup, L"CommandMeasureGroup", 2, DoBang },
-	{ Bang::SkinCustomMenu, L"SkinCustomMenu", 0, DoBang },
+	{ Bang::Refresh, USTR("Refresh"), 0, DoBang },
+	{ Bang::Redraw, USTR("Redraw"), 0, DoBang },
+	{ Bang::Update, USTR("Update"), 0, DoBang },
+	{ Bang::SetUpdate, USTR("SetUpdate"), 1, DoBang },
+	{ Bang::ForceEnableVisibleMode, USTR("ForceEnableVisibleMode"), 0, DoBang },
+	{ Bang::Hide, USTR("Hide"), 0, DoBang },
+	{ Bang::Show, USTR("Show"), 0, DoBang },
+	{ Bang::Toggle, USTR("Toggle"), 0, DoBang },
+	{ Bang::HideFade, USTR("HideFade"), 0, DoBang },
+	{ Bang::ShowFade, USTR("ShowFade"), 0, DoBang },
+	{ Bang::ToggleFade, USTR("ToggleFade"), 0, DoBang },
+	{ Bang::FadeDuration, USTR("FadeDuration"), 1, DoBang },
+	{ Bang::HideMeter, USTR("HideMeter"), 1, DoBang },
+	{ Bang::ShowMeter, USTR("ShowMeter"), 1, DoBang },
+	{ Bang::ToggleMeter, USTR("ToggleMeter"), 1, DoBang },
+	{ Bang::MoveMeter, USTR("MoveMeter"), 3, DoBang },
+	{ Bang::UpdateMeter, USTR("UpdateMeter"), 1, DoBang },
+	{ Bang::DisableMouseAction, USTR("DisableMouseAction"), 2, DoBang },
+	{ Bang::ClearMouseAction, USTR("ClearMouseAction"), 2, DoBang },
+	{ Bang::EnableMouseAction, USTR("EnableMouseAction"), 2, DoBang },
+	{ Bang::ToggleMouseAction, USTR("ToggleMouseAction"), 2, DoBang },
+	{ Bang::DisableMeasure, USTR("DisableMeasure"), 1, DoBang },
+	{ Bang::EnableMeasure, USTR("EnableMeasure"), 1, DoBang },
+	{ Bang::ToggleMeasure, USTR("ToggleMeasure"), 1, DoBang },
+	{ Bang::PauseMeasure, USTR("PauseMeasure"), 1, DoBang },
+	{ Bang::UnpauseMeasure, USTR("UnpauseMeasure"), 1, DoBang },
+	{ Bang::TogglePauseMeasure, USTR("TogglePauseMeasure"), 1, DoBang },
+	{ Bang::UpdateMeasure, USTR("UpdateMeasure"), 1, DoBang },
+	{ Bang::CommandMeasure, USTR("CommandMeasure"), 2, DoBang },
+	{ Bang::PluginBang, USTR("PluginBang"), 1, DoBang },
+	{ Bang::ShowBlur, USTR("ShowBlur"), 0, DoBang },
+	{ Bang::HideBlur, USTR("HideBlur"), 0, DoBang },
+	{ Bang::ToggleBlur, USTR("ToggleBlur"), 0, DoBang },
+	{ Bang::AddBlur, USTR("AddBlur"), 1, DoBang },
+	{ Bang::RemoveBlur, USTR("RemoveBlur"), 1, DoBang },
+	{ Bang::Move, USTR("Move"), 2, DoBang },
+	{ Bang::SetAnchor, USTR("SetAnchor"), 2, DoBang },
+	{ Bang::SetZoomFactor, USTR("SetZoomFactor"), 1, DoBang },
+	{ Bang::ZPos, USTR("ZPos"), 1, DoBang },
+	{ Bang::ZPos, USTR("ChangeZPos"), 1, DoBang },  // For backwards compatibility.
+	{ Bang::ClickThrough, USTR("ClickThrough"), 1, DoBang },
+	{ Bang::Draggable, USTR("Draggable"), 1, DoBang },
+	{ Bang::SnapEdges, USTR("SnapEdges"), 1, DoBang },
+	{ Bang::KeepOnScreen, USTR("KeepOnScreen"), 1, DoBang },
+	{ Bang::AutoSelectScreen, USTR("AutoSelectScreen"), 1, DoBang },
+	{ Bang::SetTransparency, USTR("SetTransparency"), 1, DoBang },
+	{ Bang::SetVariable, USTR("SetVariable"), 2, DoBang },
+	{ Bang::SetOption, USTR("SetOption"), 3, DoBang },
+	{ Bang::SetOptionGroup, USTR("SetOptionGroup"), 3, DoBang },
+	{ Bang::HideMeterGroup, USTR("HideMeterGroup"), 1, DoBang },
+	{ Bang::ShowMeterGroup, USTR("ShowMeterGroup"), 1, DoBang },
+	{ Bang::ToggleMeterGroup, USTR("ToggleMeterGroup"), 1, DoBang },
+	{ Bang::UpdateMeterGroup, USTR("UpdateMeterGroup"), 1, DoBang },
+	{ Bang::DisableMouseActionGroup, USTR("DisableMouseActionGroup"), 2, DoBang },
+	{ Bang::ClearMouseActionGroup, USTR("ClearMouseActionGroup"), 2, DoBang },
+	{ Bang::EnableMouseActionGroup, USTR("EnableMouseActionGroup"), 2, DoBang },
+	{ Bang::ToggleMouseActionGroup, USTR("ToggleMouseActionGroup"), 2, DoBang },
+	{ Bang::DisableMeasureGroup, USTR("DisableMeasureGroup"), 1, DoBang },
+	{ Bang::EnableMeasureGroup, USTR("EnableMeasureGroup"), 1, DoBang },
+	{ Bang::ToggleMeasureGroup, USTR("ToggleMeasureGroup"), 1, DoBang },
+	{ Bang::PauseMeasureGroup, USTR("PauseMeasureGroup"), 1, DoBang },
+	{ Bang::UnpauseMeasureGroup, USTR("UnpauseMeasureGroup"), 1, DoBang },
+	{ Bang::TogglePauseMeasureGroup, USTR("TogglePauseMeasureGroup"), 1, DoBang },
+	{ Bang::UpdateMeasureGroup, USTR("UpdateMeasureGroup"), 1, DoBang },
+	{ Bang::CommandMeasureGroup, USTR("CommandMeasureGroup"), 2, DoBang },
+	{ Bang::SkinCustomMenu, USTR("SkinCustomMenu"), 0, DoBang },
 
 	// Group bangs.
-	{ Bang::Refresh, L"RefreshGroup", 0, DoGroupBang },
-	{ Bang::Update, L"UpdateGroup", 0, DoGroupBang },
-	{ Bang::Redraw, L"RedrawGroup", 0, DoGroupBang },
-	{ Bang::Hide, L"HideGroup", 0, DoGroupBang },
-	{ Bang::Show, L"ShowGroup", 0, DoGroupBang },
-	{ Bang::Toggle, L"ToggleGroup", 0, DoGroupBang },
-	{ Bang::HideFade, L"HideFadeGroup", 0, DoGroupBang },
-	{ Bang::ShowFade, L"ShowFadeGroup", 0, DoGroupBang },
-	{ Bang::ToggleFade, L"ToggleFadeGroup", 0, DoGroupBang },
-	{ Bang::ZPos, L"ZPosGroup", 1, DoGroupBang },
-	{ Bang::ClickThrough, L"ClickThroughGroup", 1, DoGroupBang },
-	{ Bang::Draggable, L"DraggableGroup", 1, DoGroupBang },
-	{ Bang::SnapEdges, L"SnapEdgesGroup", 1, DoGroupBang },
-	{ Bang::FadeDuration, L"FadeDurationGroup", 1, DoGroupBang },
-	{ Bang::KeepOnScreen, L"KeepOnScreenGroup", 1, DoGroupBang },
-	{ Bang::AutoSelectScreen, L"AutoSelectScreenGroup", 1, DoGroupBang },
-	{ Bang::SetTransparency, L"SetTransparencyGroup", 1, DoGroupBang },
-	{ Bang::SetVariable, L"SetVariableGroup", 2, DoGroupBang },
-	{ Bang::DisableMouseActionSkinGroup, L"DisableMouseActionSkinGroup", 1, DoGroupBang },
-	{ Bang::ClearMouseActionSkinGroup, L"ClearMouseActionSkinGroup", 1, DoGroupBang },
-	{ Bang::EnableMouseActionSkinGroup, L"EnableMouseActionSkinGroup", 1, DoGroupBang },
-	{ Bang::ToggleMouseActionSkinGroup, L"ToggleMouseActionSkinGroup", 1, DoGroupBang },
+	{ Bang::Refresh, USTR("RefreshGroup"), 0, DoGroupBang },
+	{ Bang::Update, USTR("UpdateGroup"), 0, DoGroupBang },
+	{ Bang::Redraw, USTR("RedrawGroup"), 0, DoGroupBang },
+	{ Bang::Hide, USTR("HideGroup"), 0, DoGroupBang },
+	{ Bang::Show, USTR("ShowGroup"), 0, DoGroupBang },
+	{ Bang::Toggle, USTR("ToggleGroup"), 0, DoGroupBang },
+	{ Bang::HideFade, USTR("HideFadeGroup"), 0, DoGroupBang },
+	{ Bang::ShowFade, USTR("ShowFadeGroup"), 0, DoGroupBang },
+	{ Bang::ToggleFade, USTR("ToggleFadeGroup"), 0, DoGroupBang },
+	{ Bang::ZPos, USTR("ZPosGroup"), 1, DoGroupBang },
+	{ Bang::ClickThrough, USTR("ClickThroughGroup"), 1, DoGroupBang },
+	{ Bang::Draggable, USTR("DraggableGroup"), 1, DoGroupBang },
+	{ Bang::SnapEdges, USTR("SnapEdgesGroup"), 1, DoGroupBang },
+	{ Bang::FadeDuration, USTR("FadeDurationGroup"), 1, DoGroupBang },
+	{ Bang::KeepOnScreen, USTR("KeepOnScreenGroup"), 1, DoGroupBang },
+	{ Bang::AutoSelectScreen, USTR("AutoSelectScreenGroup"), 1, DoGroupBang },
+	{ Bang::SetTransparency, USTR("SetTransparencyGroup"), 1, DoGroupBang },
+	{ Bang::SetVariable, USTR("SetVariableGroup"), 2, DoGroupBang },
+	{ Bang::DisableMouseActionSkinGroup, USTR("DisableMouseActionSkinGroup"), 1, DoGroupBang },
+	{ Bang::ClearMouseActionSkinGroup, USTR("ClearMouseActionSkinGroup"), 1, DoGroupBang },
+	{ Bang::EnableMouseActionSkinGroup, USTR("EnableMouseActionSkinGroup"), 1, DoGroupBang },
+	{ Bang::ToggleMouseActionSkinGroup, USTR("ToggleMouseActionSkinGroup"), 1, DoGroupBang },
 
 	// Bangs handled using a custom handler function with its own argument checking.
-	{ Bang::ActivateConfig, L"ActivateConfig", 0, DoActivateSkinBang },
-	{ Bang::DeactivateConfig, L"DeactivateConfig", 0, DoDeactivateSkinBang },
-	{ Bang::ToggleConfig, L"ToggleConfig", 0, DoToggleSkinBang },
-	{ Bang::DeactivateConfigGroup, L"DeactivateConfigGroup", 0, DoDeactivateSkinGroupBang },
-	{ Bang::WriteKeyValue, L"WriteKeyValue", 0, DoWriteKeyValueBang },
-	{ Bang::LoadLayout, L"LoadLayout", 0, DoLoadLayoutBang },
-	{ Bang::SetClip, L"SetClip", 0, DoSetClipBang },
-	{ Bang::SendKey, L"SendKey", 0, DoSendKeyBang },
-	{ Bang::SetWallpaper, L"SetWallpaper", 0, DoSetWallpaperBang },
-	{ Bang::About, L"About", 0, DoAboutBang },
-	{ Bang::Debug, L"Debug", 0, DoDebugBang },
-	{ Bang::Manage, L"Manage", 0, DoManageBang },
-	{ Bang::SkinMenu, L"SkinMenu", 0, DoSkinMenuBang },
-	{ Bang::TrayMenu, L"TrayMenu", 0, DoTrayMenuBang },
-	{ Bang::ResetStats, L"ResetStats", 0, DoResetStatsBang },
-	{ Bang::Log, L"Log", 0, DoLogBang },
-	{ Bang::RefreshApp, L"RefreshApp", 0, DoRefreshApp },
-	{ Bang::Quit, L"Quit", 0, DoQuitBang },
-	{ Bang::Restart, L"Restart", 0, DoRestartBang },
-	{ Bang::EditSkin, L"EditSkin", 0, DoEditSkinBang },
-	{ Bang::LsBoxHook, L"LsBoxHook", 0, DoLsBoxHookBang },
-	{ Bang::SetWindowPosition, L"SetWindowPosition", 0, DoSetWindowPositionBang },
+	{ Bang::ActivateConfig, USTR("ActivateConfig"), 0, DoActivateSkinBang },
+	{ Bang::DeactivateConfig, USTR("DeactivateConfig"), 0, DoDeactivateSkinBang },
+	{ Bang::ToggleConfig, USTR("ToggleConfig"), 0, DoToggleSkinBang },
+	{ Bang::DeactivateConfigGroup, USTR("DeactivateConfigGroup"), 0, DoDeactivateSkinGroupBang },
+	{ Bang::WriteKeyValue, USTR("WriteKeyValue"), 0, DoWriteKeyValueBang },
+	{ Bang::LoadLayout, USTR("LoadLayout"), 0, DoLoadLayoutBang },
+	{ Bang::SetClip, USTR("SetClip"), 0, DoSetClipBang },
+	{ Bang::SendKey, USTR("SendKey"), 0, DoSendKeyBang },
+	{ Bang::SetWallpaper, USTR("SetWallpaper"), 0, DoSetWallpaperBang },
+	{ Bang::About, USTR("About"), 0, DoAboutBang },
+	{ Bang::Debug, USTR("Debug"), 0, DoDebugBang },
+	{ Bang::Manage, USTR("Manage"), 0, DoManageBang },
+	{ Bang::SkinMenu, USTR("SkinMenu"), 0, DoSkinMenuBang },
+	{ Bang::TrayMenu, USTR("TrayMenu"), 0, DoTrayMenuBang },
+	{ Bang::ResetStats, USTR("ResetStats"), 0, DoResetStatsBang },
+	{ Bang::Log, USTR("Log"), 0, DoLogBang },
+	{ Bang::RefreshApp, USTR("RefreshApp"), 0, DoRefreshApp },
+	{ Bang::Quit, USTR("Quit"), 0, DoQuitBang },
+	{ Bang::Restart, USTR("Restart"), 0, DoRestartBang },
+	{ Bang::EditSkin, USTR("EditSkin"), 0, DoEditSkinBang },
+	{ Bang::LsBoxHook, USTR("LsBoxHook"), 0, DoLsBoxHookBang },
+	{ Bang::SetWindowPosition, USTR("SetWindowPosition"), 0, DoSetWindowPositionBang },
 
 	// The same bangs in the "Skin:" namespace.
-	{ Bang::ActivateConfig, L"Skin:Load", 0, DoActivateSkinBang },
-	{ Bang::DeactivateConfig, L"Skin:Unload", 0, DoDeactivateSkinBang },
-	{ Bang::ToggleConfig, L"Skin:Toggle", 0, DoToggleSkinBang },
-	{ Bang::EditSkin, L"Skin:Edit", 0, DoEditSkinBang }
+	{ Bang::ActivateConfig, USTR("Skin:Load"), 0, DoActivateSkinBang },
+	{ Bang::DeactivateConfig, USTR("Skin:Unload"), 0, DoDeactivateSkinBang },
+	{ Bang::ToggleConfig, USTR("Skin:Toggle"), 0, DoToggleSkinBang },
+	{ Bang::EditSkin, USTR("Skin:Edit"), 0, DoEditSkinBang }
 };
 
 UStringView BuildBangMapKey(UStringView name, WCHAR* buffer, size_t bufferCount)
@@ -1359,14 +1359,14 @@ void RegisterSectionBang(const SectionBangInfo& bangInfo)
 	const auto key = BuildBangMapKey(bangInfo.name, buffer, _countof(buffer));
 	if (key.empty())
 	{
-		LogErrorF(L"Invalid bang name: !%s", bangInfo.name);
+		LogErrorF(USTR("Invalid bang name: !%s"), bangInfo.name);
 		return;
 	}
 
 	// A built-in bang of the same name would be found first, leaving this one unreachable.
 	if (GetBangMap().contains(key))
 	{
-		LogErrorF(L"Bang already exists: !%s", bangInfo.name);
+		LogErrorF(USTR("Bang already exists: !%s"), bangInfo.name);
 		return;
 	}
 
@@ -1377,13 +1377,13 @@ void DoSkinBang(UStringView originalBang, UStringView bang, std::vector<UString>
 {
 	if (bang.empty())
 	{
-		LogErrorF(skin, L"!%.*s: Bang name required", (int)originalBang.length(), originalBang.data());
+		LogErrorF(skin, USTR("!%.*s: Bang name required"), (int)originalBang.length(), originalBang.data());
 		return;
 	}
 
 	if (args.empty())
 	{
-		LogErrorF(skin, L"!%.*s: Incorrect number of arguments", (int)originalBang.length(), originalBang.data());
+		LogErrorF(skin, USTR("!%.*s: Incorrect number of arguments"), (int)originalBang.length(), originalBang.data());
 		return;
 	}
 
@@ -1409,12 +1409,12 @@ void DoSkinBang(UStringView originalBang, UStringView bang, std::vector<UString>
 	{
 		if (DoesConfigExist(target))
 		{
-			LogWarningF(skin, L"!%.*s: Skin \"%s\" is not active",
+			LogWarningF(skin, USTR("!%.*s: Skin \"%s\" is not active"),
 				(int)originalBang.length(), originalBang.data(), target.c_str());
 		}
 		else
 		{
-			LogErrorF(skin, L"!%.*s: Skin \"%s\" does not exist",
+			LogErrorF(skin, USTR("!%.*s: Skin \"%s\" does not exist"),
 				(int)originalBang.length(), originalBang.data(), target.c_str());
 		}
 		return;
@@ -1437,7 +1437,7 @@ void CommandHandler::ExecuteBang(UStringView name, std::vector<UString>& args, S
 		const BangInfo& bangInfo = *iter->second;
 		if (target == BangTarget::Skin && bangInfo.handlerFunc != DoBang)
 		{
-			LogErrorF(skin, L"!%s: Bang does not apply to a skin", bangInfo.name);
+			LogErrorF(skin, USTR("!%s: Bang does not apply to a skin"), bangInfo.name);
 			return;
 		}
 
@@ -1448,7 +1448,7 @@ void CommandHandler::ExecuteBang(UStringView name, std::vector<UString>& args, S
 	// A "Skin:" prefix aims the rest of the bang at the skin(s) named by the first argument.
 	// Bangs registered in the namespace are found above, so they take precedence.
 	auto skinBang = name;
-	if (target == BangTarget::Default && StringUtil::ConsumePrefixIgnoreCase(skinBang, L"Skin:"))
+	if (target == BangTarget::Default && StringUtil::ConsumePrefixIgnoreCase(skinBang, USTR("Skin:")))
 	{
 		DoSkinBang(name, skinBang, args, skin);
 		return;
@@ -1462,7 +1462,7 @@ void CommandHandler::ExecuteBang(UStringView name, std::vector<UString>& args, S
 		return;
 	}
 
-	LogErrorF(skin, L"Invalid bang: !%.*s", (int)name.length(), name.data());
+	LogErrorF(skin, USTR("Invalid bang: !%.*s"), (int)name.length(), name.data());
 }
 
 const ConfigParser& CommandHandler::GetBangParser(Skin* skin)
@@ -1472,21 +1472,21 @@ const ConfigParser& CommandHandler::GetBangParser(Skin* skin)
 
 void CommandHandler::ReportInvalidBangArgument(Section* section, size_t index, const UString& argument)
 {
-	LogErrorF(section, L"Invalid numeric bang argument %zu: %s", index + 1, argument.c_str());
+	LogErrorF(section, USTR("Invalid numeric bang argument %zu: %s"), index + 1, argument.c_str());
 }
 
 void CommandHandler::ReportInvalidBangArgument(Skin* skin, size_t index, const UString& argument)
 {
-	LogErrorF(skin, L"Invalid numeric bang argument %zu: %s", index + 1, argument.c_str());
+	LogErrorF(skin, USTR("Invalid numeric bang argument %zu: %s"), index + 1, argument.c_str());
 }
 
 std::optional<BangNumber> CommandHandler::ParseBangNumber(const ConfigParser& parser, UStringView argument, bool allowRelative)
 {
 	StringParser input(argument);
 	input.ConsumeWhitespace();
-	const bool negative = input.Consume(L'-');
-	const bool signedValue = negative || input.Consume(L'+');
-	if (signedValue && (input.Remaining().starts_with(L'+') || input.Remaining().starts_with(L'-'))) return std::nullopt;
+	const bool negative = input.Consume(USTR('-'));
+	const bool signedValue = negative || input.Consume(USTR('+'));
+	if (signedValue && (input.Remaining().starts_with(USTR('+')) || input.Remaining().starts_with(USTR('-')))) return std::nullopt;
 
 	const auto value = input.ConsumeRestDoubleOrFormula(parser.GetMathParser(), StringParser::SkipWhitespace);
 	if (!value || !std::isfinite(*value)) return std::nullopt;

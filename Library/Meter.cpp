@@ -249,7 +249,7 @@ void Meter::Show()
 	m_Hidden = false;
 
 	// Change the option as well to avoid reset in ReadOptions().
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Hidden">(), L"0");
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Hidden">(), USTR("0"));
 
 	HWND tooltip = GetToolTipWindow();
 	if (tooltip && !m_ToolTip->hidden)
@@ -264,7 +264,7 @@ void Meter::Hide()
 	m_Hidden = true;
 
 	// Change the option as well to avoid reset in ReadOptions().
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Hidden">(), L"1");
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Hidden">(), USTR("1"));
 
 	HWND tooltip = GetToolTipWindow();
 	if (tooltip)
@@ -283,16 +283,16 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	BindMeasures(reader);
 
 	int oldX = m_X;
-	UStringView x = reader.ReadString<"X">(L"0");
+	UStringView x = reader.ReadString<"X">(USTR("0"));
 	if (!x.empty())
 	{
 		WCHAR lastChar = x.back();
-		if (lastChar == L'r')
+		if (lastChar == USTR('r'))
 		{
 			m_RelativeX = POSITION_RELATIVE_TL;
 			x.remove_suffix(1);
 		}
-		else if (lastChar == L'R')
+		else if (lastChar == USTR('R'))
 		{
 			m_RelativeX = POSITION_RELATIVE_BR;
 			x.remove_suffix(1);
@@ -311,16 +311,16 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	int oldY = m_Y;
-	UStringView y = reader.ReadString<"Y">(L"0");
+	UStringView y = reader.ReadString<"Y">(USTR("0"));
 	if (!y.empty())
 	{
 		WCHAR lastChar = y.back();
-		if (lastChar == L'r')
+		if (lastChar == USTR('r'))
 		{
 			m_RelativeY = POSITION_RELATIVE_TL;
 			y.remove_suffix(1);
 		}
-		else if (lastChar == L'R')
+		else if (lastChar == USTR('R'))
 		{
 			m_RelativeY = POSITION_RELATIVE_BR;
 			y.remove_suffix(1);
@@ -390,7 +390,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	m_Mouse.ReadOptions(parser, reader);
 
 	UString toolTipText;
-	reader.ReadString<"ToolTipText">(toolTipText, L"");
+	reader.ReadString<"ToolTipText">(toolTipText, USTR(""));
 	if (toolTipText.empty())
 	{
 		m_ToolTip.reset();
@@ -400,8 +400,8 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 		if (!m_ToolTip) m_ToolTip = std::make_unique<ToolTipData>();
 
 		m_ToolTip->text = std::move(toolTipText);
-		reader.ReadString<"ToolTipTitle">(m_ToolTip->title, L"");
-		reader.ReadString<"ToolTipIcon">(m_ToolTip->icon, L"");
+		reader.ReadString<"ToolTipTitle">(m_ToolTip->title, USTR(""));
+		reader.ReadString<"ToolTipIcon">(m_ToolTip->icon, USTR(""));
 		m_ToolTip->width = reader.ReadInt<"ToolTipWidth">(1000);
 		m_ToolTip->type = reader.ReadBool<"ToolTipType">(false);
 		m_ToolTip->hidden = reader.ReadBool<"ToolTipHidden">(m_Skin->GetMeterToolTipHidden());
@@ -410,7 +410,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	m_AntiAlias = reader.ReadBool<"AntiAlias">(false);
 
 	m_Transformation = Gfx::Transform::Identity();
-	const UString& transformation = reader.ReadString<"TransformationMatrix">(L"");
+	const UString& transformation = reader.ReadString<"TransformationMatrix">(USTR(""));
 	if (!transformation.empty())
 	{
 		StringParser values(transformation);
@@ -424,7 +424,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 				break;
 			}
 
-			value = (FLOAT)parser.ParseDouble(values.ConsumeUntilOrRest(L';', StringParser::SkipWhitespace), 0.0);
+			value = (FLOAT)parser.ParseDouble(values.ConsumeUntilOrRest(USTR(';'), StringParser::SkipWhitespace), 0.0);
 		}
 
 		if (valid && values.IsConsumed())
@@ -433,7 +433,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 		else
 		{
-			LogErrorF(this, L"Meter: Incorrect number of values in TransformationMatrix=%s", transformation.c_str());
+			LogErrorF(this, USTR("Meter: Incorrect number of values in TransformationMatrix=%s"), transformation.c_str());
 		}
 	}
 
@@ -442,10 +442,10 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 
 void Meter::ReadContainerOptions(ConfigParser::OptionReader& reader)
 {
-	const UString& container = reader.ReadString<"Container">(L"");
+	const UString& container = reader.ReadString<"Container">(USTR(""));
 	if (!container.empty() && StringUtil::EqualsIgnoreCase(m_Name, container))
 	{
-		LogErrorF(this, L"Container cannot self-reference: %s", container.c_str());
+		LogErrorF(this, USTR("Container cannot self-reference: %s"), container.c_str());
 		return;
 	}
 
@@ -467,7 +467,7 @@ void Meter::ReadContainerOptions(ConfigParser::OptionReader& reader)
 			}
 			else
 			{
-				LogErrorF(this, L"Invalid container: %s", container.c_str());
+				LogErrorF(this, USTR("Invalid container: %s"), container.c_str());
 			}
 		}
 	}
@@ -495,56 +495,56 @@ void Meter::BindMeasures(ConfigParser::OptionReader& reader)
 // If new meters are implemented this method needs to be updated.
 Meter* Meter::Create(const WCHAR* meter, Skin* skin, const WCHAR* name)
 {
-	if (_wcsicmp(L"STRING", meter) == 0)
+	if (_wcsicmp(USTR("STRING"), meter) == 0)
 	{
 		return new MeterString(skin, name);
 	}
-	else if (_wcsicmp(L"TEXTEDIT", meter) == 0)
+	else if (_wcsicmp(USTR("TEXTEDIT"), meter) == 0)
 	{
 		return new MeterTextEdit(skin, name);
 	}
-	else if (_wcsicmp(L"IMAGE", meter) == 0)
+	else if (_wcsicmp(USTR("IMAGE"), meter) == 0)
 	{
 		return new MeterImage(skin, name);
 	}
-	else if (_wcsicmp(L"SVG", meter) == 0)
+	else if (_wcsicmp(USTR("SVG"), meter) == 0)
 	{
 		return new MeterSvg(skin, name);
 	}
-	else if (_wcsicmp(L"HISTOGRAM", meter) == 0)
+	else if (_wcsicmp(USTR("HISTOGRAM"), meter) == 0)
 	{
 		return new MeterHistogram(skin, name);
 	}
-	else if (_wcsicmp(L"BAR", meter) == 0)
+	else if (_wcsicmp(USTR("BAR"), meter) == 0)
 	{
 		return new MeterBar(skin, name);
 	}
-	else if (_wcsicmp(L"BITMAP", meter) == 0)
+	else if (_wcsicmp(USTR("BITMAP"), meter) == 0)
 	{
 		return new MeterBitmap(skin, name);
 	}
-	else if (_wcsicmp(L"LINE", meter) == 0)
+	else if (_wcsicmp(USTR("LINE"), meter) == 0)
 	{
 		return new MeterLine(skin, name);
 	}
-	else if (_wcsicmp(L"ROUNDLINE", meter) == 0)
+	else if (_wcsicmp(USTR("ROUNDLINE"), meter) == 0)
 	{
 		return new MeterRoundLine(skin, name);
 	}
-	else if (_wcsicmp(L"ROTATOR", meter) == 0)
+	else if (_wcsicmp(USTR("ROTATOR"), meter) == 0)
 	{
 		return new MeterRotator(skin, name);
 	}
-	else if (_wcsicmp(L"BUTTON", meter) == 0)
+	else if (_wcsicmp(USTR("BUTTON"), meter) == 0)
 	{
 		return new MeterButton(skin, name);
 	}
-	else if (_wcsicmp(L"SHAPE", meter) == 0)
+	else if (_wcsicmp(USTR("SHAPE"), meter) == 0)
 	{
 		return new MeterShape(skin, name);
 	}
 
-	LogErrorF(skin, L"Meter=%s is not valid in [%s]", meter, name);
+	LogErrorF(skin, USTR("Meter=%s is not valid in [%s]"), meter, name);
 
 	return nullptr;
 }
@@ -563,7 +563,7 @@ bool Meter::BindPrimaryMeasure(ConfigParser::OptionReader& reader, bool optional
 {
 	m_Measures.clear();
 
-	const UString& measureName = reader.ReadString<"MeasureName">(L"");
+	const UString& measureName = reader.ReadString<"MeasureName">(USTR(""));
 
 	Measure* measure = m_Skin->GetParser().GetMeasure(measureName);
 	if (measure)
@@ -573,7 +573,7 @@ bool Meter::BindPrimaryMeasure(ConfigParser::OptionReader& reader, bool optional
 	}
 	else if (!optional)
 	{
-		LogErrorF(this, L"MeasureName=%s is not valid", measureName.c_str());
+		LogErrorF(this, USTR("MeasureName=%s is not valid"), measureName.c_str());
 	}
 
 	return false;
@@ -590,8 +590,8 @@ void Meter::BindSecondaryMeasures(ConfigParser::OptionReader& reader)
 		int i = 2;
 		do
 		{
-			_snwprintf_s(tmpName, _TRUNCATE, L"MeasureName%i", i);
-			const UString& measureName = reader.ReadString(tmpName, L"");
+			_snwprintf_s(tmpName, _TRUNCATE, USTR("MeasureName%i"), i);
+			const UString& measureName = reader.ReadString(tmpName, USTR(""));
 			Measure* measure = parser.GetMeasure(measureName);
 			if (measure)
 			{
@@ -601,7 +601,7 @@ void Meter::BindSecondaryMeasures(ConfigParser::OptionReader& reader)
 			{
 				if (!measureName.empty())
 				{
-					LogErrorF(this, L"MeasureName%i=%s is not valid", i, measureName.c_str());
+					LogErrorF(this, USTR("MeasureName%i=%s is not valid"), i, measureName.c_str());
 				}
 
 				break;
@@ -617,13 +617,13 @@ bool Meter::ReplaceMeasures(UString& str, AUTOSCALE autoScale, double scale, int
 {
 	bool replaced = false;
 
-	if (str.find(L'%') != UString::npos)
+	if (str.find(USTR('%')) != UString::npos)
 	{
 		WCHAR buffer[64];
 
 		for (size_t i = m_Measures.size(); i > 0; --i)
 		{
-			size_t len = _snwprintf_s(buffer, _TRUNCATE, L"%%%i", (int)i);
+			size_t len = _snwprintf_s(buffer, _TRUNCATE, USTR("%%%i"), (int)i);
 			size_t start = 0, pos;
 
 			const UStringView measureValue = m_Measures[i - 1]->GetStringOrFormattedValue(
@@ -713,23 +713,23 @@ void Meter::UpdateToolTip()
 		if (!m_ToolTip->icon.empty())
 		{
 			const WCHAR* tipIcon = m_ToolTip->icon.c_str();
-			if (_wcsicmp(tipIcon, L"INFO") == 0)
+			if (_wcsicmp(tipIcon, USTR("INFO")) == 0)
 			{
 				hIcon = (HICON)TTI_INFO;
 			}
-			else if (_wcsicmp(tipIcon, L"WARNING") == 0)
+			else if (_wcsicmp(tipIcon, USTR("WARNING")) == 0)
 			{
 				hIcon = (HICON)TTI_WARNING;
 			}
-			else if (_wcsicmp(tipIcon, L"ERROR") == 0)
+			else if (_wcsicmp(tipIcon, USTR("ERROR")) == 0)
 			{
 				hIcon = (HICON)TTI_ERROR;
 			}
-			else if (_wcsicmp(tipIcon, L"QUESTION") == 0)
+			else if (_wcsicmp(tipIcon, USTR("QUESTION")) == 0)
 			{
 				hIcon = LoadIcon(nullptr, IDI_QUESTION);
 			}
-			else if (_wcsicmp(tipIcon, L"SHIELD") == 0)
+			else if (_wcsicmp(tipIcon, USTR("SHIELD")) == 0)
 			{
 				hIcon = LoadIcon(nullptr, IDI_SHIELD);
 			}
@@ -752,7 +752,7 @@ void Meter::UpdateToolTip()
 	}
 	else
 	{
-		SendMessage(hwndTT, TTM_SETTITLE, (WPARAM)nullptr, (LPARAM)L"");
+		SendMessage(hwndTT, TTM_SETTITLE, (WPARAM)nullptr, (LPARAM)USTR(""));
 	}
 
 	text = m_ToolTip->text;

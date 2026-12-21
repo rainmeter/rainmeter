@@ -51,7 +51,7 @@ Bitmap::Bitmap() :
 	m_Width(0),
 	m_Height(0),
 	m_ExifOrientation(0),
-	m_Path(L""),
+	m_Path(USTR("")),
 	m_FileSize(0),
 	m_FileTime(0),
 	m_AlphaMask(),

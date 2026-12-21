@@ -59,7 +59,7 @@ LIBRARY_EXPORT LPCWSTR __stdcall RmReadStringFromSection(void* rm, LPCWSTR secti
 inline LPCWSTR RmReadStringFromSection(void* rm, LPCWSTR section, LPCWSTR option, LPCWSTR defValue, BOOL replaceMeasures = TRUE)
 {
 	typedef LPCWSTR(__stdcall* RmReadStringFromSectionFunc)(void*, LPCWSTR, LPCWSTR, LPCWSTR, BOOL);
-	static auto delayedFunc = (RmReadStringFromSectionFunc)GetProcAddress(GetModuleHandle(L"Rainmeter.dll"), "RmReadStringFromSection");
+	static auto delayedFunc = (RmReadStringFromSectionFunc)GetProcAddress(GetModuleHandle(USTR("Rainmeter.dll")), "RmReadStringFromSection");
 	if (delayedFunc)
 	{
 		return delayedFunc(rm, section, option, defValue, replaceMeasures);
@@ -109,7 +109,7 @@ LIBRARY_EXPORT double __stdcall RmReadFormulaFromSection(void* rm, LPCWSTR secti
 inline double RmReadFormulaFromSection(void* rm, LPCWSTR section, LPCWSTR option, double defValue)
 {
 	typedef double(__stdcall* RmReadFormulaFromSectionFunc)(void*, LPCWSTR, LPCWSTR, double);
-	static auto delayedFunc = (RmReadFormulaFromSectionFunc)GetProcAddress(GetModuleHandle(L"Rainmeter.dll"), "RmReadFormulaFromSection");
+	static auto delayedFunc = (RmReadFormulaFromSectionFunc)GetProcAddress(GetModuleHandle(USTR("Rainmeter.dll")), "RmReadFormulaFromSection");
 	if (delayedFunc)
 	{
 		return delayedFunc(rm, section, option, defValue);

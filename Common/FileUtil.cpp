@@ -20,7 +20,7 @@ Encoding GetEncoding(const BYTE* buffer, const size_t& size)
 std::unique_ptr<BYTE[]> ReadFullFile(const UString& path, size_t* size)
 {
 	FILE* file;
-	if (_wfopen_s(&file, path.c_str(), L"rb") != 0)
+	if (_wfopen_s(&file, path.c_str(), USTR("rb")) != 0)
 	{
 		return nullptr;
 	}
@@ -54,7 +54,7 @@ bool ReadTextFile(const UString& path, UString& text)
 	// The BOM of an existing file overrides the encoding given here, so this is the encoding of a
 	// file which does not have one.
 	FILE* file;
-	if (_wfopen_s(&file, path.c_str(), L"r, ccs=UTF-8") != 0)
+	if (_wfopen_s(&file, path.c_str(), USTR("r, ccs=UTF-8")) != 0)
 	{
 		return false;
 	}
@@ -120,7 +120,7 @@ static UString ToLineFeeds(UStringView text)
 
 	for (size_t i = 0, length = text.length(); i < length; ++i)
 	{
-		if (text[i] == L'\r' && i + 1 < length && text[i + 1] == L'\n') continue;
+		if (text[i] == USTR('\r') && i + 1 < length && text[i + 1] == USTR('\n')) continue;
 
 		result += text[i];
 	}
@@ -130,15 +130,15 @@ static UString ToLineFeeds(UStringView text)
 
 bool WriteTextFile(const UString& path, UStringView text, Encoding encoding)
 {
-	UString mode = L"w";
+	UString mode = USTR("w");
 	switch (encoding)
 	{
 	case Encoding::UTF8:
-		mode += L", ccs=UTF-8";
+		mode += USTR(", ccs=UTF-8");
 		break;
 
 	case Encoding::UTF16LE:
-		mode += L", ccs=UTF-16LE";
+		mode += USTR(", ccs=UTF-16LE");
 		break;
 	}
 

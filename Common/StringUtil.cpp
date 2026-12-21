@@ -67,8 +67,8 @@ UStringView StripLeadingAndTrailingQuotes(UStringView str, bool single)
 	{
 		WCHAR first = str.front();
 		WCHAR last = str.back();
-		if ((first == L'"' && last == L'"') ||				// "some string"
-			(single && first == L'\'' && last == L'\''))	// 'some string'
+		if ((first == USTR('"') && last == USTR('"')) ||				// "some string"
+			(single && first == USTR('\'') && last == USTR('\'')))	// 'some string'
 		{
 			str.remove_prefix(1);
 			str.remove_suffix(1);
@@ -83,10 +83,10 @@ bool ToUpperCase(UStringView str, WCHAR* dstBuffer, size_t dstCount)
 	for (size_t i = 0; i < str.length(); ++i)
 	{
 		WCHAR ch = str[i];
-		if (ch >= L'a' && ch <= L'z') ch = (WCHAR)(ch - 0x20);
+		if (ch >= USTR('a') && ch <= USTR('z')) ch = (WCHAR)(ch - 0x20);
 		dstBuffer[i] = ch;
 	}
-	dstBuffer[str.length()] = L'\0';
+	dstBuffer[str.length()] = USTR('\0');
 	return true;
 }
 
@@ -127,9 +127,9 @@ void ToSentenceCase(WCHAR* str, size_t count)
 void EscapeRegExp(UString& str)
 {
 	size_t start = 0;
-	while ((start = str.find_first_of(L"\\^$|()[{.+*?", start)) != UString::npos)
+	while ((start = str.find_first_of(USTR("\\^$|()[{.+*?"), start)) != UString::npos)
 	{
-		str.insert(start, L"\\");
+		str.insert(start, USTR("\\"));
 		start += 2;
 	}
 }
@@ -149,7 +149,7 @@ void EncodeUrl(UString& str, bool doReserved, size_t start, size_t length)
 		{
 			char buffer[3];
 			_snprintf_s(buffer, _countof(buffer), "%.2X", ch);
-			utf8[pos] = L'%';
+			utf8[pos] = USTR('%');
 			utf8.insert(pos + 1, buffer);
 			pos += 2;
 		}
@@ -169,7 +169,7 @@ UString TruncateWithEllipsis(UStringView str, size_t maxLength)
 	UString truncated;
 	truncated.reserve(maxLength);
 	truncated.assign(str.substr(0, maxLength - 1));
-	truncated += L"\u2026";
+	truncated += USTR("\u2026");
 	return truncated;
 }
 

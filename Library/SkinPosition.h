@@ -47,8 +47,8 @@ private:
 	int ResolveLogicalPosition(float parsedValue, int referenceOrigin, int referenceExtent);
 
 	// Logical (96 DPI)
-	UString windowOption = L"0";
-	UString anchorOption = L"0";
+	UString windowOption = USTR("0");
+	UString anchorOption = USTR("0");
 	int anchorPos = 0;
 
 	std::optional<int> monitor;

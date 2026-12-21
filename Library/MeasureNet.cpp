@@ -209,17 +209,17 @@ void MeasureNet::ReadOptions(ConfigParser::OptionReader& reader)
 
 	if (m_Net == NET_IN)
 	{
-		netName = L"NetInSpeed";
+		netName = USTR("NetInSpeed");
 		value = GetRainmeter().GetGlobalOptions().netInSpeed;
 	}
 	else if (m_Net == NET_OUT)
 	{
-		netName = L"NetOutSpeed";
+		netName = USTR("NetOutSpeed");
 		value = GetRainmeter().GetGlobalOptions().netOutSpeed;
 	}
 	else // if (m_Net == NET_TOTAL)
 	{
-		netName = L"NetTotalSpeed";
+		netName = USTR("NetTotalSpeed");
 		value = GetRainmeter().GetGlobalOptions().netInSpeed + GetRainmeter().GetGlobalOptions().netOutSpeed;
 	}
 
@@ -236,7 +236,7 @@ void MeasureNet::ReadOptions(ConfigParser::OptionReader& reader)
 	// Option 'Interface' represents either the number of the interface in the 'iftable',
 	// or the name of the interface (ie. its Description). Optionally, if 'Interface=Best',
 	// there will be an attempt to find the best interface.
-	UString iface = reader.ReadString<"Interface">(L"BEST");
+	UString iface = reader.ReadString<"Interface">(USTR("BEST"));
 	if (!iface.empty() && !std::all_of(iface.begin(), iface.end(), iswdigit))
 	{
 		m_Interface = NetworkUtil::FindBestInterface(iface.c_str());
@@ -323,12 +323,12 @@ void MeasureNet::ReadStats(const UString& iniFile, UString& statsDate)
 	WCHAR buffer[48];
 
 	ConfigParser parser;
-	parser.Initialize(iniFile, nullptr, L"Statistics");
+	parser.Initialize(iniFile, nullptr, USTR("Statistics"));
 
 	const auto statisticsID = IniNameRegistry::InternSection<"Statistics">();
-	auto reader = parser.GetOptionReader(L"Statistics", statisticsID);
+	auto reader = parser.GetOptionReader(USTR("Statistics"), statisticsID);
 
-	const UString& date = reader.ReadString<"Since">(L"", { .sectionVariables = false });
+	const UString& date = reader.ReadString<"Since">(USTR(""), { .sectionVariables = false });
 	if (!date.empty())
 	{
 		statsDate = date;
@@ -347,26 +347,26 @@ void MeasureNet::ReadStats(const UString& iniFile, UString& statsDate)
 	{
 		ULARGE_INTEGER value = { 0 };
 
-		_snwprintf_s(buffer, _TRUNCATE, L"In%u", i);
+		_snwprintf_s(buffer, _TRUNCATE, USTR("In%u"), i);
 		value.QuadPart = reader.ReadUInt64(buffer, 0Ui64);
 		if (reader.GetLastDefaultUsed())
 		{
-			_snwprintf_s(buffer, _TRUNCATE, L"NetStatsInHigh%u", i);
+			_snwprintf_s(buffer, _TRUNCATE, USTR("NetStatsInHigh%u"), i);
 			value.HighPart = reader.ReadUInt(buffer, 0);
 
-			_snwprintf_s(buffer, _TRUNCATE, L"NetStatsInLow%u", i);
+			_snwprintf_s(buffer, _TRUNCATE, USTR("NetStatsInLow%u"), i);
 			value.LowPart = reader.ReadUInt(buffer, 0);
 		}
 		c_StatValues.push_back(value.QuadPart);
 
-		_snwprintf_s(buffer, _TRUNCATE, L"Out%u", i);
+		_snwprintf_s(buffer, _TRUNCATE, USTR("Out%u"), i);
 		value.QuadPart = reader.ReadUInt64(buffer, 0Ui64);
 		if (reader.GetLastDefaultUsed())
 		{
-			_snwprintf_s(buffer, _TRUNCATE, L"NetStatsOutHigh%u", i);
+			_snwprintf_s(buffer, _TRUNCATE, USTR("NetStatsOutHigh%u"), i);
 			value.HighPart = reader.ReadUInt(buffer, 0);
 
-			_snwprintf_s(buffer, _TRUNCATE, L"NetStatsOutLow%u", i);
+			_snwprintf_s(buffer, _TRUNCATE, USTR("NetStatsOutLow%u"), i);
 			value.LowPart = reader.ReadUInt(buffer, 0);
 		}
 		c_StatValues.push_back(value.QuadPart);
@@ -384,7 +384,7 @@ void MeasureNet::WriteStats(const WCHAR* iniFile, const UString& statsDate)
 	entries.reserve(2 + count * 2);
 
 	// Add date
-	entries.emplace_back(L"Since=" + statsDate);
+	entries.emplace_back(USTR("Since=") + statsDate);
 
 	auto appendStatsValue = [&]()
 	{
@@ -392,7 +392,7 @@ void MeasureNet::WriteStats(const WCHAR* iniFile, const UString& statsDate)
 	};
 
 	// Add stats count
-	len = _snwprintf_s(buffer, _TRUNCATE, L"Count=%u", count);
+	len = _snwprintf_s(buffer, _TRUNCATE, USTR("Count=%u"), count);
 	appendStatsValue();
 
 	// Add stats
@@ -400,19 +400,19 @@ void MeasureNet::WriteStats(const WCHAR* iniFile, const UString& statsDate)
 	{
 		if (c_StatValues[i * 2] > 0)
 		{
-			len  = _snwprintf_s(buffer, _TRUNCATE, L"In%u=%llu", i + 1, c_StatValues[i * 2]);
+			len  = _snwprintf_s(buffer, _TRUNCATE, USTR("In%u=%llu"), i + 1, c_StatValues[i * 2]);
 			appendStatsValue();
 		}
 
 		if (c_StatValues[i * 2 + 1] > 0)
 		{
-			len  = _snwprintf_s(buffer, _TRUNCATE, L"Out%u=%llu", i + 1, c_StatValues[i * 2 + 1]);
+			len  = _snwprintf_s(buffer, _TRUNCATE, USTR("Out%u=%llu"), i + 1, c_StatValues[i * 2 + 1]);
 			appendStatsValue();
 		}
 	}
 
 	// Write statistics
-	IniFile::WriteSection(iniFile, L"Statistics", entries);
+	IniFile::WriteSection(iniFile, USTR("Statistics"), entries);
 }
 
 void MeasureNet::FinalizeStatic()

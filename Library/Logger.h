@@ -82,14 +82,14 @@ inline Logger& GetLogger() { return Logger::GetInstance(); }
 #define RM_LOGGER_DEFINE_LOG_FUNCTIONS(name) \
 	inline void Log ## name(const WCHAR* msg) \
 	{ \
-		GetLogger().Log(Logger::Level::name, L"", msg); \
+		GetLogger().Log(Logger::Level::name, USTR(""), msg); \
 	} \
 	\
 	inline void Log ## name ## F(const WCHAR* format, ...) \
 	{ \
 		va_list args; \
 		va_start(args, format); \
-		GetLogger().LogVF(Logger::Level::name, L"", format, args); \
+		GetLogger().LogVF(Logger::Level::name, USTR(""), format, args); \
 		va_end(args); \
 	} \
 	inline void Log ## name ## SF(Skin* skin, const WCHAR* section, const WCHAR* format, ...) \

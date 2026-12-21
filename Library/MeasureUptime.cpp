@@ -20,9 +20,9 @@ void MeasureUptime::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"Format">(m_Format, L"%4!i!d %3!i!:%2!02i!");
+	reader.ReadString<"Format">(m_Format, USTR("%4!i!d %3!i!:%2!02i!"));
 
-	if (m_Format.find(L"%4") == UString::npos)
+	if (m_Format.find(USTR("%4")) == UString::npos)
 	{
 		m_AddDaysToHours = reader.ReadBool<"AddDaysToHours">(true);
 	}
@@ -33,7 +33,7 @@ void MeasureUptime::ReadOptions(ConfigParser::OptionReader& reader)
 
 	// Don't allow negative seconds
 	m_SecondsDefined = false;
-	UString seconds = reader.ReadString<"SecondsValue">(L"");
+	UString seconds = reader.ReadString<"SecondsValue">(USTR(""));
 	if (!seconds.empty())
 	{
 		m_SecondsDefined = true;
@@ -78,7 +78,7 @@ std::optional<UStringView> MeasureUptime::GetStringValue()
 	}
 	__except (EXCEPTION_EXECUTE_HANDLER)
 	{
-		LogErrorF(this, L"Uptime: \"Format=%s\" invalid", m_Format.c_str());
+		LogErrorF(this, USTR("Uptime: \"Format=%s\" invalid"), m_Format.c_str());
 		length = 0;
 	}
 

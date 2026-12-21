@@ -19,20 +19,20 @@
 namespace {
 
 // To test a local release.ini file, set to e.g. L"C:\\Rainmeter\\release.ini"
-UString LOCAL_STATUS_FILE = L"";
+UString LOCAL_STATUS_FILE = USTR("");
 
 HINTERNET GetInternetHandle()
 {
 	// This will be leaked on quit, but that's not a problem.
-	static HINTERNET s_InternetHandle = InternetOpen(L"Rainmeter", INTERNET_OPEN_TYPE_PRECONFIG, nullptr, nullptr, 0);
+	static HINTERNET s_InternetHandle = InternetOpen(USTR("Rainmeter"), INTERNET_OPEN_TYPE_PRECONFIG, nullptr, nullptr, 0);
 	return s_InternetHandle;
 }
 
 }  // namespace
 
-LPCWSTR Updater::s_UpdateURL = L"https://version.rainmeter.net/rainmeter/v5.ini";
-LPCWSTR Updater::s_DownloadServer1 = L"https://github.com/rainmeter/rainmeter/";
-LPCWSTR Updater::s_DownloadServer2 = L"https://builds.rainmeter.net/";
+LPCWSTR Updater::s_UpdateURL = USTR("https://version.rainmeter.net/rainmeter/v5.ini");
+LPCWSTR Updater::s_DownloadServer1 = USTR("https://github.com/rainmeter/rainmeter/");
+LPCWSTR Updater::s_DownloadServer2 = USTR("https://builds.rainmeter.net/");
 
 Updater::Updater() :
 	m_FetchStatusTask(nullptr),
@@ -41,9 +41,9 @@ Updater::Updater() :
 {
 	if (!LOCAL_STATUS_FILE.empty())
 	{
-		if (_wcsnicmp(LOCAL_STATUS_FILE.c_str(), L"file://", 7) != 0)
+		if (_wcsnicmp(LOCAL_STATUS_FILE.c_str(), USTR("file://"), 7) != 0)
 		{
-			LOCAL_STATUS_FILE.insert(0, L"file://");
+			LOCAL_STATUS_FILE.insert(0, USTR("file://"));
 		}
 		s_UpdateURL = LOCAL_STATUS_FILE.c_str();
 	}
@@ -73,13 +73,13 @@ bool Updater::InstallUpdate()
 {
 	auto& rainmeter = GetRainmeter();
 	const UString& dataFile = rainmeter.GetDataFile();
-	const UString path = rainmeter.GetSettingsPath() + L"Updates\\";
-	const auto fileName = IniFile::ReadKey(dataFile, L"Rainmeter", L"InstallerName", L"");
+	const UString path = rainmeter.GetSettingsPath() + USTR("Updates\\");
+	const auto fileName = IniFile::ReadKey(dataFile, USTR("Rainmeter"), USTR("InstallerName"), USTR(""));
 	bool runInstaller = false;
 
 	if (!fileName.empty())
 	{
-		const auto sha256 = IniFile::ReadKey(dataFile, L"Rainmeter", L"InstallerSha256", L"");
+		const auto sha256 = IniFile::ReadKey(dataFile, USTR("Rainmeter"), USTR("InstallerSha256"), USTR(""));
 		runInstaller = !sha256.empty() && VerifyInstaller(path, fileName, sha256, false);
 	}
 
@@ -87,13 +87,13 @@ bool Updater::InstallUpdate()
 	{
 		const UString fullPath = path + fileName;
 		const UString& installPath = rainmeter.GetPath();
-		const UString isPortable = _wcsicmp(installPath.c_str(), rainmeter.GetSettingsPath().c_str()) == 0 ? L"1" : L"0";
-		const UString is64Bit = wcscmp(APPBITS, L"64-bit") == 0 ? L"64" : L"32";
-		const UString args = fmt::format(L"/S /RESTART=1 /PORTABLE={} /VERSION={} /D={}", isPortable, is64Bit, installPath);
+		const UString isPortable = _wcsicmp(installPath.c_str(), rainmeter.GetSettingsPath().c_str()) == 0 ? USTR("1") : USTR("0");
+		const UString is64Bit = wcscmp(APPBITS, USTR("64-bit")) == 0 ? USTR("64") : USTR("32");
+		const UString args = fmt::format(USTR("/S /RESTART=1 /PORTABLE={} /VERSION={} /D={}"), isPortable, is64Bit, installPath);
 
 		SHELLEXECUTEINFO info = { sizeof(info) };
 		info.fMask = SEE_MASK_DOENVSUBST | SEE_MASK_FLAG_NO_UI;
-		info.lpVerb = L"open";
+		info.lpVerb = USTR("open");
 		info.lpFile = fullPath.c_str();
 		info.lpParameters = args.c_str();
 		info.lpDirectory = path.c_str();
@@ -101,14 +101,14 @@ bool Updater::InstallUpdate()
 		if (ShellExecuteEx(&info))
 		{
 			IniFile::Writer ini(dataFile);
-			ini.DeleteKey(L"Rainmeter", L"InstallerName");
-			ini.DeleteKey(L"Rainmeter", L"InstallerSha256");
-			ini.DeleteKey(L"Rainmeter", L"DeleteInstaller");
+			ini.DeleteKey(USTR("Rainmeter"), USTR("InstallerName"));
+			ini.DeleteKey(USTR("Rainmeter"), USTR("InstallerSha256"));
+			ini.DeleteKey(USTR("Rainmeter"), USTR("DeleteInstaller"));
 			ini.Save();
 			return true;
 		}
 
-		LogErrorF(L"Installer launch failed (ErrorCode=0x%08X): %s", GetLastError(), fullPath.c_str());
+		LogErrorF(USTR("Installer launch failed (ErrorCode=0x%08X): %s"), GetLastError(), fullPath.c_str());
 	}
 	else if (PathFileExists(path.c_str()))
 	{
@@ -126,7 +126,7 @@ void Updater::CheckLanguageObsoleteStatus()
 	const auto lcid = (unsigned)GetLanguage().GetLCID();
 	MathParser mathParser;
 
-	StringParser::ForEachToken(m_ObsoleteLanguages, L',', [&](UStringView idString)
+	StringParser::ForEachToken(m_ObsoleteLanguages, USTR(','), [&](UStringView idString)
 	{
 		if (obsolete) return;
 
@@ -141,7 +141,7 @@ void Updater::CheckLanguageObsoleteStatus()
 	{
 		WCHAR language[LOCALE_NAME_MAX_LENGTH] = { 0 };
 		GetLocaleInfo(GetLanguage().GetLCID(), LOCALE_SENGLISHLANGUAGENAME, language, _countof(language));
-		LogDebugF(L"Language status: %s (%s)", obsolete ? L"Obsolete" : L"Current", language);
+		LogDebugF(USTR("Language status: %s (%s)"), obsolete ? USTR("Obsolete") : USTR("Current"), language);
 	}
 
 	GetRainmeter().SetLanguageStatus(obsolete);
@@ -158,7 +158,7 @@ void Updater::StatusFetchResultCallback(const Net::FetchTask* fetchTask, void* r
 	IniFile::DecodedText::FromMemory(data, dataSize).Parse(
 		[&](UStringView name)
 		{
-			inRelease = name == L"Release";
+			inRelease = name == USTR("Release");
 		},
 		[&](UStringView key, UStringView value)
 		{
@@ -167,15 +167,15 @@ void Updater::StatusFetchResultCallback(const Net::FetchTask* fetchTask, void* r
 			// First match wins for a duplicate key, as it does everywhere else.
 			auto set = [&](std::optional<UString>& target) { if (!target) target = value; };
 
-			if (key == L"Version") set(version);
-			else if (key == L"URL") set(downloadUrl);
-			else if (key == L"Hash") set(downloadHash);
-			else if (key == L"ObsoleteLanguages") set(obsoleteLanguages);
+			if (key == USTR("Version")) set(version);
+			else if (key == USTR("URL")) set(downloadUrl);
+			else if (key == USTR("Hash")) set(downloadHash);
+			else if (key == USTR("ObsoleteLanguages")) set(obsoleteLanguages);
 		});
 
 	if (!version || !downloadUrl || !downloadHash || !obsoleteLanguages)
 	{
-		LogErrorF(L"Invalid update .ini");
+		LogErrorF(USTR("Invalid update .ini"));
 		return;
 	}
 
@@ -185,18 +185,18 @@ void Updater::StatusFetchResultCallback(const Net::FetchTask* fetchTask, void* r
 	if (wcsncmp(url.c_str(), s_DownloadServer1, wcslen(s_DownloadServer1)) != 0 &&
 			wcsncmp(url.c_str(), s_DownloadServer2, wcslen(s_DownloadServer2)) != 0)
 	{
-		LogErrorF(L"Invalid update .ini");
+		LogErrorF(USTR("Invalid update .ini"));
 		return;
 	}
 
 	updater->m_AvailableVersion.Set(*version);
 	if (!updater->m_AvailableVersion.IsValid())
 	{
-		LogErrorF(L"Invalid update .ini");
+		LogErrorF(USTR("Invalid update .ini"));
 		return;
 	}
 
-	VersionHelper::Version rainmeterVersion(fmt::format(L"{}.{}", VersionInfo::GetAppVersion(), VersionInfo::GetRevision()));
+	VersionHelper::Version rainmeterVersion(fmt::format(USTR("{}.{}"), VersionInfo::GetAppVersion(), VersionInfo::GetRevision()));
 	if (!rainmeterVersion.IsValid() || updater->m_AvailableVersion <= rainmeterVersion)
 	{
 		return;
@@ -205,25 +205,25 @@ void Updater::StatusFetchResultCallback(const Net::FetchTask* fetchTask, void* r
 	const bool isDevBuild = !LOCAL_STATUS_FILE.empty() || VersionInfo::GetRainmeterVersion() == 0;
 	if (isDevBuild) return;
 
-	LogNoticeF(L"New Rainmeter version %s available", updater->m_AvailableVersion.Get().c_str());
+	LogNoticeF(USTR("New Rainmeter version %s available"), updater->m_AvailableVersion.Get().c_str());
 	GetRainmeter().SetNewVersion();
 
 	const UString& dataFile = GetRainmeter().GetDataFile();
-	const auto lastCheck = IniFile::ReadKey(dataFile, L"Rainmeter", L"LastCheck", L"0");
+	const auto lastCheck = IniFile::ReadKey(dataFile, USTR("Rainmeter"), USTR("LastCheck"), USTR("0"));
 	VersionHelper::Version lastVersion(lastCheck.c_str());
 	if (lastVersion.IsValid() && updater->m_AvailableVersion <= lastVersion &&
-		IniFile::ReadKey(dataFile, L"Rainmeter", L"InstallerName", L"").empty())
+		IniFile::ReadKey(dataFile, USTR("Rainmeter"), USTR("InstallerName"), USTR("")).empty())
 	{
 		// Do not offer the same version again after the user dismisses its installer.
 		return;
 	}
 
-	UString::size_type pos = url.rfind(L'/');
+	UString::size_type pos = url.rfind(USTR('/'));
 	if (pos == UString::npos) return;
 
-	UString fileName = L"Update-" + url.substr(pos + 1);
+	UString fileName = USTR("Update-") + url.substr(pos + 1);
 
-	const UString path = GetRainmeter().GetSettingsPath() + L"Updates\\";
+	const UString path = GetRainmeter().GetSettingsPath() + USTR("Updates\\");
 	const UString fullPath = path + fileName;
 
 	const UString& fileHash = *downloadHash;
@@ -271,7 +271,7 @@ void Updater::InstallerFetchResultCallback(const Net::FetchTask* fetchTask, void
 
 	if (errorCode != ERROR_SUCCESS || !data)
 	{
-		LogErrorF(L"Installer download failed (ErrorCode=0x%08X): %s", errorCode, fullPath.c_str());
+		LogErrorF(USTR("Installer download failed (ErrorCode=0x%08X): %s"), errorCode, fullPath.c_str());
 		cleanup();
 		return;
 	}
@@ -287,7 +287,7 @@ void Updater::InstallerFetchResultCallback(const Net::FetchTask* fetchTask, void
 	HANDLE file = CreateFile(fullPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 	if (file == INVALID_HANDLE_VALUE)
 	{
-		LogErrorF(L"Installer file creation failed: %s", fullPath.c_str());
+		LogErrorF(USTR("Installer file creation failed: %s"), fullPath.c_str());
 		cleanup();
 		return;
 	}
@@ -298,7 +298,7 @@ void Updater::InstallerFetchResultCallback(const Net::FetchTask* fetchTask, void
 
 	if (!writeSucceeded || bytesWritten != dataSize)
 	{
-		LogErrorF(L"Installer file write failed: %s", fullPath.c_str());
+		LogErrorF(USTR("Installer file write failed: %s"), fullPath.c_str());
 		cleanup();
 		return;
 	}
@@ -311,19 +311,19 @@ void Updater::InstallerFetchResultCallback(const Net::FetchTask* fetchTask, void
 
 	LPCWSTR dataFile = GetRainmeter().GetDataFile().c_str();
 	IniFile::Writer ini(dataFile);
-	ini.WriteKey(L"Rainmeter", L"InstallerName", fileName);
-	ini.WriteKey(L"Rainmeter", L"InstallerSha256", fileHash);
+	ini.WriteKey(USTR("Rainmeter"), USTR("InstallerName"), fileName);
+	ini.WriteKey(USTR("Rainmeter"), USTR("InstallerSha256"), fileHash);
 	ini.Save();
 
 	// Show tray notification only once per new version
-	const UString lastCheck = IniFile::ReadKey(dataFile, L"Rainmeter", L"LastCheck", L"0");
+	const UString lastCheck = IniFile::ReadKey(dataFile, USTR("Rainmeter"), USTR("LastCheck"), USTR("0"));
 	VersionHelper::Version lastVersion(lastCheck.c_str());
-	if (!lastVersion.IsValid()) lastVersion.Set(L"0");
+	if (!lastVersion.IsValid()) lastVersion.Set(USTR("0"));
 
 	if (updater->m_AvailableVersion > lastVersion)
 	{
 		const auto* availableVersionString = updater->m_AvailableVersion.Get().c_str();
-		IniFile::WriteKey(dataFile, L"Rainmeter", L"LastCheck", availableVersionString);
+		IniFile::WriteKey(dataFile, USTR("Rainmeter"), USTR("LastCheck"), availableVersionString);
 		GetRainmeter().GetTrayIcon()->ShowInstallUpdateNotification(availableVersionString);
 	}
 
@@ -342,7 +342,7 @@ bool Updater::VerifyInstallerHash(const BYTE* buffer, size_t size, const UString
 
 	auto cleanup = [&](LPCWSTR func, bool ret) -> bool
 	{
-		if (!ret && func) LogErrorF(L"Verify installer error (%s): 0x%08x (%lu)", func, status, status);
+		if (!ret && func) LogErrorF(USTR("Verify installer error (%s): 0x%08x (%lu)"), func, status, status);
 		if (hash) HeapFree(GetProcessHeap(), 0, hash);
 		if (hashHandle) BCryptDestroyHash(hashHandle);
 		if (provider) BCryptCloseAlgorithmProvider(provider, 0);
@@ -350,38 +350,38 @@ bool Updater::VerifyInstallerHash(const BYTE* buffer, size_t size, const UString
 	};
 
 	status = BCryptOpenAlgorithmProvider(&provider, BCRYPT_SHA256_ALGORITHM, nullptr, 0);
-	if (status != 0) return cleanup(L"OpenProvider", false);
+	if (status != 0) return cleanup(USTR("OpenProvider"), false);
 
 	status = BCryptGetProperty(provider, BCRYPT_HASH_LENGTH, (PBYTE)&hashLength, sizeof(hashLength), &resultLength, 0);
-	if (status != 0) return cleanup(L"GetProperty", false);
+	if (status != 0) return cleanup(USTR("GetProperty"), false);
 
 	hash = (PBYTE)HeapAlloc(GetProcessHeap(), 0, hashLength);
 	if (!hash)
 	{
 		status = STATUS_NO_MEMORY;
-		return cleanup(L"No Memory", false);
+		return cleanup(USTR("No Memory"), false);
 	}
 
 	status = BCryptCreateHash(provider, &hashHandle, nullptr, 0, nullptr, 0, 0);
-	if (status != 0) return cleanup(L"CreateHash", false);
+	if (status != 0) return cleanup(USTR("CreateHash"), false);
 
 	status = BCryptHashData(hashHandle, (PUCHAR)buffer, (ULONG)size, 0);
-	if (status != 0) return cleanup(L"HashData", false);
+	if (status != 0) return cleanup(USTR("HashData"), false);
 
 	status = BCryptFinishHash(hashHandle, hash, hashLength, 0);
-	if (status != 0) return cleanup(L"FinishHash", false);
+	if (status != 0) return cleanup(USTR("FinishHash"), false);
 
 	UString hashStr;
 	WCHAR hashChar[3] = { 0 };  // 2 chars + null terminator
 	for (DWORD i = 0; i < hashLength; ++i)
 	{
-		_snwprintf_s(hashChar, _countof(hashChar), L"%02hhX", hash[i]);
+		_snwprintf_s(hashChar, _countof(hashChar), USTR("%02hhX"), hash[i]);
 		hashStr += hashChar;
 	}
 
 	if (_wcsicmp(sha256.c_str(), hashStr.c_str()) != 0)
 	{
-		LogErrorF(L"Installer hash mismatch: %s != %s", sha256.c_str(), hashStr.c_str());
+		LogErrorF(USTR("Installer hash mismatch: %s != %s"), sha256.c_str(), hashStr.c_str());
 		return cleanup(nullptr, false);
 	}
 
@@ -405,8 +405,8 @@ bool Updater::VerifyInstaller(const UString& path, const UString& fileName, cons
 	{
 		LPCWSTR dataFile = GetRainmeter().GetDataFile().c_str();
 		IniFile::Writer ini(dataFile);
-		ini.WriteKey(L"Rainmeter", L"InstallerName", fileName);
-		ini.WriteKey(L"Rainmeter", L"InstallerSha256", sha256);
+		ini.WriteKey(USTR("Rainmeter"), USTR("InstallerName"), fileName);
+		ini.WriteKey(USTR("Rainmeter"), USTR("InstallerSha256"), sha256);
 		ini.Save();
 	}
 
@@ -441,7 +441,7 @@ bool Updater::VerifySignedInstaller(const UString& file)
 	const bool isSuccessful = lStatus == ERROR_SUCCESS;
 	if (!isSuccessful)
 	{
-		LogErrorF(L"Verifying installer failed with WinVerifyTrust error: %ld", lStatus);
+		LogErrorF(USTR("Verifying installer failed with WinVerifyTrust error: %ld"), lStatus);
 	}
 
 	// Release state data

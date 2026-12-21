@@ -33,29 +33,29 @@ void MeasureQuote::ReadOptions(ConfigParser::OptionReader& reader)
 	Measure::ReadOptions(reader);
 
 	const UString oldPathName = m_PathName;
-	reader.ReadString<"PathName">(m_PathName, L"");
+	reader.ReadString<"PathName">(m_PathName, USTR(""));
 	m_Skin->MakePathAbsolute(m_PathName);
 
 	if (PathIsDirectory(m_PathName.c_str()))
 	{
 		std::vector<UString> fileFilters;
-		const UString& filter = reader.ReadString<"FileFilter">(L"");
+		const UString& filter = reader.ReadString<"FileFilter">(USTR(""));
 		if (!filter.empty())
 		{
 			size_t start = 0;
-			size_t pos = filter.find(L';');
+			size_t pos = filter.find(USTR(';'));
 			while (pos != UString::npos)
 			{
 				fileFilters.push_back(filter.substr(start, pos - start));
 				start = pos + 1;
-				pos = filter.find(L';', pos + 1);
+				pos = filter.find(USTR(';'), pos + 1);
 			}
 			fileFilters.push_back(filter.substr(start));
 		}
 
-		if (m_PathName[m_PathName.size() - 1] != L'\\')
+		if (m_PathName[m_PathName.size() - 1] != USTR('\\'))
 		{
-			m_PathName += L"\\";
+			m_PathName += USTR("\\");
 		}
 
 		m_Files.clear();
@@ -64,7 +64,7 @@ void MeasureQuote::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 	else
 	{
-		reader.ReadString<"Separator">(m_Separator, L"\n");
+		reader.ReadString<"Separator">(m_Separator, USTR("\n"));
 		m_Files.clear();
 	}
 
@@ -127,7 +127,7 @@ std::optional<UStringView> MeasureQuote::GetStringValue()
 void MeasureQuote::ScanFolder(std::vector<UString>& files, std::vector<UString>& filters, bool subfolders, const UString& path)
 {
 	WIN32_FIND_DATA fileData;
-	UString searchPath = path + L"*";
+	UString searchPath = path + USTR("*");
 
 	HANDLE search = FindFirstFile(searchPath.c_str(), &fileData);
 	if (search == INVALID_HANDLE_VALUE) return;
@@ -137,10 +137,10 @@ void MeasureQuote::ScanFolder(std::vector<UString>& files, std::vector<UString>&
 		if (fileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 		{
 			if (subfolders &&
-				wcscmp(fileData.cFileName, L".") != 0 &&
-				wcscmp(fileData.cFileName, L"..") != 0)
+				wcscmp(fileData.cFileName, USTR(".")) != 0 &&
+				wcscmp(fileData.cFileName, USTR("..")) != 0)
 			{
-				ScanFolder(files, filters, subfolders, path + fileData.cFileName + L"\\");
+				ScanFolder(files, filters, subfolders, path + fileData.cFileName + USTR("\\"));
 			}
 		}
 		else

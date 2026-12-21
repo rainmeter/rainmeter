@@ -8,7 +8,7 @@
 #include "../Common/Gfx/Canvas.h"
 
 MeterBar::MeterBar(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Image(L"BarImage", nullptr, false, skin),
+	m_Image(USTR("BarImage"), nullptr, false, skin),
 	m_Color(Gfx::Color(Gfx::Color::Green)),
 	m_Orientation(VERTICAL),
 	m_Value(),
@@ -62,7 +62,7 @@ void MeterBar::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_Color = reader.ReadColor<"BarColor">(Gfx::Color(Gfx::Color::Green));
 
-	reader.ReadString<"BarImage">(m_ImageName, L"");
+	reader.ReadString<"BarImage">(m_ImageName, USTR(""));
 	if (!m_ImageName.empty())
 	{
 		// Read tinting options
@@ -75,8 +75,8 @@ void MeterBar::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<ORIENTATION> s_Orientations[] =
 	{
-		{ L"VERTICAL", VERTICAL },
-		{ L"HORIZONTAL", HORIZONTAL },
+		{ USTR("VERTICAL"), VERTICAL },
+		{ USTR("HORIZONTAL"), HORIZONTAL },
 	};
 	m_Orientation = reader.ReadEnum<"BarOrientation">(VERTICAL, s_Orientations);
 

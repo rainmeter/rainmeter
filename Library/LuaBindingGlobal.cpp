@@ -59,7 +59,7 @@ static int Dofile(lua_State* L)
 	auto fileData = FileUtil::ReadFullFile(path, &fileSize);
 	if (!fileData)
 	{
-		LogErrorF(L"Script: Unable to open the file: %s", path.c_str());
+		LogErrorF(USTR("Script: Unable to open the file: %s"), path.c_str());
 		return 0;
 	}
 
@@ -67,7 +67,7 @@ static int Dofile(lua_State* L)
 	const auto encoding = FileUtil::GetEncoding(fileData.get(), fileSize);
 	const bool unicode = encoding != FileUtil::Encoding::ANSI;
 
-	UString tmp = UString(path, path.find_last_of(L'\\') + 1);
+	UString tmp = UString(path, path.find_last_of(USTR('\\')) + 1);
 	std::string file = unicode ? StringUtil::NarrowUTF8(tmp) : StringUtil::Narrow(tmp);
 	file.insert(0, "@");
 

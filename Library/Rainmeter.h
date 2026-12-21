@@ -18,18 +18,18 @@
 
 #define MAX_LINE_LENGTH 4096
 
-#define APPNAME L"Rainmeter"
+#define APPNAME USTR("Rainmeter")
 #ifdef _WIN64
-#define APPBITS L"64-bit"
+#define APPBITS USTR("64-bit")
 #else
-#define APPBITS L"32-bit"
+#define APPBITS USTR("32-bit")
 #endif
 #define WIDEN2(x) L ## x
 #define WIDEN(x) WIDEN2(x)
 #define APPDATE WIDEN(__DATE__)
 
-#define RAINMETER_CLASS_NAME	L"DummyRainWClass"
-#define RAINMETER_WINDOW_NAME	L"Rainmeter control window"
+#define RAINMETER_CLASS_NAME	USTR("DummyRainWClass")
+#define RAINMETER_WINDOW_NAME	USTR("Rainmeter control window")
 
 enum
 {
@@ -101,17 +101,17 @@ public:
 	const UString& GetSettingsPath() { return m_SettingsPath; }
 	const UString& GetSkinPath() { return m_SkinPath; }
 	void SetSkinPath(const UString& skinPath);
-	UString GetLayoutPath() { return m_SettingsPath + L"Layouts\\"; }
-	UString GetPluginPath() { return m_Path + L"Plugins\\"; }
-	UString GetUserPluginPath() { return m_SettingsPath + L"Plugins\\"; }
-	UString GetAddonPath() { return m_SettingsPath + L"Addons\\"; }
+	UString GetLayoutPath() { return m_SettingsPath + USTR("Layouts\\"); }
+	UString GetPluginPath() { return m_Path + USTR("Plugins\\"); }
+	UString GetUserPluginPath() { return m_SettingsPath + USTR("Plugins\\"); }
+	UString GetAddonPath() { return m_SettingsPath + USTR("Addons\\"); }
 
 	bool HasUserPluginPath() { return (_wcsicmp(m_Path.c_str(), m_SettingsPath.c_str()) != 0); }
 
-	UString GetDefaultSkinPath() { return m_Path + L"Defaults\\Skins\\"; }
-	UString GetDefaultLayoutPath() { return m_Path + L"Defaults\\Layouts\\"; }
-	UString GetDefaultPluginPath() { return m_Path + L"Defaults\\Plugins\\"; }
-	UString GetDefaultAddonPath() { return m_Path + L"Defaults\\Addons\\"; }
+	UString GetDefaultSkinPath() { return m_Path + USTR("Defaults\\Skins\\"); }
+	UString GetDefaultLayoutPath() { return m_Path + USTR("Defaults\\Layouts\\"); }
+	UString GetDefaultPluginPath() { return m_Path + USTR("Defaults\\Plugins\\"); }
+	UString GetDefaultAddonPath() { return m_Path + USTR("Defaults\\Addons\\"); }
 
 	const UString& GetDrive() { return m_Drive; }
 
@@ -226,7 +226,7 @@ private:
 	void DeleteAllUnmanagedSkins();
 	void WriteActive(const UString& folderPath, int fileIndex);
 	void ScanForSkins();
-	void RescanSkinsIfNeeded(const UString& folderPath = L"");
+	void RescanSkinsIfNeeded(const UString& folderPath = USTR(""));
 	void ScanForLayouts();
 	void ReadFavorites();
 	void ReadGeneralSettings(const UString& iniFile);

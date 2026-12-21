@@ -14,7 +14,7 @@ enum BUTTON_STATE
 };
 
 MeterButton::MeterButton(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Image(L"ButtonImage", nullptr, true, skin),
+	m_Image(USTR("ButtonImage"), nullptr, true, skin),
 	m_BitmapsRects(),
 	m_State(BUTTON_STATE_NORMAL),
 	m_Clicked(false),
@@ -90,7 +90,7 @@ void MeterButton::ReadOptions(ConfigParser::OptionReader& reader)
 	UString oldImageName = m_ImageName;
 	Meter::ReadOptions(reader);
 
-	reader.ReadString<"ButtonImage">(m_ImageName, L"");
+	reader.ReadString<"ButtonImage">(m_ImageName, USTR(""));
 	if (!m_ImageName.empty())
 	{
 		// Read tinting options

@@ -59,7 +59,7 @@ void MeasureActionTimer::ActionTimerTask::StartWorkOnWorkerThread()
 			if (commandIndex >= action.commands.size()) break;
 
 			const auto& command = action.commands[commandIndex].c_str();
-			if (_wcsnicmp(command, L"WAIT ", 5) == 0)
+			if (_wcsnicmp(command, USTR("WAIT "), 5) == 0)
 			{
 				sleepTimeout = wcstoul(command + 5, nullptr, 10);
 			}
@@ -100,8 +100,8 @@ MeasureActionTimer::MeasureActionTimer(Skin* skin, const WCHAR* name) : Measure(
 {
 	static const bool s_BangsRegistered = []()
 	{
-		REGISTER_MEASURE_BANG(MeasureActionTimer, ExecuteBang, L"ActionTimer:Execute");
-		REGISTER_MEASURE_BANG(MeasureActionTimer, StopBang, L"ActionTimer:Stop");
+		REGISTER_MEASURE_BANG(MeasureActionTimer, ExecuteBang, USTR("ActionTimer:Execute"));
+		REGISTER_MEASURE_BANG(MeasureActionTimer, StopBang, USTR("ActionTimer:Stop"));
 		return true;
 	} ();
 }
@@ -130,21 +130,21 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 	Measure::ReadOptions(reader);
 
 	size_t index = 1;
-	UString action = reader.ReadString<"ActionList1">(L"", { .sectionVariables = false });
+	UString action = reader.ReadString<"ActionList1">(USTR(""), { .sectionVariables = false });
 	while (!action.empty())
 	{
 		std::vector<UString> tokens;
-		StringParser::Split(action, L'|', tokens);
+		StringParser::Split(action, USTR('|'), tokens);
 
 		for (size_t i = 0; i < tokens.size(); ++i)
 		{
 			StringParser token(tokens[i]);
-			if (token.Consume(L"REPEAT "))
+			if (token.Consume(USTR("REPEAT ")))
 			{
 				// "REPEAT ActionName, WaitTime, Count"
-				UString name(token.ConsumeUntil(L',', StringParser::SkipWhitespace));
-				UString waitTime(token.ConsumeUntil(L',', StringParser::SkipWhitespace));
-				UString count(token.ConsumeUntilOrRest(L',', StringParser::SkipWhitespace));
+				UString name(token.ConsumeUntil(USTR(','), StringParser::SkipWhitespace));
+				UString waitTime(token.ConsumeUntil(USTR(','), StringParser::SkipWhitespace));
+				UString count(token.ConsumeUntilOrRest(USTR(','), StringParser::SkipWhitespace));
 				if (!name.empty() && !waitTime.empty() && !count.empty() && token.IsConsumed())
 				{
 					tokens.erase(tokens.begin() + i);
@@ -152,8 +152,8 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 					parser.ReplaceMeasures(waitTime);
 					parser.ReplaceMeasures(count);
 
-					const UString repeatedAction = reader.ReadString(name.c_str(), L"[]", { .sectionVariables = false });
-					const UString wait = L"Wait " + waitTime;
+					const UString repeatedAction = reader.ReadString(name.c_str(), USTR("[]"), { .sectionVariables = false });
+					const UString wait = USTR("Wait ") + waitTime;
 					const int size = (_wtoi(count.c_str()) * 2) - 1;
 					if (size <= 0)
 					{
@@ -169,13 +169,13 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 					i += j - 1;
 				}
 			}
-			else if (token.Consume(L"WAIT "))
+			else if (token.Consume(USTR("WAIT ")))
 			{
 				parser.ReplaceMeasures(tokens[i]);
 			}
 			else
 			{
-				tokens[i] = reader.ReadString(tokens[i].c_str(), L"[]", { .sectionVariables = false });
+				tokens[i] = reader.ReadString(tokens[i].c_str(), USTR("[]"), { .sectionVariables = false });
 			}
 		}
 
@@ -192,8 +192,8 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 
 		WCHAR buffer[64];
-		_snwprintf_s(buffer, _TRUNCATE, L"ActionList%zu", ++index);
-		reader.ReadString(action, buffer, L"", { .sectionVariables = false });
+		_snwprintf_s(buffer, _TRUNCATE, USTR("ActionList%zu"), ++index);
+		reader.ReadString(action, buffer, USTR(""), { .sectionVariables = false });
 	}
 
 	m_IgnoreWarnings = reader.ReadInt<"IgnoreWarnings">(0) != 0;
@@ -202,17 +202,17 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 void MeasureActionTimer::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
-	if (_wcsnicmp(args, L"EXECUTE", 7) == 0)
+	if (_wcsnicmp(args, USTR("EXECUTE"), 7) == 0)
 	{
 		ExecuteBang(args + 7);
 	}
-	else if (_wcsnicmp(args, L"STOP", 4) == 0)
+	else if (_wcsnicmp(args, USTR("STOP"), 4) == 0)
 	{
 		StopBang(args + 4);
 	}
 	else
 	{
-		LogErrorF(this, L"Unknown command: %s", args);
+		LogErrorF(this, USTR("Unknown command: %s"), args);
 	}
 }
 
@@ -229,12 +229,12 @@ void MeasureActionTimer::ExecuteBang(const WCHAR* index)
 		}
 		else if (!m_IgnoreWarnings)
 		{
-			LogWarningF(this, L"'ActionList%i' is currently running", (int)number + 1);
+			LogWarningF(this, USTR("'ActionList%i' is currently running"), (int)number + 1);
 		}
 	}
 	else if (!m_IgnoreWarnings)
 	{
-		LogWarningF(this, L"Invalid index '%i'", (int)number + 1);
+		LogWarningF(this, USTR("Invalid index '%i'"), (int)number + 1);
 	}
 }
 
@@ -255,7 +255,7 @@ void MeasureActionTimer::StopBang(const WCHAR* index)
 	}
 	else if (!m_IgnoreWarnings)
 	{
-		LogWarningF(this, L"Invalid index '%i'", (int)number + 1);
+		LogWarningF(this, USTR("Invalid index '%i'"), (int)number + 1);
 	}
 }
 

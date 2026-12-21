@@ -25,7 +25,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 
 	// Only ConsumeUntil() trims what it matched, so the whitespace an argument ends with is left
 	// for the separator to step over.
-	auto consumeSeparator = [&strParser, skipWS]() { return strParser.Consume(L'|', skipWS); };
+	auto consumeSeparator = [&strParser, skipWS]() { return strParser.Consume(USTR('|'), skipWS); };
 
 	// |true| while there is anything left to read.
 	auto hasNextValue = [&strParser]() { strParser.ConsumeWhitespace(); return !strParser.IsConsumed(); };
@@ -36,7 +36,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 	{
 		while (!strParser.IsConsumed())
 		{
-			const auto value = strParser.ConsumeUntilOrRest(L'|', skipWS);
+			const auto value = strParser.ConsumeUntilOrRest(USTR('|'), skipWS);
 			if (!value.empty()) return value;
 		}
 
@@ -67,31 +67,31 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 	// argument written after it is ignored.
 	auto isWholeValue = [&hasNextValue, &consumeSeparator]() { return !hasNextValue() || consumeSeparator(); };
 
-	if (strParser.Consume(L"None", skipWS))
+	if (strParser.Consume(USTR("None"), skipWS))
 	{
 		return Gfx::InlineSetting::None{};
 	}
-	else if (strParser.Consume(L"Case", skipWS))
+	else if (strParser.Consume(USTR("Case"), skipWS))
 	{
 		if (!consumeSeparator()) return std::nullopt;
 
 		StringParser caseParser(consumeNextValue());
-		if (caseParser.ConsumeRest(L"Lower", skipWS)) return Gfx::InlineSetting::Case{ Gfx::CaseType::Lower };
-		if (caseParser.ConsumeRest(L"Upper", skipWS)) return Gfx::InlineSetting::Case{ Gfx::CaseType::Upper };
-		if (caseParser.ConsumeRest(L"Proper", skipWS)) return Gfx::InlineSetting::Case{ Gfx::CaseType::Proper };
-		if (caseParser.ConsumeRest(L"Sentence", skipWS)) return Gfx::InlineSetting::Case{ Gfx::CaseType::Sentence };
+		if (caseParser.ConsumeRest(USTR("Lower"), skipWS)) return Gfx::InlineSetting::Case{ Gfx::CaseType::Lower };
+		if (caseParser.ConsumeRest(USTR("Upper"), skipWS)) return Gfx::InlineSetting::Case{ Gfx::CaseType::Upper };
+		if (caseParser.ConsumeRest(USTR("Proper"), skipWS)) return Gfx::InlineSetting::Case{ Gfx::CaseType::Proper };
+		if (caseParser.ConsumeRest(USTR("Sentence"), skipWS)) return Gfx::InlineSetting::Case{ Gfx::CaseType::Sentence };
 
 		// Only allow the above options.
 		return std::nullopt;
 	}
-	else if (strParser.Consume(L"CharacterSpacing", skipWS))
+	else if (strParser.Consume(USTR("CharacterSpacing"), skipWS))
 	{
 		if (!consumeSeparator()) return std::nullopt;
 
 		// A spacing of "*" leaves that side to DirectWrite, and so does one that is not there.
 		auto toSpacing = [&toDouble](UStringView value)
 		{
-			if (value.empty() || value.starts_with(L'*')) return FLT_MAX;
+			if (value.empty() || value.starts_with(USTR('*'))) return FLT_MAX;
 			return (FLOAT)toDouble(value);
 		};
 
@@ -106,7 +106,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 		spacing.advanceWidth = advanceWidth.empty() ? -1.0f : (FLOAT)toDouble(advanceWidth);
 		return spacing;
 	}
-	else if (strParser.Consume(L"Color", skipWS))
+	else if (strParser.Consume(USTR("Color"), skipWS))
 	{
 		if (!consumeSeparator()) return std::nullopt;
 
@@ -115,7 +115,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 
 		return Gfx::InlineSetting::Color{ parser.ParseColor(color) };
 	}
-	else if (strParser.Consume(L"Face", skipWS))
+	else if (strParser.Consume(USTR("Face"), skipWS))
 	{
 		if (!consumeSeparator()) return std::nullopt;
 
@@ -124,11 +124,11 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 
 		return Gfx::InlineSetting::Face{ UString(face) };
 	}
-	else if (strParser.Consume(L"GradientColor", skipWS))
+	else if (strParser.Consume(USTR("GradientColor"), skipWS))
 	{
 		// The name carries the gamma with it, as in "GradientColor1". ConsumeUntil() leaves nothing
 		// behind when the name is all there is, which the angle is then missing from.
-		const auto altGamma = strParser.ConsumeUntil(L'|', skipWS);
+		const auto altGamma = strParser.ConsumeUntil(USTR('|'), skipWS);
 
 		const auto angle = consumeNextValue();
 		if (angle.empty()) return std::nullopt;
@@ -145,11 +145,11 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 			if (value.empty()) break;
 
 			StringParser stopParser(value);
-			const auto color = stopParser.ConsumeUntil(L';', skipWSAndParens);
+			const auto color = stopParser.ConsumeUntil(USTR(';'), skipWSAndParens);
 			stopParser.ConsumeWhitespace();
 			if (!stopParser.IsConsumed())
 			{
-				const auto position = stopParser.ConsumeUntilOrRest(L';', skipWSAndParens);
+				const auto position = stopParser.ConsumeUntilOrRest(USTR(';'), skipWSAndParens);
 				stopParser.ConsumeWhitespace();
 				if (stopParser.IsConsumed())
 				{
@@ -173,19 +173,19 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 
 		return gradient;
 	}
-	else if (strParser.Consume(L"Italic", skipWS))
+	else if (strParser.Consume(USTR("Italic"), skipWS))
 	{
 		if (!isWholeValue()) return std::nullopt;
 
 		return Gfx::InlineSetting::Italic{};
 	}
-	else if (strParser.Consume(L"Oblique", skipWS))
+	else if (strParser.Consume(USTR("Oblique"), skipWS))
 	{
 		if (!isWholeValue()) return std::nullopt;
 
 		return Gfx::InlineSetting::Oblique{};
 	}
-	else if (strParser.Consume(L"Shadow", skipWS))
+	else if (strParser.Consume(USTR("Shadow"), skipWS))
 	{
 		if (!consumeSeparator()) return std::nullopt;
 
@@ -200,7 +200,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 			{ (FLOAT)toDouble(x), (FLOAT)toDouble(y) },
 			parser.ParseColor(color) };
 	}
-	else if (strParser.Consume(L"Size", skipWS))
+	else if (strParser.Consume(USTR("Size"), skipWS))
 	{
 		if (!consumeSeparator()) return std::nullopt;
 
@@ -209,7 +209,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 
 		return Gfx::InlineSetting::Size{ (FLOAT)toDouble(size) };
 	}
-	else if (strParser.Consume(L"Stretch", skipWS))
+	else if (strParser.Consume(USTR("Stretch"), skipWS))
 	{
 		if (!consumeSeparator()) return std::nullopt;
 
@@ -220,13 +220,13 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 		return Gfx::InlineSetting::Stretch{ (DWRITE_FONT_STRETCH)std::clamp(toInt(stretch),
 			(int)DWRITE_FONT_STRETCH_ULTRA_CONDENSED, (int)DWRITE_FONT_STRETCH_ULTRA_EXPANDED) };
 	}
-	else if (strParser.Consume(L"Strikethrough", skipWS))
+	else if (strParser.Consume(USTR("Strikethrough"), skipWS))
 	{
 		if (!isWholeValue()) return std::nullopt;
 
 		return Gfx::InlineSetting::Strikethrough{};
 	}
-	else if (strParser.Consume(L"Typography", skipWS))
+	else if (strParser.Consume(USTR("Typography"), skipWS))
 	{
 		if (!consumeSeparator()) return std::nullopt;
 
@@ -240,13 +240,13 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, Co
 		const auto parameter = consumeNextValue();
 		return Gfx::InlineSetting::Typography{ tagValue, parameter.empty() ? 1u : toUInt(parameter) };
 	}
-	else if (strParser.Consume(L"Underline", skipWS))
+	else if (strParser.Consume(USTR("Underline"), skipWS))
 	{
 		if (!isWholeValue()) return std::nullopt;
 
 		return Gfx::InlineSetting::Underline{};
 	}
-	else if (strParser.Consume(L"Weight", skipWS))
+	else if (strParser.Consume(USTR("Weight"), skipWS))
 	{
 		if (!consumeSeparator()) return std::nullopt;
 
@@ -271,7 +271,7 @@ std::vector<std::vector<Gfx::TextInlineRange>> FindInlineRanges(
 	for (size_t i = 0; i < count; ++i)
 	{
 		const UString& pattern = format.GetInlinePattern(i);
-		if (pattern == L".*")
+		if (pattern == USTR(".*"))
 		{
 			// Empty string is not a valid match.
 			if (str.empty())
@@ -471,13 +471,13 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 		break;
 
 	default:
-		LogErrorF(this, L"ClipString=%i is not valid", clipping);
+		LogErrorF(this, USTR("ClipString=%i is not valid"), clipping);
 	}
 
-	reader.ReadString<"FontFace">(m_FontFace, L"Arial");
+	reader.ReadString<"FontFace">(m_FontFace, USTR("Arial"));
 	if (m_FontFace.empty())
 	{
-		m_FontFace = L"Arial";
+		m_FontFace = USTR("Arial");
 	}
 
 	m_FontSize = (FLOAT)reader.ReadFloat<"FontSize">(10.0);
@@ -486,21 +486,21 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 		m_FontSize = 10.0f;
 	}
 
-	auto alignParser = StringParser(reader.ReadString<"StringAlign">(L"LEFT"));
+	auto alignParser = StringParser(reader.ReadString<"StringAlign">(USTR("LEFT")));
 	bool horizontalMatched = true;
-	if (alignParser.Consume(L"LEFT"))
+	if (alignParser.Consume(USTR("LEFT")))
 	{
 		m_TextFormat->SetHorizontalAlignment(Gfx::HorizontalAlignment::Left);
 	}
-	else if (alignParser.Consume(L"RIGHT"))
+	else if (alignParser.Consume(USTR("RIGHT")))
 	{
 		m_TextFormat->SetHorizontalAlignment(Gfx::HorizontalAlignment::Right);
 	}
-	else if (alignParser.Consume(L"CENTER"))
+	else if (alignParser.Consume(USTR("CENTER")))
 	{
 		m_TextFormat->SetHorizontalAlignment(Gfx::HorizontalAlignment::Center);
 	}
-	else if (alignParser.Consume(L"JUSTIFY"))
+	else if (alignParser.Consume(USTR("JUSTIFY")))
 	{
 		m_TextFormat->SetHorizontalAlignment(Gfx::HorizontalAlignment::Justify);
 	}
@@ -509,11 +509,11 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 		horizontalMatched = false;
 	}
 
-	if (horizontalMatched && alignParser.ConsumeRest(L"BOTTOM"))
+	if (horizontalMatched && alignParser.ConsumeRest(USTR("BOTTOM")))
 	{
 		m_TextFormat->SetVerticalAlignment(Gfx::VerticalAlignment::Bottom);
 	}
-	else if (horizontalMatched && alignParser.ConsumeRest(L"CENTER"))
+	else if (horizontalMatched && alignParser.ConsumeRest(USTR("CENTER")))
 	{
 		m_TextFormat->SetVerticalAlignment(Gfx::VerticalAlignment::Center);
 	}
@@ -522,9 +522,9 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 		m_TextFormat->SetVerticalAlignment(Gfx::VerticalAlignment::Top);
 	}
 
-	m_Style = ReadStringStyle(reader, L"StringStyle", NORMAL);
+	m_Style = ReadStringStyle(reader, USTR("StringStyle"), NORMAL);
 
-	m_Case = ReadStringCase(reader, L"StringCase", TEXTCASE_NONE);
+	m_Case = ReadStringCase(reader, USTR("StringCase"), TEXTCASE_NONE);
 
 	int weight = reader.ReadInt<"FontWeight">(-1);
 	if (reader.GetLastValueDefined())
@@ -535,15 +535,15 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 		else
 		{
-			LogErrorF(this, L"Invalid FontWeight: %i", weight);
+			LogErrorF(this, USTR("Invalid FontWeight: %i"), weight);
 		}
 	}
 
 	static constexpr ConfigParser::EnumOption<TEXTEFFECT> s_Effects[] =
 	{
-		{ L"NONE", EFFECT_NONE },
-		{ L"SHADOW", EFFECT_SHADOW },
-		{ L"BORDER", EFFECT_BORDER },
+		{ USTR("NONE"), EFFECT_NONE },
+		{ USTR("SHADOW"), EFFECT_SHADOW },
+		{ USTR("BORDER"), EFFECT_BORDER },
 	};
 	m_Effect = reader.ReadEnum<"StringEffect">(EFFECT_NONE, s_Effects);
 
@@ -555,18 +555,18 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 		WCHAR num[8] = { 0 };
 		if (i > 1) _itow_s(i, num, 10);
 
-		WCHAR settingKey[32] = L"InlineSetting";
+		WCHAR settingKey[32] = USTR("InlineSetting");
 		wcscat_s(settingKey, num);
-		const auto& option = reader.ReadString(settingKey, L"");
+		const auto& option = reader.ReadString(settingKey, USTR(""));
 		if (option.empty()) break;
 
 		auto setting = ParseInlineSetting(option, parser);
 		if (!setting) break;
 
-		WCHAR patternKey[32] = L"InlinePattern";
+		WCHAR patternKey[32] = USTR("InlinePattern");
 		wcscat_s(patternKey, num);
-		UString pattern = reader.ReadString(patternKey, L"");
-		if (pattern.empty()) pattern = L".*";
+		UString pattern = reader.ReadString(patternKey, USTR(""));
+		if (pattern.empty()) pattern = USTR(".*");
 
 		inlineOptions.push_back({ std::move(pattern), std::move(*setting) });
 	}
@@ -606,10 +606,10 @@ MeterStringBase::TEXTSTYLE MeterStringBase::ReadStringStyle(ConfigParser::Option
 {
 	static constexpr ConfigParser::EnumOption<TEXTSTYLE> s_Styles[] =
 	{
-		{ L"NORMAL", NORMAL },
-		{ L"BOLD", BOLD },
-		{ L"ITALIC", ITALIC },
-		{ L"BOLDITALIC", BOLDITALIC },
+		{ USTR("NORMAL"), NORMAL },
+		{ USTR("BOLD"), BOLD },
+		{ USTR("ITALIC"), ITALIC },
+		{ USTR("BOLDITALIC"), BOLDITALIC },
 	};
 	return reader.ReadEnum(option, defaultStyle, s_Styles);
 }
@@ -618,10 +618,10 @@ MeterStringBase::TEXTCASE MeterStringBase::ReadStringCase(ConfigParser::OptionRe
 {
 	static constexpr ConfigParser::EnumOption<TEXTCASE> s_Cases[] =
 	{
-		{ L"NONE", TEXTCASE_NONE },
-		{ L"UPPER", TEXTCASE_UPPER },
-		{ L"LOWER", TEXTCASE_LOWER },
-		{ L"PROPER", TEXTCASE_PROPER },
+		{ USTR("NONE"), TEXTCASE_NONE },
+		{ USTR("UPPER"), TEXTCASE_UPPER },
+		{ USTR("LOWER"), TEXTCASE_LOWER },
+		{ USTR("PROPER"), TEXTCASE_PROPER },
 	};
 	return reader.ReadEnum(option, defaultCase, s_Cases);
 }
@@ -877,12 +877,12 @@ void MeterStringBase::InitializeStatic()
 {
 	if (GetRainmeter().GetDebug())
 	{
-		LogDebug(L"------------------------------");
+		LogDebug(USTR("------------------------------"));
 
 		UINT32 familyCount = 0;
 		UString families;
 		bool success = Gfx::Canvas::EnumerateInstalledFontFamilies(familyCount, families);
-		LogDebugF(L"* Font families: Count=%i", familyCount);
+		LogDebugF(USTR("* Font families: Count=%i"), familyCount);
 		if (success)
 		{
 			LogDebug(families.c_str());
@@ -892,7 +892,7 @@ void MeterStringBase::InitializeStatic()
 			LogError(families.c_str());
 		}
 
-		LogDebug(L"------------------------------");
+		LogDebug(USTR("------------------------------"));
 	}
 }
 

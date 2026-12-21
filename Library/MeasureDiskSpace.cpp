@@ -47,31 +47,31 @@ void MeasureDiskSpace::UpdateValue()
 			case DRIVE_UNKNOWN:
 			case DRIVE_NO_ROOT_DIR:
 				m_Value = DRIVETYPE_REMOVED;
-				m_StringValue = L"Removed";
+				m_StringValue = USTR("Removed");
 				break;
 			case DRIVE_REMOVABLE:
 				m_Value = DRIVETYPE_REMOVABLE;
-				m_StringValue = L"Removable";
+				m_StringValue = USTR("Removable");
 				break;
 			case DRIVE_FIXED:
 				m_Value = DRIVETYPE_FIXED;
-				m_StringValue = L"Fixed";
+				m_StringValue = USTR("Fixed");
 				break;
 			case DRIVE_REMOTE:
 				m_Value = DRIVETYPE_NETWORK;
-				m_StringValue = L"Network";
+				m_StringValue = USTR("Network");
 				break;
 			case DRIVE_CDROM:
 				m_Value = DRIVETYPE_CDROM;
-				m_StringValue = L"CDRom";
+				m_StringValue = USTR("CDRom");
 				break;
 			case DRIVE_RAMDISK:
 				m_Value = DRIVETYPE_RAM;
-				m_StringValue = L"Ram";
+				m_StringValue = USTR("Ram");
 				break;
 			default:
 				m_Value = DRIVETYPE_ERROR;
-				m_StringValue = L"Error";
+				m_StringValue = USTR("Error");
 				break;
 			}
 		}
@@ -123,7 +123,7 @@ void MeasureDiskSpace::UpdateValue()
 					labelResult = GetVolumeInformation(drive, volumeName, MAX_PATH + 1, nullptr, nullptr, nullptr, nullptr, 0);
 				}
 
-				m_StringValue = (labelResult) ? volumeName : L"";
+				m_StringValue = (labelResult) ? volumeName : USTR("");
 			}
 			else if (!m_StringValue.empty())
 			{
@@ -145,10 +145,10 @@ void MeasureDiskSpace::ReadOptions(ConfigParser::OptionReader& reader)
 
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"Drive">(m_Drive, L"C:\\");
+	reader.ReadString<"Drive">(m_Drive, USTR("C:\\"));
 	if (m_Drive.empty())
 	{
-		LogWarningF(this, L"FreeDiskSpace: Drive= empty");
+		LogWarningF(this, USTR("FreeDiskSpace: Drive= empty"));
 		m_Value = 0.0;
 		m_MaxValue = 0.0;
 		m_OldTotalBytes = 0;

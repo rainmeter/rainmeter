@@ -22,8 +22,8 @@ class ProxyCachePool
 {
 public:
 	ProxyCachePool(LPCWSTR globalProxyName = nullptr, LPCWSTR globalUserAgent = nullptr) :
-		m_GlobalProxyName((globalProxyName && *globalProxyName) ? globalProxyName : L"/auto"),
-		m_GlobalUserAgent((globalUserAgent && *globalUserAgent) ? globalUserAgent : L"Rainmeter WebParser plugin")
+		m_GlobalProxyName((globalProxyName && *globalProxyName) ? globalProxyName : USTR("/auto")),
+		m_GlobalUserAgent((globalUserAgent && *globalUserAgent) ? globalUserAgent : USTR("Rainmeter WebParser plugin"))
 	{
 		m_GlobalProxyCache = new ProxyCache(
 			CreateProxy(m_GlobalProxyName.c_str(), m_GlobalUserAgent.c_str()),
@@ -113,12 +113,12 @@ private:
 		DWORD proxyType;
 		LPCWSTR proxyServer;
 
-		if (_wcsicmp(proxyName, L"/auto") == 0)
+		if (_wcsicmp(proxyName, USTR("/auto")) == 0)
 		{
 			proxyType = INTERNET_OPEN_TYPE_PRECONFIG;
 			proxyServer = nullptr;
 		}
-		else if (_wcsicmp(proxyName, L"/none") == 0)
+		else if (_wcsicmp(proxyName, USTR("/none")) == 0)
 		{
 			proxyType = INTERNET_OPEN_TYPE_DIRECT;
 			proxyServer = nullptr;
@@ -132,7 +132,7 @@ private:
 		HINTERNET handle = InternetOpen(userAgent, proxyType, proxyServer, nullptr, 0);
 		if (!handle)
 		{
-			LogWininetError(nullptr, GetLastError(), L"InternetOpen error");
+			LogWininetError(nullptr, GetLastError(), USTR("InternetOpen error"));
 		}
 
 		return handle;
@@ -182,18 +182,18 @@ void SetupGlobalProxySetting()
 	if (!g_ProxyCachePool)
 	{
 		LPCWSTR file = GetRainmeter().GetDataFile().c_str();
-		const auto settings = IniFile::ReadSection(file, L"WebParser");
-		const auto oldSettings = IniFile::ReadSection(file, L"WebParser.dll");
+		const auto settings = IniFile::ReadSection(file, USTR("WebParser"));
+		const auto oldSettings = IniFile::ReadSection(file, USTR("WebParser.dll"));
 
-		UString server = settings.GetKey(L"ProxyServer", L"");
+		UString server = settings.GetKey(USTR("ProxyServer"), USTR(""));
 		if (server.empty())
 		{
-			server = oldSettings.GetKey(L"ProxyServer", L"");  // For backwards compatibility
+			server = oldSettings.GetKey(USTR("ProxyServer"), USTR(""));  // For backwards compatibility
 		}
-		UString agent = settings.GetKey(L"UserAgent", L"");
+		UString agent = settings.GetKey(USTR("UserAgent"), USTR(""));
 		if (agent.empty())
 		{
-			agent = oldSettings.GetKey(L"UserAgent", L"");  // For backwards compatibility
+			agent = oldSettings.GetKey(USTR("UserAgent"), USTR(""));  // For backwards compatibility
 		}
 		g_ProxyCachePool = new ProxyCachePool(server.c_str(), agent.c_str());
 	}
@@ -247,8 +247,8 @@ MeasureWebParser::MeasureWebParser(Skin* skin, const WCHAR* name) : Measure(skin
 {
 	static const bool s_BangsRegistered = []()
 	{
-		REGISTER_MEASURE_BANG(MeasureWebParser, RequestRefetch, L"WebParser:Refetch");
-		REGISTER_MEASURE_BANG(MeasureWebParser, ClearResults, L"WebParser:ClearResults");
+		REGISTER_MEASURE_BANG(MeasureWebParser, RequestRefetch, USTR("WebParser:Refetch"));
+		REGISTER_MEASURE_BANG(MeasureWebParser, ClearResults, USTR("WebParser:ClearResults"));
 		return true;
 	} ();
 
@@ -300,7 +300,7 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_NumberFormat = ReadNumberFormatOption(reader);
 
-	UString url = reader.ReadString<"Url">(L"", { .sectionVariables = false });
+	UString url = reader.ReadString<"Url">(USTR(""), { .sectionVariables = false });
 
 	// Parse new-style variables without parsing old-style section variables
 	if (parser.ContainsKeyedSectionVariable(url))
@@ -310,47 +310,47 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_Url = url;
 
-	if (!m_Proxy && m_Url.find(L'[') == UString::npos)
+	if (!m_Proxy && m_Url.find(USTR('[')) == UString::npos)
 	{
 		// No DynamicVariables support for ProxyServer or UserAgent
 		m_Proxy = std::make_unique<ProxySetting>();
 		SetupProxySetting(
 			*m_Proxy,
-			reader.ReadString<"ProxyServer">(L""),
-			reader.ReadString<"UserAgent">(L""));
+			reader.ReadString<"ProxyServer">(USTR("")),
+			reader.ReadString<"UserAgent">(USTR("")));
 	}
 
 	m_Headers.clear();
 	size_t hNum = 1;
-	UString hOption = L"Header";
-	UString hValue = reader.ReadString(hOption.c_str(), L"");
+	UString hOption = USTR("Header");
+	UString hValue = reader.ReadString(hOption.c_str(), USTR(""));
 	while (!hValue.empty())
 	{
-		m_Headers += hValue + L"\r\n";
-		hOption = L"Header" + ToUString(++hNum);
-		hValue = reader.ReadString(hOption.c_str(), L"");
+		m_Headers += hValue + USTR("\r\n");
+		hOption = USTR("Header") + ToUString(++hNum);
+		hValue = reader.ReadString(hOption.c_str(), USTR(""));
 	}
 
 	if (!m_Headers.empty())
 	{
-		m_Headers += L"\r\n";  // Append "\r\n" to last header to denote end of header section
+		m_Headers += USTR("\r\n");  // Append "\r\n" to last header to denote end of header section
 	}
 
-	reader.ReadString<"RegExp">(m_Expression, L"");
+	reader.ReadString<"RegExp">(m_Expression, USTR(""));
 	if (!reader.GetLastDefaultUsed())
 	{
 		m_ParseType = ParseType::RegExp;
 	}
 	else
 	{
-		reader.ReadString<"JsonPointer">(m_Expression, L"");
+		reader.ReadString<"JsonPointer">(m_Expression, USTR(""));
 		m_ParseType = reader.GetLastDefaultUsed() ? ParseType::RegExp : ParseType::JsonPointer;
 
 		// |JsonPointer=1| enables JSON parsing without resolving a value for this measure.
 		// Only child measures will resolve values from the parsed document. Note that "1" is
 		// not a valid pointer expression (those must be empty or start with "/"), so there is
 		// no ambiguity here.
-		if (m_ParseType == ParseType::JsonPointer && m_Expression == L"1")
+		if (m_ParseType == ParseType::JsonPointer && m_Expression == USTR("1"))
 		{
 			m_Expression.clear();
 		}
@@ -359,7 +359,7 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 	reader.ReadActionString<"OnRegExpErrorAction">(m_OnRegExpErrAction);
 	reader.ReadActionString<"OnConnectErrorAction">(m_OnConnectErrAction);
 	reader.ReadActionString<"OnDownloadErrorAction">(m_OnDownloadErrAction);
-	reader.ReadString<"ErrorString">(m_ErrorString, L"");
+	reader.ReadString<"ErrorString">(m_ErrorString, USTR(""));
 	m_LogSubstringErrors = reader.ReadBool<"LogSubstringErrors">(true);
 
 	int index = reader.ReadInt<"StringIndex">(0);
@@ -381,9 +381,9 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 	m_Download = reader.ReadBool<"Download">(false);
 	if (m_Download)
 	{
-		m_DownloadFolder = L"DownloadFile\\";
+		m_DownloadFolder = USTR("DownloadFile\\");
 		GetSkin()->MakePathAbsolute(m_DownloadFolder);
-		reader.ReadString<"DownloadFile">(m_DownloadFile, L"");
+		reader.ReadString<"DownloadFile">(m_DownloadFile, USTR(""));
 	}
 	else
 	{
@@ -394,12 +394,12 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 	if (m_Debug == 2)
 	{
 		UString oldDebugFileLocation = m_DebugFileLocation;
-		reader.ReadString<"Debug2File">(m_DebugFileLocation, L"WebParserDump.txt");
+		reader.ReadString<"Debug2File">(m_DebugFileLocation, USTR("WebParserDump.txt"));
 		GetSkin()->MakePathAbsolute(m_DebugFileLocation);
 
 		if (_wcsicmp(oldDebugFileLocation.c_str(), m_DebugFileLocation.c_str()) != 0)
 		{
-			LogNoticeF(this, L"Debug file: %s", m_DebugFileLocation.c_str());
+			LogNoticeF(this, USTR("Debug file: %s"), m_DebugFileLocation.c_str());
 		}
 	}
 
@@ -407,68 +407,68 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 		m_ForceReload = m_Skin->GetSyntaxVersion() < 2 && reader.ReadBool<"ForceReload">(false);
 
 		m_InternetOpenUrlFlags = m_ForceReload ? INTERNET_FLAG_RELOAD : INTERNET_FLAG_RESYNCHRONIZE;
-		UString szFlags = reader.ReadString<"Flags">(L"");
+		UString szFlags = reader.ReadString<"Flags">(USTR(""));
 		if (!szFlags.empty())
 		{
 			// Flags: https://docs.microsoft.com/en-us/windows/win32/api/wininet/nf-wininet-internetopenurlw#parameters
-			StringParser::ForEachToken(szFlags, L'|', [&](UStringView token)
+			StringParser::ForEachToken(szFlags, USTR('|'), [&](UStringView token)
 			{
 				StringParser flag(token);
-				if (flag.ConsumeRest(L"ForceReload"))
+				if (flag.ConsumeRest(USTR("ForceReload")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_RELOAD;
 				}
-				else if (flag.ConsumeRest(L"Resync"))
+				else if (flag.ConsumeRest(USTR("Resync")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_RESYNCHRONIZE;
 				}
-				else if (flag.ConsumeRest(L"NoCookies"))
+				else if (flag.ConsumeRest(USTR("NoCookies")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_NO_COOKIES;
 				}
-				else if (flag.ConsumeRest(L"Hyperlink"))
+				else if (flag.ConsumeRest(USTR("Hyperlink")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_HYPERLINK;
 				}
-				else if (flag.ConsumeRest(L"TempFile"))
+				else if (flag.ConsumeRest(USTR("TempFile")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_NEED_FILE;
 				}
-				else if (flag.ConsumeRest(L"NoAuth"))
+				else if (flag.ConsumeRest(USTR("NoAuth")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_NO_AUTH;
 				}
-				else if (flag.ConsumeRest(L"NoCacheWrite"))
+				else if (flag.ConsumeRest(USTR("NoCacheWrite")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_NO_CACHE_WRITE;
 				}
-				else if (flag.ConsumeRest(L"PragmaNoCache"))
+				else if (flag.ConsumeRest(USTR("PragmaNoCache")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_PRAGMA_NOCACHE;
 				}
-				else if (flag.ConsumeRest(L"Secure"))
+				else if (flag.ConsumeRest(USTR("Secure")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_SECURE;
 				}
-				else if (flag.ConsumeRest(L"IgnoreCertName"))
+				else if (flag.ConsumeRest(USTR("IgnoreCertName")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_IGNORE_CERT_CN_INVALID;
 				}
-				else if (flag.ConsumeRest(L"IgnoreCertDate"))
+				else if (flag.ConsumeRest(USTR("IgnoreCertDate")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_IGNORE_CERT_DATE_INVALID;
 				}
-				else if (flag.ConsumeRest(L"IgnoreHTTPRedirect"))
+				else if (flag.ConsumeRest(USTR("IgnoreHTTPRedirect")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_IGNORE_REDIRECT_TO_HTTP;
 				}
-				else if (flag.ConsumeRest(L"IgnoreHTTPSRedirect"))
+				else if (flag.ConsumeRest(USTR("IgnoreHTTPSRedirect")))
 				{
 					m_InternetOpenUrlFlags |= INTERNET_FLAG_IGNORE_REDIRECT_TO_HTTPS;
 				}
 				else
 				{
-					LogErrorF(this, L"Invalid flag: %.*s", (int)token.length(), token.data());
+					LogErrorF(this, USTR("Invalid flag: %.*s"), (int)token.length(), token.data());
 				}
 			});
 		}
@@ -479,7 +479,7 @@ void MeasureWebParser::UpdateValue()
 {
 	m_Value = 0.0;  // Default "number" value to 0
 
-	if (m_Download && m_ParseType == ParseType::RegExp && m_Expression.empty() && m_Url.find(L'[') == UString::npos)
+	if (m_Download && m_ParseType == ParseType::RegExp && m_Expression.empty() && m_Url.find(USTR('[')) == UString::npos)
 	{
 		if (!m_DownloadTask)
 		{
@@ -502,14 +502,14 @@ void MeasureWebParser::UpdateValue()
 			m_Value = LocaleUtil::StringToNumber(m_ResultString.c_str(), m_NumberFormat);
 		}
 
-		if (m_Url.size() > 0 && m_Url.find(L'[') == UString::npos)
+		if (m_Url.size() > 0 && m_Url.find(USTR('[')) == UString::npos)
 		{
 			// This is not a reference; need to update.
 			if (!m_FetchTask && !m_DownloadTask)
 			{
 				if (m_UpdateRateCounter == 0)
 				{
-					if (m_Debug) LogDebugF(this, L"Fetching: %s", m_Url.c_str());
+					if (m_Debug) LogDebugF(this, USTR("Fetching: %s"), m_Url.c_str());
 
 					m_FetchTask = Net::FetchTask::Create(
 						(void*)this, m_Url, m_Headers, m_Proxy->handle, m_InternetOpenUrlFlags,
@@ -558,7 +558,7 @@ void MeasureWebParser::HandleFetchResult(BYTE* data, DWORD dataSize, DWORD error
 {
 	if (!data)
 	{
-		LogWininetError(this, errorCode, L"Fetch error");
+		LogWininetError(this, errorCode, USTR("Fetch error"));
 
 		if (!m_OnConnectErrAction.empty())
 		{
@@ -571,7 +571,7 @@ void MeasureWebParser::HandleFetchResult(BYTE* data, DWORD dataSize, DWORD error
 		{
 			// Dump to a file
 
-			FILE* file = _wfopen(m_DebugFileLocation.c_str(), L"wb");
+			FILE* file = _wfopen(m_DebugFileLocation.c_str(), USTR("wb"));
 			if (file)
 			{
 				fwrite(data, sizeof(BYTE), dataSize, file);
@@ -580,7 +580,7 @@ void MeasureWebParser::HandleFetchResult(BYTE* data, DWORD dataSize, DWORD error
 			}
 			else
 			{
-				LogErrorF(this, L"Failed to dump debug data");
+				LogErrorF(this, USTR("Failed to dump debug data"));
 			}
 		}
 
@@ -596,7 +596,7 @@ void MeasureWebParser::ParseData(const BYTE* rawData, DWORD rawSize, bool utf16D
 		utf16Data = true;
 	}
 
-	const bool localFile = _wcsnicmp(m_Url.c_str(), L"file://", 7) == 0;
+	const bool localFile = _wcsnicmp(m_Url.c_str(), USTR("file://"), 7) == 0;
 	UString buffer;
 	UStringView data((const WCHAR*)rawData, rawSize / sizeof(WCHAR));
 	if (localFile && m_Codepage == CP_UTF8)
@@ -649,7 +649,7 @@ bool MeasureWebParser::ParseRegExp(UStringView input)
 			if (rc == 0)
 			{
 				// The output vector wasn't big enough
-				LogErrorF(this, L"Too many substrings");
+				LogErrorF(this, USTR("Too many substrings"));
 			}
 			else
 			{
@@ -661,7 +661,7 @@ bool MeasureWebParser::ParseRegExp(UStringView input)
 						{
 							const WCHAR* match = data + ovector[2 * i];
 							const int matchLen = std::min(ovector[2 * i + 1] - ovector[2 * i], 256);
-							LogDebugF(this, L"Index %2d: %.*s", i, matchLen, match);
+							LogDebugF(this, USTR("Index %2d: %.*s"), i, matchLen, match);
 						}
 					}
 
@@ -672,7 +672,7 @@ bool MeasureWebParser::ParseRegExp(UStringView input)
 				}
 				else
 				{
-					if (m_LogSubstringErrors) LogWarningF(this, L"Not enough substrings");
+					if (m_LogSubstringErrors) LogWarningF(this, USTR("Not enough substrings"));
 
 					// Clear the old result
 					m_ResultString.clear();
@@ -725,7 +725,7 @@ bool MeasureWebParser::ParseRegExp(UStringView input)
 					}
 					else
 					{
-						if (m_LogSubstringErrors) LogWarningF(measure, L"Not enough substrings");
+						if (m_LogSubstringErrors) LogWarningF(measure, USTR("Not enough substrings"));
 
 						// Clear the old result
 						measure->m_ResultString.clear();
@@ -748,7 +748,7 @@ bool MeasureWebParser::ParseRegExp(UStringView input)
 		else
 		{
 			// Matching failed: handle error cases
-			LogErrorF(this, L"RegExp matching error (%d)", rc);
+			LogErrorF(this, USTR("RegExp matching error (%d)"), rc);
 			doErrorAction = true;
 
 			m_ResultString = m_ErrorString;
@@ -766,7 +766,7 @@ bool MeasureWebParser::ParseRegExp(UStringView input)
 	else
 	{
 		// Compilation failed.
-		LogErrorF(this, L"RegExp error at offset %d: %S", re.GetErrorOffset(), error);
+		LogErrorF(this, USTR("RegExp error at offset %d: %S"), re.GetErrorOffset(), error);
 		doErrorAction = true;
 	}
 
@@ -792,7 +792,7 @@ bool MeasureWebParser::ParseJsonPointer(UStringView data)
 			JsonPointer pointer(measure->m_Expression.data(), measure->m_Expression.length());
 			if (!pointer.IsValid())
 			{
-				LogErrorF(measure, L"JsonPointer error: %S", rapidjson::GetPointerParseError_En(pointer.GetParseErrorCode()));
+				LogErrorF(measure, USTR("JsonPointer error: %S"), rapidjson::GetPointerParseError_En(pointer.GetParseErrorCode()));
 				measure->m_ResultString = measure->m_ErrorString;
 				return nullptr;
 			}
@@ -814,7 +814,7 @@ bool MeasureWebParser::ParseJsonPointer(UStringView data)
 				JsonWriter writer(buffer);
 				if (!value->Accept(writer))
 				{
-					LogErrorF(measure, L"JSON value conversion error");
+					LogErrorF(measure, USTR("JSON value conversion error"));
 					measure->m_ResultString = measure->m_ErrorString;
 					return nullptr;
 				}
@@ -859,7 +859,7 @@ bool MeasureWebParser::ParseJsonPointer(UStringView data)
 	}
 	else
 	{
-		LogErrorF(this, L"JSON parse error: %S", rapidjson::GetParseError_En(json.GetParseError()));
+		LogErrorF(this, USTR("JSON parse error: %S"), rapidjson::GetParseError_En(json.GetParseError()));
 		m_ResultString = m_ErrorString;
 		doErrorAction = true;
 
@@ -884,7 +884,7 @@ void MeasureWebParser::StartDownloadTask()
 
 	if (m_ParseType == ParseType::RegExp && m_Expression.empty() && m_ResultString.empty())
 	{
-		if (!m_Url.empty() && m_Url[0] != L'[')
+		if (!m_Url.empty() && m_Url[0] != USTR('['))
 		{
 			url = m_Url;
 		}
@@ -893,14 +893,14 @@ void MeasureWebParser::StartDownloadTask()
 	{
 		url = m_ResultString;
 
-		UString::size_type pos = url.find(L':');
+		UString::size_type pos = url.find(USTR(':'));
 		if (pos == UString::npos && !url.empty())	// No protocol
 		{
 			// Add the base url to the string
-			if (url[0] == L'/')
+			if (url[0] == USTR('/'))
 			{
 				// Absolute path
-				pos = m_Url.find(L'/', 7);	// Assume "http://" (=7)
+				pos = m_Url.find(USTR('/'), 7);	// Assume "http://" (=7)
 				if (pos != UString::npos)
 				{
 					UString path(m_Url.substr(0, pos));
@@ -911,7 +911,7 @@ void MeasureWebParser::StartDownloadTask()
 			{
 				// Relative path
 
-				pos = m_Url.rfind(L'/');
+				pos = m_Url.rfind(USTR('/'));
 				if (pos != UString::npos)
 				{
 					UString path(m_Url.substr(0, pos + 1));
@@ -932,7 +932,7 @@ void MeasureWebParser::StartDownloadTask()
 			PathCanonicalize(buffer, m_DownloadFile.c_str());
 
 			UString path = buffer;
-			UString::size_type pos = path.find_first_not_of(L'\\');
+			UString::size_type pos = path.find_first_not_of(USTR('\\'));
 			if (pos != UString::npos)
 			{
 				path.erase(0, pos);
@@ -943,7 +943,7 @@ void MeasureWebParser::StartDownloadTask()
 
 			wcscat(buffer, path.c_str());
 
-			if (buffer[wcslen(buffer) - 1] != L'\\')  // path is a file
+			if (buffer[wcslen(buffer) - 1] != USTR('\\'))  // path is a file
 			{
 				fullpath = buffer;
 				PathRemoveFileSpec(buffer);
@@ -953,7 +953,7 @@ void MeasureWebParser::StartDownloadTask()
 		else  // cache mode
 		{
 			GetTempPath(_countof(buffer), buffer);
-			wcscat(buffer, L"Rainmeter-Cache\\");  // "%TEMP%\Rainmeter-Cache\"
+			wcscat(buffer, USTR("Rainmeter-Cache\\"));  // "%TEMP%\Rainmeter-Cache\"
 		}
 		CreateDirectory(buffer, nullptr);	// Make sure that the folder exists
 		directory = buffer;
@@ -962,8 +962,8 @@ void MeasureWebParser::StartDownloadTask()
 		{
 			fullpath = directory;
 
-			UString::size_type pos2 = url.find_first_of(L"?#");
-			UString::size_type pos1 = url.find_last_of(L'/', pos2);
+			UString::size_type pos2 = url.find_first_of(USTR("?#"));
+			UString::size_type pos1 = url.find_last_of(USTR('/'), pos2);
 			pos1 = (pos1 != UString::npos) ? pos1 + 1 : 0;
 
 			UString name;
@@ -980,15 +980,15 @@ void MeasureWebParser::StartDownloadTask()
 			{
 				// Replace reserved characters to "_"
 				pos1 = 0;
-				while ((pos1 = name.find_first_of(L"\\/:*?\"<>|", pos1)) != UString::npos)
+				while ((pos1 = name.find_first_of(USTR("\\/:*?\"<>|"), pos1)) != UString::npos)
 				{
-					name[pos1] = L'_';
+					name[pos1] = USTR('_');
 				}
 				fullpath += name;
 			}
 			else
 			{
-				fullpath += L"index";
+				fullpath += USTR("index");
 			}
 		}
 
@@ -999,12 +999,12 @@ void MeasureWebParser::StartDownloadTask()
 			if (!PathFileExists(directory.c_str()) || !PathIsDirectory(directory.c_str()))
 			{
 				ready = false;
-				LogErrorF(this, L"Directory does not exist: %s", directory.c_str());
+				LogErrorF(this, USTR("Directory does not exist: %s"), directory.c_str());
 			}
 			else if (PathIsDirectory(fullpath.c_str()))
 			{
 				ready = false;
-				LogErrorF(this, L"Path is a directory, not a file: %s", fullpath.c_str());
+				LogErrorF(this, USTR("Path is a directory, not a file: %s"), fullpath.c_str());
 			}
 			else if (PathFileExists(fullpath.c_str()))
 			{
@@ -1012,7 +1012,7 @@ void MeasureWebParser::StartDownloadTask()
 				if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_READONLY))
 				{
 					ready = false;
-					LogErrorF(this, L"File is read-only: %s", fullpath.c_str());
+					LogErrorF(this, USTR("File is read-only: %s"), fullpath.c_str());
 				}
 			}
 		}
@@ -1020,7 +1020,7 @@ void MeasureWebParser::StartDownloadTask()
 		{
 			if (PathFileExists(fullpath.c_str()))
 			{
-				UString::size_type pos = fullpath.find_last_of(L'.');
+				UString::size_type pos = fullpath.find_last_of(USTR('.'));
 
 				UString path, ext;
 				if (pos != UString::npos)
@@ -1037,7 +1037,7 @@ void MeasureWebParser::StartDownloadTask()
 				int i = 1;
 				do
 				{
-					_snwprintf_s(buffer, _countof(buffer), L"_%d", i++);
+					_snwprintf_s(buffer, _countof(buffer), USTR("_%d"), i++);
 
 					fullpath = path;
 					fullpath += buffer;
@@ -1069,11 +1069,11 @@ void MeasureWebParser::StartDownloadTask()
 				DWORD mode = 0;
 				DWORD size = sizeof(mode);
 
-				ret = RegGetValue(HKEY_CURRENT_USER, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Internet Settings", L"SyncMode5", RRF_RT_DWORD, nullptr, &mode, &size);
+				ret = RegGetValue(HKEY_CURRENT_USER, USTR("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"), USTR("SyncMode5"), RRF_RT_DWORD, nullptr, &mode, &size);
 
 				if (ret != ERROR_SUCCESS || mode != 3)
 				{
-					UString::size_type pos = url.find_first_of(L'#');
+					UString::size_type pos = url.find_first_of(USTR('#'));
 
 					if (pos != UString::npos)
 					{
@@ -1088,7 +1088,7 @@ void MeasureWebParser::StartDownloadTask()
 
 			if (GetRainmeter().GetDebug())
 			{
-				LogDebugF(this, L"Downloading url '%s' to: %s", url.c_str(), fullpath.c_str());
+				LogDebugF(this, USTR("Downloading url '%s' to: %s"), url.c_str(), fullpath.c_str());
 			}
 
 			m_DownloadTask = Net::DownloadTask::Create(
@@ -1105,7 +1105,7 @@ void MeasureWebParser::StartDownloadTask()
 		}
 		else
 		{
-			LogErrorF(this, L"Download failed: %s", url.c_str());
+			LogErrorF(this, USTR("Download failed: %s"), url.c_str());
 
 			if (!m_OnDownloadErrAction.empty())
 			{
@@ -1115,7 +1115,7 @@ void MeasureWebParser::StartDownloadTask()
 	}
 	else
 	{
-		LogErrorF(this, L"Url is empty");
+		LogErrorF(this, USTR("Url is empty"));
 	}
 
 	if (!ready) // download failed
@@ -1150,7 +1150,7 @@ void MeasureWebParser::HandleDownloadResult(const UString& path, HRESULT result)
 		}
 
 		// Convert LFN to 8.3 filename if the path contains blank character
-		if (path.find_first_of(L' ') != UString::npos)
+		if (path.find_first_of(USTR(' ')) != UString::npos)
 		{
 			WCHAR buffer[MAX_PATH];
 			DWORD size = GetShortPathName(path.c_str(), buffer, _countof(buffer));
@@ -1190,7 +1190,7 @@ void MeasureWebParser::HandleDownloadResult(const UString& path, HRESULT result)
 			m_DownloadedFile.clear();
 		}
 
-		LogErrorF(this, L"Download failed (res=0x%08X)", result);
+		LogErrorF(this, USTR("Download failed (res=0x%08X)"), result);
 
 		if (!m_OnDownloadErrAction.empty())
 		{
@@ -1205,14 +1205,14 @@ void LogWininetError(MeasureWebParser* measure, DWORD errorCode, const WCHAR* de
 	{
 		WCHAR szBuffer[1024];
 		DWORD responseError, dwLen = 1024;
-		const WCHAR* error = L"Unknown error";
+		const WCHAR* error = USTR("Unknown error");
 		if (InternetGetLastResponseInfo(&responseError, szBuffer, &dwLen))
 		{
 			error = szBuffer;
 			errorCode = responseError;
 		}
 
-		LogErrorF(measure, L"(%s) %s (ErrorCode=%i)", description, error, errorCode);
+		LogErrorF(measure, USTR("(%s) %s (ErrorCode=%i)"), description, error, errorCode);
 	}
 	else
 	{
@@ -1224,7 +1224,7 @@ void LogWininetError(MeasureWebParser* measure, DWORD errorCode, const WCHAR* de
 			FORMAT_MESSAGE_FROM_SYSTEM |
 			FORMAT_MESSAGE_IGNORE_INSERTS |
 			FORMAT_MESSAGE_MAX_WIDTH_MASK,
-			GetModuleHandle(L"wininet"),
+			GetModuleHandle(USTR("wininet")),
 			errorCode,
 			MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), // Default language
 			(LPTSTR) &lpMsgBuf,
@@ -1232,8 +1232,8 @@ void LogWininetError(MeasureWebParser* measure, DWORD errorCode, const WCHAR* de
 			nullptr
 		);
 
-		const WCHAR* error = lpMsgBuf ? (WCHAR*)lpMsgBuf : L"Unknown error";
-		LogErrorF(measure, L"(%s) %s (ErrorCode=%i)", description, error, errorCode);
+		const WCHAR* error = lpMsgBuf ? (WCHAR*)lpMsgBuf : USTR("Unknown error");
+		LogErrorF(measure, USTR("(%s) %s (ErrorCode=%i)"), description, error, errorCode);
 
 		if (lpMsgBuf) LocalFree(lpMsgBuf);
 	}
@@ -1275,11 +1275,11 @@ void MeasureWebParser::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
 
-	if (_wcsicmp(args, L"UPDATE") == 0)
+	if (_wcsicmp(args, USTR("UPDATE")) == 0)
 	{
 		RequestRefetch();
 	}
-	else if (_wcsicmp(args, L"RESET") == 0)
+	else if (_wcsicmp(args, USTR("RESET")) == 0)
 	{
 		ClearResults();
 	}
@@ -1291,18 +1291,18 @@ MeasureWebParser::ReferenceMatch MeasureWebParser::FindMeasureUrlReference(Measu
 	if (measure == this || measure->GetTypeID() != TypeID<MeasureWebParser>()) return {};
 
 	const UString& url = ((MeasureWebParser*)measure)->m_Url;
-	size_t start = url.find(L'[');
+	size_t start = url.find(USTR('['));
 	while (start != UString::npos)
 	{
 		const size_t end = start + measureName.size() + 1;
 		if (end < url.size() &&
 			_wcsnicmp(url.c_str() + start + 1, measureName.data(), measureName.size()) == 0 &&
-			url[end] == L']')
+			url[end] == USTR(']'))
 		{
 			return { (MeasureWebParser*)measure, start, measureName.size() + 2 };
 		}
 
-		start = url.find(L'[', start + 1);
+		start = url.find(USTR('['), start + 1);
 	}
 
 	return {};

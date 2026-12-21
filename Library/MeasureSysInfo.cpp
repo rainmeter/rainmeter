@@ -26,7 +26,7 @@ MeasureSysInfo::MeasureSysInfo(Skin* skin, const WCHAR* name) : Measure(skin, na
 	if (s_LogonTime == 0)
 	{
 		HKEY hKey;
-		if (RegOpenKey(HKEY_CURRENT_USER, L"Volatile Environment", &hKey) == ERROR_SUCCESS)
+		if (RegOpenKey(HKEY_CURRENT_USER, USTR("Volatile Environment"), &hKey) == ERROR_SUCCESS)
 		{
 			FILETIME lastWrite;
 			if (RegQueryInfoKey(hKey, nullptr, nullptr, nullptr, nullptr, nullptr,
@@ -57,248 +57,248 @@ void MeasureSysInfo::ReadOptions(ConfigParser::OptionReader& reader)
 
 	int defaultData = -1;
 
-	UString typeStr = reader.ReadString<"SysInfoType">(L"");
+	UString typeStr = reader.ReadString<"SysInfoType">(USTR(""));
 	LPCWSTR type = typeStr.c_str();
-	if (_wcsicmp(L"COMPUTER_NAME", type) == 0)					// BLOCK 1000
+	if (_wcsicmp(USTR("COMPUTER_NAME"), type) == 0)					// BLOCK 1000
 	{
 		m_Type = SysInfoType::COMPUTER_NAME;
 	}
-	else if (_wcsicmp(L"USER_NAME", type) == 0)
+	else if (_wcsicmp(USTR("USER_NAME"), type) == 0)
 	{
 		m_Type = SysInfoType::USER_NAME;
 	}
-	else if (_wcsicmp(L"USER_SID", type) == 0)
+	else if (_wcsicmp(USTR("USER_SID"), type) == 0)
 	{
 		m_Type = SysInfoType::USER_SID;
 	}
-	else if (_wcsicmp(L"OS_VERSION", type) == 0)
+	else if (_wcsicmp(USTR("OS_VERSION"), type) == 0)
 	{
 		m_Type = SysInfoType::OS_VERSION;
 	}
-	else if (_wcsicmp(L"OS_PRODUCT_NAME", type) == 0)
+	else if (_wcsicmp(USTR("OS_PRODUCT_NAME"), type) == 0)
 	{
 		m_Type = SysInfoType::OS_PRODUCT_NAME;
 	}
-	else if (_wcsicmp(L"PAGESIZE", type) == 0)
+	else if (_wcsicmp(USTR("PAGESIZE"), type) == 0)
 	{
 		m_Type = SysInfoType::PAGESIZE;
 	}
-	else if (_wcsicmp(L"OS_BITS", type) == 0)
+	else if (_wcsicmp(USTR("OS_BITS"), type) == 0)
 	{
 		m_Type = SysInfoType::OS_BITS;
 	}
-	else if (_wcsicmp(L"NUM_MONITORS", type) == 0)				// BLOCK 2000
+	else if (_wcsicmp(USTR("NUM_MONITORS"), type) == 0)				// BLOCK 2000
 	{
 		m_Type = SysInfoType::NUM_MONITORS;
 	}
-	else if (_wcsicmp(L"SCREEN_SIZE", type) == 0)
+	else if (_wcsicmp(USTR("SCREEN_SIZE"), type) == 0)
 	{
 		m_Type = SysInfoType::SCREEN_SIZE;
 	}
-	else if (_wcsicmp(L"WORK_AREA", type) == 0)
+	else if (_wcsicmp(USTR("WORK_AREA"), type) == 0)
 	{
 		m_Type = SysInfoType::WORK_AREA;
 	}
-	else if (_wcsicmp(L"SCREEN_WIDTH", type) == 0)				// BLOCK 2500
+	else if (_wcsicmp(USTR("SCREEN_WIDTH"), type) == 0)				// BLOCK 2500
 	{
 		m_Type = SysInfoType::SCREEN_WIDTH;
 	}
-	else if (_wcsicmp(L"SCREEN_HEIGHT", type) == 0)
+	else if (_wcsicmp(USTR("SCREEN_HEIGHT"), type) == 0)
 	{
 		m_Type = SysInfoType::SCREEN_HEIGHT;
 	}
-	else if (_wcsicmp(L"WORK_AREA_LEFT", type) == 0)
+	else if (_wcsicmp(USTR("WORK_AREA_LEFT"), type) == 0)
 	{
 		m_Type = SysInfoType::WORK_AREA_LEFT;
 	}
-	else if (_wcsicmp(L"WORK_AREA_TOP", type) == 0)
+	else if (_wcsicmp(USTR("WORK_AREA_TOP"), type) == 0)
 	{
 		m_Type = SysInfoType::WORK_AREA_TOP;
 	}
-	else if (_wcsicmp(L"WORK_AREA_WIDTH", type) == 0)
+	else if (_wcsicmp(USTR("WORK_AREA_WIDTH"), type) == 0)
 	{
 		m_Type = SysInfoType::WORK_AREA_WIDTH;
 	}
-	else if (_wcsicmp(L"WORK_AREA_HEIGHT", type) == 0)
+	else if (_wcsicmp(USTR("WORK_AREA_HEIGHT"), type) == 0)
 	{
 		m_Type = SysInfoType::WORK_AREA_HEIGHT;
 	}
-	else if (_wcsicmp(L"VIRTUAL_SCREEN_LEFT", type) == 0)
+	else if (_wcsicmp(USTR("VIRTUAL_SCREEN_LEFT"), type) == 0)
 	{
 		m_Type = SysInfoType::VIRTUAL_SCREEN_LEFT;
 	}
-	else if (_wcsicmp(L"VIRTUAL_SCREEN_TOP", type) == 0)
+	else if (_wcsicmp(USTR("VIRTUAL_SCREEN_TOP"), type) == 0)
 	{
 		m_Type = SysInfoType::VIRTUAL_SCREEN_TOP;
 	}
-	else if (_wcsicmp(L"VIRTUAL_SCREEN_WIDTH", type) == 0)
+	else if (_wcsicmp(USTR("VIRTUAL_SCREEN_WIDTH"), type) == 0)
 	{
 		m_Type = SysInfoType::VIRTUAL_SCREEN_WIDTH;
 	}
-	else if (_wcsicmp(L"VIRTUAL_SCREEN_HEIGHT", type) == 0)
+	else if (_wcsicmp(USTR("VIRTUAL_SCREEN_HEIGHT"), type) == 0)
 	{
 		m_Type = SysInfoType::VIRTUAL_SCREEN_HEIGHT;
 	}
-	else if (_wcsicmp(L"HOST_NAME", type) == 0)					// BLOCK 3000
+	else if (_wcsicmp(USTR("HOST_NAME"), type) == 0)					// BLOCK 3000
 	{
 		m_Type = SysInfoType::HOST_NAME;
 	}
-	else if (_wcsicmp(L"DOMAIN_NAME", type) == 0)
+	else if (_wcsicmp(USTR("DOMAIN_NAME"), type) == 0)
 	{
 		m_Type = SysInfoType::DOMAIN_NAME;
 	}
-	else if (_wcsicmp(L"DNS_SERVER", type) == 0)
+	else if (_wcsicmp(USTR("DNS_SERVER"), type) == 0)
 	{
 		m_Type = SysInfoType::DNS_SERVER;
 	}
-	else if (_wcsicmp(L"DOMAIN_WORKGROUP", type) == 0 ||
-		_wcsicmp(L"DOMAINWORKGROUP", type) == 0)
+	else if (_wcsicmp(USTR("DOMAIN_WORKGROUP"), type) == 0 ||
+		_wcsicmp(USTR("DOMAINWORKGROUP"), type) == 0)
 	{
 		m_Type = SysInfoType::DOMAIN_WORKGROUP;
 	}
-	else if (_wcsicmp(L"INTERNET_CONNECTIVITY", type) == 0)		// BLOCK 3250
+	else if (_wcsicmp(USTR("INTERNET_CONNECTIVITY"), type) == 0)		// BLOCK 3250
 	{
 		m_Type = SysInfoType::INTERNET_CONNECTIVITY;
 	}
-	else if (_wcsicmp(L"INTERNET_CONNECTIVITY_V4", type) == 0)
+	else if (_wcsicmp(USTR("INTERNET_CONNECTIVITY_V4"), type) == 0)
 	{
 		m_Type = SysInfoType::INTERNET_CONNECTIVITY_V4;
 	}
-	else if (_wcsicmp(L"INTERNET_CONNECTIVITY_V6", type) == 0)
+	else if (_wcsicmp(USTR("INTERNET_CONNECTIVITY_V6"), type) == 0)
 	{
 		m_Type = SysInfoType::INTERNET_CONNECTIVITY_V6;
 	}
-	else if (_wcsicmp(L"LAN_CONNECTIVITY", type) == 0)
+	else if (_wcsicmp(USTR("LAN_CONNECTIVITY"), type) == 0)
 	{
 		m_Type = SysInfoType::LAN_CONNECTIVITY;
 	}
-	else if (_wcsicmp(L"LAN_CONNECTIVITY_V4", type) == 0)
+	else if (_wcsicmp(USTR("LAN_CONNECTIVITY_V4"), type) == 0)
 	{
 		m_Type = SysInfoType::LAN_CONNECTIVITY_V4;
 	}
-	else if (_wcsicmp(L"LAN_CONNECTIVITY_V6", type) == 0)
+	else if (_wcsicmp(USTR("LAN_CONNECTIVITY_V6"), type) == 0)
 	{
 		m_Type = SysInfoType::LAN_CONNECTIVITY_V6;
 	}
-	else if (_wcsicmp(L"ADAPTER_DESCRIPTION", type) == 0)		// BLOCK 3500
+	else if (_wcsicmp(USTR("ADAPTER_DESCRIPTION"), type) == 0)		// BLOCK 3500
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::ADAPTER_DESCRIPTION;
 	}
-	else if (_wcsicmp(L"ADAPTER_ALIAS", type) == 0)
+	else if (_wcsicmp(USTR("ADAPTER_ALIAS"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::ADAPTER_ALIAS;
 	}
-	else if (_wcsicmp(L"ADAPTER_GUID", type) == 0)
+	else if (_wcsicmp(USTR("ADAPTER_GUID"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::ADAPTER_GUID;
 	}
-	else if (_wcsicmp(L"ADAPTER_TYPE", type) == 0)
+	else if (_wcsicmp(USTR("ADAPTER_TYPE"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::ADAPTER_TYPE;
 	}
-	else if (_wcsicmp(L"ADAPTER_STATE", type) == 0)
+	else if (_wcsicmp(USTR("ADAPTER_STATE"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::ADAPTER_STATE;
 	}
-	else if (_wcsicmp(L"ADAPTER_STATUS", type) == 0)
+	else if (_wcsicmp(USTR("ADAPTER_STATUS"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::ADAPTER_STATUS;
 	}
-	else if (_wcsicmp(L"ADAPTER_TRANSMIT_SPEED", type) == 0)
+	else if (_wcsicmp(USTR("ADAPTER_TRANSMIT_SPEED"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::ADAPTER_TRANSMIT_SPEED;
 	}
-	else if (_wcsicmp(L"ADAPTER_RECEIVE_SPEED", type) == 0)
+	else if (_wcsicmp(USTR("ADAPTER_RECEIVE_SPEED"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::ADAPTER_RECEIVE_SPEED;
 	}
-	else if (_wcsicmp(L"MAC_ADDRESS", type) == 0)
+	else if (_wcsicmp(USTR("MAC_ADDRESS"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::MAC_ADDRESS;
 	}
-	else if (_wcsicmp(L"NET_MASK", type) == 0)
+	else if (_wcsicmp(USTR("NET_MASK"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::NET_MASK;
 	}
-	else if (_wcsicmp(L"IP_ADDRESS", type) == 0)
+	else if (_wcsicmp(USTR("IP_ADDRESS"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::IP_ADDRESS;
 	}
-	else if (_wcsicmp(L"GATEWAY_ADDRESS", type) == 0)
+	else if (_wcsicmp(USTR("GATEWAY_ADDRESS"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::GATEWAY_ADDRESS;
 	}
-	else if (_wcsicmp(L"GATEWAY_ADDRESS_V4", type) == 0)
+	else if (_wcsicmp(USTR("GATEWAY_ADDRESS_V4"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::GATEWAY_ADDRESS_V4;
 	}
-	else if (_wcsicmp(L"GATEWAY_ADDRESS_V6", type) == 0)
+	else if (_wcsicmp(USTR("GATEWAY_ADDRESS_V6"), type) == 0)
 	{
 		defaultData = 0;
 		m_Type = SysInfoType::GATEWAY_ADDRESS_V6;
 	}
-	else if (_wcsicmp(L"TIMEZONE_ISDST", type) == 0)			// BLOCK 4000
+	else if (_wcsicmp(USTR("TIMEZONE_ISDST"), type) == 0)			// BLOCK 4000
 	{
 		m_Type = SysInfoType::TIMEZONE_ISDST;
 	}
-	else if (_wcsicmp(L"TIMEZONE_BIAS", type) == 0)
+	else if (_wcsicmp(USTR("TIMEZONE_BIAS"), type) == 0)
 	{
 		m_Type = SysInfoType::TIMEZONE_BIAS;
 	}
-	else if (_wcsicmp(L"TIMEZONE_STANDARD_BIAS", type) == 0)
+	else if (_wcsicmp(USTR("TIMEZONE_STANDARD_BIAS"), type) == 0)
 	{
 		m_Type = SysInfoType::TIMEZONE_STANDARD_BIAS;
 	}
-	else if (_wcsicmp(L"TIMEZONE_STANDARD_NAME", type) == 0)
+	else if (_wcsicmp(USTR("TIMEZONE_STANDARD_NAME"), type) == 0)
 	{
 		m_Type = SysInfoType::TIMEZONE_STANDARD_NAME;
 	}
-	else if (_wcsicmp(L"TIMEZONE_DAYLIGHT_BIAS", type) == 0)
+	else if (_wcsicmp(USTR("TIMEZONE_DAYLIGHT_BIAS"), type) == 0)
 	{
 		m_Type = SysInfoType::TIMEZONE_DAYLIGHT_BIAS;
 	}
-	else if (_wcsicmp(L"TIMEZONE_DAYLIGHT_NAME", type) == 0)
+	else if (_wcsicmp(USTR("TIMEZONE_DAYLIGHT_NAME"), type) == 0)
 	{
 		m_Type = SysInfoType::TIMEZONE_DAYLIGHT_NAME;
 	}
-	else if (_wcsicmp(L"IDLE_TIME", type) == 0)					// BLOCK 5000
+	else if (_wcsicmp(USTR("IDLE_TIME"), type) == 0)					// BLOCK 5000
 	{
 		m_Type = SysInfoType::IDLE_TIME;
 	}
-	else if (_wcsicmp(L"USER_LOGONTIME", type) == 0)
+	else if (_wcsicmp(USTR("USER_LOGONTIME"), type) == 0)
 	{
 		m_Type = SysInfoType::USER_LOGON_TIME;
 	}
-	else if (_wcsicmp(L"LAST_SLEEP_TIME", type) == 0)
+	else if (_wcsicmp(USTR("LAST_SLEEP_TIME"), type) == 0)
 	{
 		m_Type = SysInfoType::LAST_SLEEP_TIME;
 	}
-	else if (_wcsicmp(L"LAST_WAKE_TIME", type) == 0)
+	else if (_wcsicmp(USTR("LAST_WAKE_TIME"), type) == 0)
 	{
 		m_Type = SysInfoType::LAST_WAKE_TIME;
 	}
 	else
 	{
-		LogErrorF(this, L"SysInfo: SysInfoType=%s is not valid.", type);
+		LogErrorF(this, USTR("SysInfo: SysInfoType=%s is not valid."), type);
 		m_Type = SysInfoType::UNKNOWN;
 	}
 
 	if (m_Type >= SysInfoType::ADAPTER_DESCRIPTION && m_Type <= SysInfoType::GATEWAY_ADDRESS_V6) // BLOCK 3500
 	{
-		UString siData = reader.ReadString<"SysInfoData">(L"BEST");
+		UString siData = reader.ReadString<"SysInfoData">(USTR("BEST"));
 		if (!siData.empty() && !std::all_of(siData.begin(), siData.end(), iswdigit))
 		{
 			m_Data = NetworkUtil::FindBestInterface(siData.c_str());
@@ -309,9 +309,9 @@ void MeasureSysInfo::ReadOptions(ConfigParser::OptionReader& reader)
 			if (m_Data <= 0)
 			{
 				LogNoticeF(this,
-					L"SysInfo: SysInfoData=%i is not valid for SysInfoType=%s, using \"Best\" interface.",
+					USTR("SysInfo: SysInfoData=%i is not valid for SysInfoType=%s, using \"Best\" interface."),
 					m_Data, typeStr.c_str());
-				m_Data = NetworkUtil::FindBestInterface(L"BEST");
+				m_Data = NetworkUtil::FindBestInterface(USTR("BEST"));
 			}
 		}
 	}
@@ -557,7 +557,7 @@ void MeasureSysInfo::UpdateValue()
 			{
 				// NTSTATUS codes:
 				// https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55
-				LogErrorF(this, L"Last %s time error: 0x%08x", isWake ? L"wake" : L"sleep", status);
+				LogErrorF(this, USTR("Last %s time error: 0x%08x"), isWake ? USTR("wake") : USTR("sleep"), status);
 				m_SuppressError = true;
 			}
 		}
@@ -625,11 +625,11 @@ void MeasureSysInfo::UpdateValue()
 				(primaryIndex >= monitorInfo.monitors.size()) ? zeroRect :
 				(m_Type == SysInfoType::SCREEN_SIZE) ? monitorInfo.monitors[primaryIndex].screen :
 				monitorInfo.monitors[primaryIndex].work;
-			_snwprintf_s(buffer, bufferLen, L"%i x %i", rect.right - rect.left, rect.bottom - rect.top);
+			_snwprintf_s(buffer, bufferLen, USTR("%i x %i"), rect.right - rect.left, rect.bottom - rect.top);
 		}
 		break;
 
-		_snwprintf_s(buffer, bufferLen, L"%i x %i",
+		_snwprintf_s(buffer, bufferLen, USTR("%i x %i"),
 			GetSystemMetrics(SM_CXFULLSCREEN), GetSystemMetrics(SM_CYFULLSCREEN));
 		break;
 
@@ -718,8 +718,8 @@ void MeasureSysInfo::UpdateValue()
 				case SysInfoType::MAC_ADDRESS:
 					for (ULONG j = 0; j < table[i].PhysicalAddressLength; ++j)
 					{
-						if (j > 0) m_StringValue += L"-";
-						_snwprintf_s(buffer, bufferLen, L"%02X", table[i].PhysicalAddress[j]);
+						if (j > 0) m_StringValue += USTR("-");
+						_snwprintf_s(buffer, bufferLen, USTR("%02X"), table[i].PhysicalAddress[j]);
 						m_StringValue += buffer;
 					}
 					break;
@@ -747,7 +747,7 @@ void MeasureSysInfo::UpdateValue()
 				if (ipTable->table[i].dwIndex != m_Data) continue;
 
 				DWORD ip = isIpAddress ? ipTable->table[i].dwAddr : ipTable->table[i].dwMask;
-				_snwprintf_s(buffer, bufferLen, L"%i.%i.%i.%i",
+				_snwprintf_s(buffer, bufferLen, USTR("%i.%i.%i.%i"),
 					ip % 256, (ip >> 8) % 256, (ip >> 16) % 256, (ip >> 24) % 256);
 				break;
 			}

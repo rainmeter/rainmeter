@@ -23,7 +23,7 @@ public:
 	FLOAT GetWidth() const { return m_Size.width; }
 	FLOAT GetHeight() const { return m_Size.height; }
 	const UString& GetSource() const { return m_Source; }
-	static bool IsInlineData(UStringView source) { return source.starts_with(L"<svg"); }
+	static bool IsInlineData(UStringView source) { return source.starts_with(USTR("<svg")); }
 
 	HRESULT Load(const Canvas& canvas);
 	HRESULT SetAttribute(const UString& selector, const UString& attribute, const UString& value);

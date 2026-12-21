@@ -90,7 +90,7 @@ void FolderInfo::CalculateSize()
 	while (!folderQueue.empty())
 	{
 		const RawString& ref = folderQueue.front();
-		_snwprintf_s(searchPattern, _countof(searchPattern), L"%s%s", ref.c_str(), L"\\*.*");
+		_snwprintf_s(searchPattern, _countof(searchPattern), USTR("%s%s"), ref.c_str(), USTR("\\*.*"));
 
 		findHandle = FindFirstFile(searchPattern, &findData);
 		if (INVALID_HANDLE_VALUE == findHandle)
@@ -101,8 +101,8 @@ void FolderInfo::CalculateSize()
 
 		do
 		{
-			if (wcscmp(findData.cFileName, L".") == 0 ||
-				wcscmp(findData.cFileName, L"..") == 0)
+			if (wcscmp(findData.cFileName, USTR(".")) == 0 ||
+				wcscmp(findData.cFileName, USTR("..")) == 0)
 			{
 				continue;
 			}
@@ -130,7 +130,7 @@ void FolderInfo::CalculateSize()
 				++m_FolderCount;
 				if (m_IncludeSubFolders)
 				{
-					_snwprintf_s(buffer, _countof(buffer), L"%s\\%s", ref.c_str(), findData.cFileName);
+					_snwprintf_s(buffer, _countof(buffer), USTR("%s\\%s"), ref.c_str(), findData.cFileName);
 					folderQueue.push_back(buffer);
 				}
 			}
@@ -214,17 +214,17 @@ void MeasureFolderInfo::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<Type> s_InfoTypes[] =
 	{
-		{ L"FolderSize", Type::FolderSize },
-		{ L"FolderSizeStr", Type::FolderSize },
-		{ L"FolderCount", Type::FolderCount },
-		{ L"FolderCountStr", Type::FolderCount },
-		{ L"FileCount", Type::FileCount },
-		{ L"FileCountStr", Type::FileCount },
+		{ USTR("FolderSize"), Type::FolderSize },
+		{ USTR("FolderSizeStr"), Type::FolderSize },
+		{ USTR("FolderCount"), Type::FolderCount },
+		{ USTR("FolderCountStr"), Type::FolderCount },
+		{ USTR("FileCount"), Type::FileCount },
+		{ USTR("FileCountStr"), Type::FileCount },
 	};
 	m_Type = reader.ReadEnum<"InfoType">(Type::FileCount, s_InfoTypes);
 
-	const UStringView folder = reader.ReadString<"Folder">(L"", { .sectionVariables = false });
-	if (folder.starts_with(L'['))
+	const UStringView folder = reader.ReadString<"Folder">(USTR(""), { .sectionVariables = false });
+	if (folder.starts_with(USTR('[')))
 	{
 		if (m_Parent)
 		{
@@ -232,7 +232,7 @@ void MeasureFolderInfo::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 
 		// Folder starts with [ so use the ParentMeasure of the referenced section
-		if (m_Skin && folder.length() >= 3 && folder.ends_with(L']'))
+		if (m_Skin && folder.length() >= 3 && folder.ends_with(USTR(']')))
 		{
 			const UStringView name = folder.substr(1, folder.length() - 2);
 			Measure* measure = m_Skin->GetMeasure(name);
@@ -248,7 +248,7 @@ void MeasureFolderInfo::ReadOptions(ConfigParser::OptionReader& reader)
 			}
 		}
 
-		LogWarningF(this, L"Invalid Folder=%.*s", (int)folder.length(), folder.data());
+		LogWarningF(this, USTR("Invalid Folder=%.*s"), (int)folder.length(), folder.data());
 		return;
 	}
 
@@ -264,11 +264,11 @@ void MeasureFolderInfo::ReadOptions(ConfigParser::OptionReader& reader)
 		m_Parent = new FolderInfoParentMeasure(this);
 	}
 
-	UString path = reader.ReadString<"Folder">(L"");
+	UString path = reader.ReadString<"Folder">(USTR(""));
 	GetSkin()->MakePathAbsolute(path);
 	m_Parent->folder.SetPath(path.c_str());
 
-	const WCHAR* filter = reader.ReadString<"RegExpFilter">(L"").c_str();
+	const WCHAR* filter = reader.ReadString<"RegExpFilter">(USTR("")).c_str();
 	m_Parent->folder.SetRegExpFilter(filter);
 
 	m_Parent->folder.SetSubFolders(reader.ReadBool<"IncludeSubFolders">(false));

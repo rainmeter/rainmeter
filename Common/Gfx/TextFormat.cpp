@@ -541,7 +541,7 @@ void TextFormat::SetProperties(
 			dwriteFontStyle,
 			dwriteFontStretch,
 			dwriteFontSize,
-			L"",
+			USTR(""),
 			m_TextFormat.GetAddressOf());
 	}
 
@@ -582,7 +582,7 @@ void TextFormat::SetProperties(
 			dwriteFontStyle,
 			dwriteFontStretch,
 			dwriteFontSize,
-			L"",
+			USTR(""),
 			m_TextFormat.GetAddressOf());
 	}
 
@@ -629,7 +629,7 @@ void TextFormat::SetFontWeight(int weight)
 
 float TextFormat::GetLineGapAdjustment(UStringView str) const
 {
-	return str.find(L'\n') == UStringView::npos ? m_LineGap : 0.0f;
+	return str.find(USTR('\n')) == UStringView::npos ? m_LineGap : 0.0f;
 }
 
 DWRITE_TEXT_METRICS TextFormat::GetMetrics(UStringView str, bool gdiEmulation, float maxWidth)
@@ -637,10 +637,10 @@ DWRITE_TEXT_METRICS TextFormat::GetMetrics(UStringView str, bool gdiEmulation, f
 	const float lineGap = GetLineGapAdjustment(str);
 
 	// GDI+ compatibility: If the last character is a newline, GDI+ measurements seem to ignore it.
-	if (str.length() > 2 && str.back() == L'\n')
+	if (str.length() > 2 && str.back() == USTR('\n'))
 	{
 		str.remove_suffix(1);
-		if (str.back() == L'\r') str.remove_suffix(1);
+		if (str.back() == USTR('\r')) str.remove_suffix(1);
 	}
 
 	const DWRITE_TEXT_RANGE range = { 0, (UINT32)str.length() };

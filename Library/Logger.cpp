@@ -79,7 +79,7 @@ void Logger::DeleteLogFile()
 void Logger::SetLogToFile(bool logToFile)
 {
 	m_LogToFile = logToFile;
-	IniFile::WriteKey(GetRainmeter().GetIniFile(), L"Rainmeter", L"Logging", logToFile ? L"1" : L"0");
+	IniFile::WriteKey(GetRainmeter().GetIniFile(), USTR("Rainmeter"), USTR("Logging"), logToFile ? USTR("1") : USTR("0"));
 }
 
 void Logger::LogInternal(Level level, std::chrono::system_clock::time_point timestamp, const WCHAR* source, const WCHAR* msg)
@@ -92,7 +92,7 @@ void Logger::LogInternal(Level level, std::chrono::system_clock::time_point time
 	size_t len = _snwprintf_s(
 		timestampSz,
 		_TRUNCATE,
-		L"%02i:%02i:%02i.%03llu",
+		USTR("%02i:%02i:%02i.%03llu"),
 		time->tm_hour,
 		time->tm_min,
 		time->tm_sec,
@@ -116,19 +116,19 @@ void Logger::WriteToLogFile(const Entry& entry)
 #endif
 
 	const WCHAR* levelSz =
-		(entry.level == Level::Error) ? L"ERRO" :
-		(entry.level == Level::Warning) ? L"WARN" :
-		(entry.level == Level::Notice) ? L"NOTE" :
-		L"DBUG";
+		(entry.level == Level::Error) ? USTR("ERRO") :
+		(entry.level == Level::Warning) ? USTR("WARN") :
+		(entry.level == Level::Notice) ? USTR("NOTE") :
+		USTR("DBUG");
 
 	UString message = levelSz;
-	message += L" (";
+	message += USTR(" (");
 	message.append(entry.timestamp);
-	message += L") ";
+	message += USTR(") ");
 	message += entry.source;
-	message += L": ";
+	message += USTR(": ");
 	message += entry.message;
-	message += L'\n';
+	message += USTR('\n');
 
 #ifdef _DEBUG
 	_RPTW0(_CRT_WARN, message.c_str());
@@ -143,7 +143,7 @@ void Logger::WriteToLogFile(const Entry& entry)
 	}
 	else
 	{
-		FILE* file = _wfopen(filePath, L"a+, ccs=UTF-8");
+		FILE* file = _wfopen(filePath, USTR("a+, ccs=UTF-8"));
 		if (file)
 		{
 			fputws(message.c_str(), file);
@@ -227,7 +227,7 @@ void Logger::LogVF(Level level, const WCHAR* source, const WCHAR* format, va_lis
 	if (errno != 0)
 	{
 		level = Level::Error;
-		_snwprintf_s(buffer, bufSize, _TRUNCATE, L"Internal error: %s", format);
+		_snwprintf_s(buffer, bufSize, _TRUNCATE, USTR("Internal error: %s"), format);
 	}
 
 	_set_thread_local_invalid_parameter_handler(oldHandler);
@@ -250,12 +250,12 @@ UString GetSectionSourceString(Section* section)
 		if (skin)
 		{
 			source = skin->GetSkinPath();
-			source += L" - ";
+			source += USTR(" - ");
 		}
 
-		source += L'[';
+		source += USTR('[');
 		source += section->GetOriginalName();
-		source += L']';
+		source += USTR(']');
 	}
 	return source;
 }
@@ -290,9 +290,9 @@ void Logger::LogSkinSVF(Logger::Level level, Skin* skin, const WCHAR* section, c
 		source = skin->GetSkinPath();
 		if (section)
 		{
-			source += L" - [";
+			source += USTR(" - [");
 			source += section;
-			source += L']';
+			source += USTR(']');
 		}
 	}
 	GetLogger().LogVF(level, source.c_str(), format, args);

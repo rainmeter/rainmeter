@@ -16,7 +16,7 @@ MeasureLoop::MeasureLoop(Skin* skin, const WCHAR* name) : Measure(skin, name),
 {
 	static const bool s_BangsRegistered = []()
 	{
-		REGISTER_MEASURE_BANG(MeasureLoop, Reset, L"Loop:Reset");
+		REGISTER_MEASURE_BANG(MeasureLoop, Reset, USTR("Loop:Reset"));
 		return true;
 	} ();
 }
@@ -119,11 +119,11 @@ void MeasureLoop::Reset()
 
 void MeasureLoop::Command(const UString& command)
 {
-	if (_wcsicmp(command.c_str(), L"Reset") == 0)
+	if (_wcsicmp(command.c_str(), USTR("Reset")) == 0)
 	{
 		Reset();
 		return;
 	}
 
-	LogWarningF(this, L"!CommandMeasure: Not supported");
+	LogWarningF(this, USTR("!CommandMeasure: Not supported"));
 }

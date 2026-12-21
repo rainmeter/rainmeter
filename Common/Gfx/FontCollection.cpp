@@ -97,8 +97,8 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 		if (count == 0)
 		{
 			families = isSystemCollection ?
-				L"Font Enumeration: No installed fonts found" :
-				L"Font Enumeration: No fonts found";
+				USTR("Font Enumeration: No installed fonts found") :
+				USTR("Font Enumeration: No fonts found");
 			return false;
 		}
 
@@ -108,7 +108,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 			HRESULT hr = collection->GetFontFamily(i, &family);
 			if (FAILED(hr))
 			{
-				families = L"Font Enumeration: GetFontFamily failed";
+				families = USTR("Font Enumeration: GetFontFamily failed");
 				return false;
 			}
 
@@ -116,7 +116,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 			hr = family->GetFamilyNames(&familyNames);
 			if (FAILED(hr))
 			{
-				families = L"Font Enumeration: GetFamilyNames failed";
+				families = USTR("Font Enumeration: GetFamilyNames failed");
 				return false;
 			}
 
@@ -125,10 +125,10 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 			UString familyName;
 
 			// Find the English entry first
-			hr = familyNames->FindLocaleName(L"en-us", &index, &exists);
+			hr = familyNames->FindLocaleName(USTR("en-us"), &index, &exists);
 			if (FAILED(hr))
 			{
-				families = L"Font Enumeration: FindLocaleName failed (\"en-us\" locale)";
+				families = USTR("Font Enumeration: FindLocaleName failed (\"en-us\" locale)");
 				return false;
 			}
 
@@ -141,11 +141,11 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 					hr = familyNames->FindLocaleName(localeName, &index, &exists);
 					if (FAILED(hr))
 					{
-						families = L"Font Enumeration: FindLocaleName failed (user default locale)";
+						families = USTR("Font Enumeration: FindLocaleName failed (user default locale)");
 						return false;
 					}
 
-					familyName = L'*';
+					familyName = USTR('*');
 				}
 			}
 
@@ -154,14 +154,14 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 				// Since there is neither an English name entry, nor an entry
 				// in the users locale, just return the first entry's name
 				index = 0;
-				familyName = L"**";
+				familyName = USTR("**");
 			}
 
 			WCHAR name[nameSize + 3] = { 0 };
 			hr = familyNames->GetString(index, name, nameSize);
 			if (FAILED(hr))
 			{
-				families = L"Font Enumeration: GetString failed";
+				families = USTR("Font Enumeration: GetString failed");
 				return false;
 			}
 
@@ -179,7 +179,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 					// Sometimes a font is locked by another application resulting in error: DWRITE_E_FILEACCESS
 					// In this case, log the family name and index and move to the next font
 					WCHAR tmp[nameSize + 80] = { 0 };
-					_snwprintf_s(tmp, _TRUNCATE, L"%s (error=0x%.8X, family=%d, index=%d)***", name, hr, index, j);
+					_snwprintf_s(tmp, _TRUNCATE, USTR("%s (error=0x%.8X, family=%d, index=%d)***"), name, hr, index, j);
 					familyList.emplace_back(tmp);
 					++lockedEntries;
 					continue;
@@ -198,7 +198,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 				UString faceName;
 
 				// Find the English entry first
-				hr = faceNames->FindLocaleName(L"en-us", &faceIndex, &faceExists);
+				hr = faceNames->FindLocaleName(USTR("en-us"), &faceIndex, &faceExists);
 				if (FAILED(hr)) continue;
 
 				if (!faceExists)
@@ -210,7 +210,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 						hr = faceNames->FindLocaleName(localeName, &faceIndex, &faceExists);
 						if (FAILED(hr)) continue;
 
-						faceName = L'*';
+						faceName = USTR('*');
 					}
 				}
 
@@ -219,20 +219,20 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 					// Since there is neither an English name entry, nor an entry
 					// in the users locale, just return the first entry's name
 					faceIndex = 0;
-					faceName = L"**";
+					faceName = USTR("**");
 				}
 
 				WCHAR fName[nameSize + 3] = { 0 };
 				hr = faceNames->GetString(faceIndex, fName, nameSize);
 				if (FAILED(hr))
 				{
-					families = L"Face Enumeration: GetString failed";
+					families = USTR("Face Enumeration: GetString failed");
 					return false;
 				}
 
 				// Insert family name first, then font face (before locale flags)
 				faceName.insert(0, fName);
-				faceName.insert(0, L" ");
+				faceName.insert(0, USTR(" "));
 				faceName.insert(0, name);
 				familyList.push_back(faceName);
 			}
@@ -248,13 +248,13 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 		for (size_t i = 0, size = familyList.size(); i < size; ++i)
 		{
 			families += familyList[i];
-			if (i < (size - 1)) families += L", ";
+			if (i < (size - 1)) families += USTR(", ");
 		}
 
 		return true;
 	}
 
-	families = L"Font Enumeration: Font collection is not initialized";
+	families = USTR("Font Enumeration: Font collection is not initialized");
 	return false;
 }
 

@@ -8,7 +8,7 @@
 
 static bool IsIgnoredRootFolder(const WCHAR* folder)
 {
-	static constexpr std::array<LPCWSTR, 3> ignoredFolders = { L"@Backup", L"Backup", L"@Vault" };
+	static constexpr std::array<LPCWSTR, 3> ignoredFolders = { USTR("@Backup"), USTR("Backup"), USTR("@Vault") };
 	return std::find_if(ignoredFolders.begin(), ignoredFolders.end(), [folder](LPCWSTR ignoredFolder) { return _wcsicmp(folder, ignoredFolder) == 0; }) != ignoredFolders.end();
 }
 
@@ -28,7 +28,7 @@ UString SkinRegistry::GetFolderPath(int folderIndex) const
 			--index;
 		}
 
-		path.insert(0, L"\\");
+		path.insert(0, USTR("\\"));
 		path.insert(0, m_Folders[index].name);
 	}
 	return path;
@@ -43,7 +43,7 @@ int SkinRegistry::FindFolderIndex(UString folderPath) const
 
 	const WCHAR* path = folderPath.c_str();
 	int len = 0;
-	while (path[len] && path[len] != L'\\') ++len;
+	while (path[len] && path[len] != USTR('\\')) ++len;
 
 	int level = 1;
 	for (int i = 0, isize = (int)m_Folders.size(); i < isize; ++i)
@@ -58,7 +58,7 @@ int SkinRegistry::FindFolderIndex(UString folderPath) const
 				{
 					++path;	// Skip backslash
 					len = 0;
-					while (path[len] && path[len] != L'\\') ++len;
+					while (path[len] && path[len] != USTR('\\')) ++len;
 				}
 				else
 				{
@@ -130,7 +130,7 @@ void SkinRegistry::Populate(const UString& path, std::vector<UString>& favorites
 	}
 
 	m_Folders.clear();
-	PopulateRecursive(path, favorites, L"", 0, 0);
+	PopulateRecursive(path, favorites, USTR(""), 0, 0);
 }
 
 void SkinRegistry::PopulateChanged(const UString& path, std::vector<UString>& favorites)
@@ -167,12 +167,12 @@ void SkinRegistry::HandleDirectoryChange(const WCHAR* path, DWORD action, DWORD 
 	if (action == FILE_ACTION_MODIFIED) return;
 
 	const WCHAR* relativePath = path + m_ChangeWatcher->GetPath().length();
-	const WCHAR* ext = wcsrchr(relativePath, L'.');
-	const bool iniChanged = ext && _wcsicmp(ext, L".ini") == 0;
+	const WCHAR* ext = wcsrchr(relativePath, USTR('.'));
+	const bool iniChanged = ext && _wcsicmp(ext, USTR(".ini")) == 0;
 	const bool directoryChanged = (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 	if (!iniChanged && !directoryChanged) return;
 
-	const WCHAR* separator = wcschr(relativePath, L'\\');
+	const WCHAR* separator = wcschr(relativePath, USTR('\\'));
 	const UString directory(relativePath, separator ? separator - relativePath : wcslen(relativePath));
 	if (directory.empty() || (!separator && !directoryChanged) || IsIgnoredRootFolder(directory.c_str())) return;
 
@@ -186,7 +186,7 @@ bool SkinRegistry::HasChanges(UString folderPath)
 	if (folderPath.empty()) return !m_ChangedRootFolders.empty();
 
 	PathUtil::RemoveLeadingAndTrailingBackslash(folderPath);
-	const size_t separator = folderPath.find(L'\\');
+	const size_t separator = folderPath.find(USTR('\\'));
 	if (separator != UString::npos) folderPath.resize(separator);
 	return std::find_if(m_ChangedRootFolders.begin(), m_ChangedRootFolders.end(), [&](const UString& folder) { return _wcsicmp(folder.c_str(), folderPath.c_str()) == 0; }) != m_ChangedRootFolders.end();
 }
@@ -222,7 +222,7 @@ int SkinRegistry::PopulateRecursive(const UString& path, std::vector<UString>& f
 
 	// Find all .ini files and subfolders
 	UString filter = path + base;
-	filter += L"\\*";
+	filter += USTR("\\*");
 
 	hSearch = FindFirstFileEx(
 		filter.c_str(),
@@ -249,7 +249,7 @@ int SkinRegistry::PopulateRecursive(const UString& path, std::vector<UString>& f
 			{
 				if (!PathUtil::IsDotOrDotDot(fileData.cFileName) &&
 					!(level == 0 && IsIgnoredRootFolder(fileData.cFileName)) &&
-					!(level == 1 && wcscmp(L"@Resources", fileData.cFileName) == 0))
+					!(level == 1 && wcscmp(USTR("@Resources"), fileData.cFileName) == 0))
 				{
 					subfolders.push_back(filename);
 				}
@@ -258,10 +258,10 @@ int SkinRegistry::PopulateRecursive(const UString& path, std::vector<UString>& f
 			{
 				// Check whether the extension is ".ini"
 				size_t filenameLen = filename.size();
-				if (filenameLen >= 4 && _wcsicmp(fileData.cFileName + (filenameLen - 4), L".ini") == 0)
+				if (filenameLen >= 4 && _wcsicmp(fileData.cFileName + (filenameLen - 4), USTR(".ini")) == 0)
 				{
 					File file(filename);
-					UString temp = base + L'\\';
+					UString temp = base + USTR('\\');
 					temp += filename;
 
 					for (const auto& favorite : favorites)
@@ -279,7 +279,7 @@ int SkinRegistry::PopulateRecursive(const UString& path, std::vector<UString>& f
 
 							for (int i = level; i > 1; --i)
 							{
-								pos = temp.rfind(L'\\');
+								pos = temp.rfind(USTR('\\'));
 								prevConfig.assign(temp, 0, pos);
 								prevFolder = FindFolder(prevConfig);
 
@@ -313,7 +313,7 @@ int SkinRegistry::PopulateRecursive(const UString& path, std::vector<UString>& f
 			}
 			else
 			{
-				UString::size_type pos = base.rfind(L'\\') + 1;
+				UString::size_type pos = base.rfind(USTR('\\')) + 1;
 				folder.name.assign(base, pos, base.length() - pos);
 			}
 
@@ -323,7 +323,7 @@ int SkinRegistry::PopulateRecursive(const UString& path, std::vector<UString>& f
 
 	if (level != 0)
 	{
-		base += L'\\';
+		base += USTR('\\');
 	}
 
 	if (!subfolders.empty())
@@ -391,7 +391,7 @@ std::vector<UString> SkinRegistry::ValidateFavorites()
 
 				indexes = FindIndexesForID((*folder).baseID);
 				favorite = GetFolderPath(indexes.folder);
-				favorite += L'\\';
+				favorite += USTR('\\');
 				favorite += (*file).filename;
 				newFavorites.emplace(newFavorites.begin(), favorite);
 			}

@@ -152,9 +152,9 @@ public:
 	LocaleData(UStringView name, bool userDefault) :
 		m_Locale(nullptr),
 		m_Name(userDefault ? UString() : UString(name)),
-		m_IsCLocale(!userDefault && StringUtil::EqualsIgnoreCase(name, L"C"))
+		m_IsCLocale(!userDefault && StringUtil::EqualsIgnoreCase(name, USTR("C")))
 	{
-		const UString localeName = userDefault ? L"" : UString(name);
+		const UString localeName = userDefault ? USTR("") : UString(name);
 		m_Locale = _wcreate_locale(LC_ALL, localeName.c_str());
 		if (!m_Locale) return;
 
@@ -199,8 +199,8 @@ private:
 			value.tm_mon = 0;
 			value.tm_mday = 7 + index;
 			value.tm_wday = index;
-			m_Weekdays[index] = Format(L"%A", value);
-			m_AbbreviatedWeekdays[index] = Format(L"%a", value);
+			m_Weekdays[index] = Format(USTR("%A"), value);
+			m_AbbreviatedWeekdays[index] = Format(USTR("%a"), value);
 		}
 
 		for (int index = 0; index < 12; ++index)
@@ -209,16 +209,16 @@ private:
 			value.tm_year = 124;
 			value.tm_mon = index;
 			value.tm_mday = 1;
-			m_Months[index] = Format(L"%B", value);
-			m_AbbreviatedMonths[index] = Format(L"%b", value);
+			m_Months[index] = Format(USTR("%B"), value);
+			m_AbbreviatedMonths[index] = Format(USTR("%b"), value);
 		}
 
 		tm morning = {};
 		morning.tm_hour = 1;
 		tm evening = {};
 		evening.tm_hour = 13;
-		m_AmPm[0] = Format(L"%p", morning);
-		m_AmPm[1] = Format(L"%p", evening);
+		m_AmPm[0] = Format(USTR("%p"), morning);
+		m_AmPm[1] = Format(USTR("%p"), evening);
 	}
 
 	_locale_t m_Locale;
@@ -233,7 +233,7 @@ private:
 
 void AppendFormatLiteral(UString& result, WCHAR character)
 {
-	if (character == L'%') result += L"%%";
+	if (character == USTR('%')) result += USTR("%%");
 	else result += character;
 }
 
@@ -247,11 +247,11 @@ UString ConvertWindowsFormatToCrtFormat(UStringView format)
 
 		// Text inside single quotes is literal. Two adjacent quotes produce one literal quote,
 		// including outside a quoted section.
-		if (character == L'\'')
+		if (character == USTR('\''))
 		{
-			if (index + 1 < format.size() && format[index + 1] == L'\'')
+			if (index + 1 < format.size() && format[index + 1] == USTR('\''))
 			{
-				AppendFormatLiteral(result, L'\'');
+				AppendFormatLiteral(result, USTR('\''));
 				++index;
 			}
 			else
@@ -263,7 +263,7 @@ UString ConvertWindowsFormatToCrtFormat(UStringView format)
 		}
 
 		// Windows also permits a backslash to escape the character that follows it.
-		if (character == L'\\' && index + 1 < format.size())
+		if (character == USTR('\\') && index + 1 < format.size())
 		{
 			AppendFormatLiteral(result, format[++index]);
 			continue;
@@ -271,7 +271,7 @@ UString ConvertWindowsFormatToCrtFormat(UStringView format)
 
 		// A percent sign must be doubled so that wcsftime emits it instead of treating it as
 		// the start of a directive.
-		if (quoted || !wcschr(L"dMyHhmstg", character))
+		if (quoted || !wcschr(USTR("dMyHhmstg"), character))
 		{
 			AppendFormatLiteral(result, character);
 			continue;
@@ -285,40 +285,40 @@ UString ConvertWindowsFormatToCrtFormat(UStringView format)
 
 		switch (character)
 		{
-		case L'd':
-			result += count >= 4 ? L"%A" : count == 3 ? L"%a" : L"%d";
+		case USTR('d'):
+			result += count >= 4 ? USTR("%A") : count == 3 ? USTR("%a") : USTR("%d");
 			break;
 
-		case L'M':
-			result += count >= 4 ? L"%B" : count == 3 ? L"%b" : L"%m";
+		case USTR('M'):
+			result += count >= 4 ? USTR("%B") : count == 3 ? USTR("%b") : USTR("%m");
 			break;
 
-		case L'y':
-			result += count <= 2 ? L"%y" : L"%Y";
+		case USTR('y'):
+			result += count <= 2 ? USTR("%y") : USTR("%Y");
 			break;
 
-		case L'H':
-			result += L"%H";
+		case USTR('H'):
+			result += USTR("%H");
 			break;
 
-		case L'h':
-			result += L"%I";
+		case USTR('h'):
+			result += USTR("%I");
 			break;
 
-		case L'm':
-			result += L"%M";
+		case USTR('m'):
+			result += USTR("%M");
 			break;
 
-		case L's':
-			result += L"%S";
+		case USTR('s'):
+			result += USTR("%S");
 			break;
 
-		case L't':
-			result += L"%p";
+		case USTR('t'):
+			result += USTR("%p");
 			break;
 
-		case L'g':
-			result += L"%EC";
+		case USTR('g'):
+			result += USTR("%EC");
 			break;
 		}
 	}
@@ -328,44 +328,44 @@ UString ConvertWindowsFormatToCrtFormat(UStringView format)
 
 UString LocaleData::GetCompositeFormat(WCHAR directive, WCHAR modifier) const
 {
-	if (directive == L'r') return L"%I:%M:%S %p";
+	if (directive == USTR('r')) return USTR("%I:%M:%S %p");
 
-	const bool longDate = modifier == L'#';
+	const bool longDate = modifier == USTR('#');
 	if (m_IsCLocale)
 	{
 		switch (directive)
 		{
-		case L'c':
-			return longDate ? L"%A, %B %d, %Y, %H:%M:%S" : L"%a %b %e %H:%M:%S %Y";
+		case USTR('c'):
+			return longDate ? USTR("%A, %B %d, %Y, %H:%M:%S") : USTR("%a %b %e %H:%M:%S %Y");
 
-		case L'x':
-			return longDate ? L"%A, %B %d, %Y" : L"%m/%d/%y";
+		case USTR('x'):
+			return longDate ? USTR("%A, %B %d, %Y") : USTR("%m/%d/%y");
 
-		case L'X':
-			return L"%H:%M:%S";
+		case USTR('X'):
+			return USTR("%H:%M:%S");
 		}
 	}
 
 	WCHAR buffer[128] = {};
-	const LCTYPE type = directive == L'X' ? LOCALE_STIMEFORMAT : longDate ? LOCALE_SLONGDATE : LOCALE_SSHORTDATE;
+	const LCTYPE type = directive == USTR('X') ? LOCALE_STIMEFORMAT : longDate ? LOCALE_SLONGDATE : LOCALE_SSHORTDATE;
 	const WCHAR* localeName = m_Name.empty() ? LOCALE_NAME_USER_DEFAULT : m_Name.c_str();
 	if (GetLocaleInfoEx(localeName, type, buffer, _countof(buffer)) == 0)
 	{
-		if (directive == L'c') return L"%a %b %e %H:%M:%S %Y";
-		if (directive == L'x') return L"%m/%d/%y";
-		return L"%H:%M:%S";
+		if (directive == USTR('c')) return USTR("%a %b %e %H:%M:%S %Y");
+		if (directive == USTR('x')) return USTR("%m/%d/%y");
+		return USTR("%H:%M:%S");
 	}
 
 	UString format = ConvertWindowsFormatToCrtFormat(buffer);
-	if (directive == L'c')
+	if (directive == USTR('c'))
 	{
 		WCHAR timeBuffer[128] = {};
 		if (GetLocaleInfoEx(localeName, LOCALE_STIMEFORMAT, timeBuffer, _countof(timeBuffer)) == 0)
 		{
-			return L"%a %b %e %H:%M:%S %Y";
+			return USTR("%a %b %e %H:%M:%S %Y");
 		}
 
-		format += longDate ? L", " : L" ";
+		format += longDate ? USTR(", ") : USTR(" ");
 		format += ConvertWindowsFormatToCrtFormat(timeBuffer);
 	}
 
@@ -463,7 +463,7 @@ private:
 		for (size_t index = 0; index < format.size(); ++index)
 		{
 			const WCHAR character = format[index];
-			if (character != L'%')
+			if (character != USTR('%'))
 			{
 				if (m_Locale.IsSpace(character))
 				{
@@ -480,7 +480,7 @@ private:
 			if (++index >= format.size()) return InvalidFormat();
 
 			WCHAR modifier = 0;
-			if (format[index] == L'#' || format[index] == L'E' || format[index] == L'O')
+			if (format[index] == USTR('#') || format[index] == USTR('E') || format[index] == USTR('O'))
 			{
 				modifier = format[index++];
 				if (index >= format.size()) return InvalidFormat();
@@ -523,9 +523,9 @@ private:
 		{
 			int digit = -1;
 			const WCHAR character = m_Value[m_Position];
-			if (character >= L'0' && character <= L'9')
+			if (character >= USTR('0') && character <= USTR('9'))
 			{
-				digit = character - L'0';
+				digit = character - USTR('0');
 			}
 			else if (alternative)
 			{
@@ -587,16 +587,16 @@ private:
 
 	bool ParseComposite(WCHAR directive, WCHAR modifier, int depth)
 	{
-		LocaleData& locale = modifier == L'E' ? m_SystemLocale : m_Locale;
+		LocaleData& locale = modifier == USTR('E') ? m_SystemLocale : m_Locale;
 		const UString format = locale.GetCompositeFormat(directive, modifier);
 		if (format.empty()) return false;
 
 		std::array<UString, 4> formats = { format, {}, {}, {} };
-		if (directive == L'c' && modifier == L'#' && locale.IsCLocale())
+		if (directive == USTR('c') && modifier == USTR('#') && locale.IsCLocale())
 		{
-			formats[1] = L"%A, %B %d, %Y %H:%M:%S";
-			formats[2] = L"%A, %B %d, %Y, %I:%M:%S %p";
-			formats[3] = L"%A, %B %d, %Y %I:%M:%S %p";
+			formats[1] = USTR("%A, %B %d, %Y %H:%M:%S");
+			formats[2] = USTR("%A, %B %d, %Y, %I:%M:%S %p");
+			formats[3] = USTR("%A, %B %d, %Y %I:%M:%S %p");
 		}
 
 		const size_t startPosition = m_Position;
@@ -616,7 +616,7 @@ private:
 
 	bool TryParseAlternativeYear(WCHAR directive)
 	{
-		const WCHAR* pattern = directive == L'C' ? L"gg" : directive == L'y' ? L"yy" : L"gg y";
+		const WCHAR* pattern = directive == USTR('C') ? USTR("gg") : directive == USTR('y') ? USTR("yy") : USTR("gg y");
 		size_t bestLength = 0;
 		std::vector<int> matchingYears;
 		for (int year = 1601; year <= 9999; ++year)
@@ -673,11 +673,11 @@ private:
 	{
 		if (!modifier) return true;
 
-		if (modifier == L'#') return wcschr(L"cdHIjmMSUwWxyY", directive) != nullptr;
+		if (modifier == USTR('#')) return wcschr(USTR("cdHIjmMSUwWxyY"), directive) != nullptr;
 
-		if (modifier == L'E') return wcschr(L"cCxXyY", directive) != nullptr;
+		if (modifier == USTR('E')) return wcschr(USTR("cCxXyY"), directive) != nullptr;
 
-		if (modifier == L'O') return wcschr(L"deHImMSuUVwWy", directive) != nullptr;
+		if (modifier == USTR('O')) return wcschr(USTR("deHImMSuUVwWy"), directive) != nullptr;
 
 		return false;
 	}
@@ -686,122 +686,122 @@ private:
 	{
 		if (!IsLegalModifier(directive, modifier)) return InvalidFormat();
 
-		const bool alternative = modifier == L'O';
+		const bool alternative = modifier == USTR('O');
 		int value = 0;
 
 		switch (directive)
 		{
-		case L'%':
-			return !modifier && ConsumeLiteral(L'%');
+		case USTR('%'):
+			return !modifier && ConsumeLiteral(USTR('%'));
 
-		case L'a':
-		case L'A':
-			if (!MatchNames(m_Locale.GetWeekdays(directive == L'a'), m_Locale.GetWeekdays(directive != L'a'), value)) return false;
+		case USTR('a'):
+		case USTR('A'):
+			if (!MatchNames(m_Locale.GetWeekdays(directive == USTR('a')), m_Locale.GetWeekdays(directive != USTR('a')), value)) return false;
 
 			return SetField(m_Fields.weekday, value) || Mismatch();
 
-		case L'b':
-		case L'B':
-		case L'h':
-			if (!MatchNames(m_Locale.GetMonths(directive != L'B'), m_Locale.GetMonths(directive == L'B'), value)) return false;
+		case USTR('b'):
+		case USTR('B'):
+		case USTR('h'):
+			if (!MatchNames(m_Locale.GetMonths(directive != USTR('B')), m_Locale.GetMonths(directive == USTR('B')), value)) return false;
 
 			return SetField(m_Fields.month, value + 1) || Mismatch();
 
-		case L'c':
-		case L'x':
-		case L'X':
+		case USTR('c'):
+		case USTR('x'):
+		case USTR('X'):
 			return ParseComposite(directive, modifier, depth);
 
-		case L'C':
-			if (modifier == L'E' && TryParseAlternativeYear(directive)) return true;
+		case USTR('C'):
+			if (modifier == USTR('E') && TryParseAlternativeYear(directive)) return true;
 
-			return ConsumeField(m_Fields.century, 0, 99, 2, alternative || modifier == L'E');
+			return ConsumeField(m_Fields.century, 0, 99, 2, alternative || modifier == USTR('E'));
 
-		case L'd':
-		case L'e':
-			if (directive == L'e' && m_Position < m_Value.size() && m_Value[m_Position] == L' ') ++m_Position;
+		case USTR('d'):
+		case USTR('e'):
+			if (directive == USTR('e') && m_Position < m_Value.size() && m_Value[m_Position] == USTR(' ')) ++m_Position;
 			return ConsumeField(m_Fields.day, 1, 31, 2, alternative);
 
-		case L'D':
-			return !modifier && ParseFormat(L"%m/%d/%y", depth + 1);
+		case USTR('D'):
+			return !modifier && ParseFormat(USTR("%m/%d/%y"), depth + 1);
 
-		case L'F':
-			return !modifier && ParseFormat(L"%Y-%m-%d", depth + 1);
+		case USTR('F'):
+			return !modifier && ParseFormat(USTR("%Y-%m-%d"), depth + 1);
 
-		case L'g':
+		case USTR('g'):
 			return ConsumeField(m_Fields.isoYearWithinCentury, 0, 99, 2, alternative);
 
-		case L'G':
+		case USTR('G'):
 			return ConsumeField(m_Fields.isoYear, 0, 9999, 4, alternative);
 
-		case L'H':
+		case USTR('H'):
 			return ConsumeField(m_Fields.hour24, 0, 23, 2, alternative);
 
-		case L'I':
+		case USTR('I'):
 			return ConsumeField(m_Fields.hour12, 1, 12, 2, alternative);
 
-		case L'j':
+		case USTR('j'):
 			return ConsumeField(m_Fields.ordinal, 1, 366, 3, alternative);
 
-		case L'm':
+		case USTR('m'):
 			return ConsumeField(m_Fields.month, 1, 12, 2, alternative);
 
-		case L'M':
+		case USTR('M'):
 			return ConsumeField(m_Fields.minute, 0, 59, 2, alternative);
 
-		case L'n':
-		case L't':
+		case USTR('n'):
+		case USTR('t'):
 			ConsumeWhitespace();
 			return true;
 
-		case L'p':
+		case USTR('p'):
 			if (!MatchNames(m_Locale.GetAmPm(), {}, value)) return false;
 
 			return SetField(m_Fields.amPm, value) || Mismatch();
 
-		case L'r':
+		case USTR('r'):
 			return ParseComposite(directive, modifier, depth);
 
-		case L'R':
-			return !modifier && ParseFormat(L"%H:%M", depth + 1);
+		case USTR('R'):
+			return !modifier && ParseFormat(USTR("%H:%M"), depth + 1);
 
-		case L'S':
+		case USTR('S'):
 			return ConsumeField(m_Fields.second, 0, 59, 2, alternative);
 
-		case L'T':
-			return !modifier && ParseFormat(L"%H:%M:%S", depth + 1);
+		case USTR('T'):
+			return !modifier && ParseFormat(USTR("%H:%M:%S"), depth + 1);
 
-		case L'u':
+		case USTR('u'):
 			if (!ConsumeNumber(1, 7, 1, value, alternative)) return false;
 
 			return (SetField(m_Fields.isoWeekday, value) && SetField(m_Fields.weekday, value % 7)) || Mismatch();
 
-		case L'U':
+		case USTR('U'):
 			return ConsumeField(m_Fields.weekU, 0, 53, 2, alternative);
 
-		case L'V':
+		case USTR('V'):
 			return ConsumeField(m_Fields.isoWeek, 1, 53, 2, alternative);
 
-		case L'w':
+		case USTR('w'):
 			return ConsumeField(m_Fields.weekday, 0, 6, 1, alternative);
 
-		case L'W':
+		case USTR('W'):
 			return ConsumeField(m_Fields.weekW, 0, 53, 2, alternative);
 
-		case L'y':
-			if (modifier == L'E' && m_Fields.alternativeYears && TryParseAlternativeYear(directive)) return true;
+		case USTR('y'):
+			if (modifier == USTR('E') && m_Fields.alternativeYears && TryParseAlternativeYear(directive)) return true;
 
-			return ConsumeField(m_Fields.yearWithinCentury, 0, 99, 2, alternative || modifier == L'E');
+			return ConsumeField(m_Fields.yearWithinCentury, 0, 99, 2, alternative || modifier == USTR('E'));
 
-		case L'Y':
-			if (modifier == L'E' && TryParseAlternativeYear(directive)) return true;
+		case USTR('Y'):
+			if (modifier == USTR('E') && TryParseAlternativeYear(directive)) return true;
 
-			return ConsumeField(m_Fields.year, 0, 9999, 4, alternative || modifier == L'E');
+			return ConsumeField(m_Fields.year, 0, 9999, 4, alternative || modifier == USTR('E'));
 
-		case L'z':
+		case USTR('z'):
 			return !modifier && ParseUtcOffset();
 
-		case L'Z':
+		case USTR('Z'):
 			return !modifier && ParseTimeZoneName();
 
 		default:
@@ -811,18 +811,18 @@ private:
 
 	bool ParseUtcOffset()
 	{
-		if (m_Position >= m_Value.size() || (m_Value[m_Position] != L'+' && m_Value[m_Position] != L'-')) return Mismatch();
+		if (m_Position >= m_Value.size() || (m_Value[m_Position] != USTR('+') && m_Value[m_Position] != USTR('-'))) return Mismatch();
 
-		const bool negative = m_Value[m_Position++] == L'-';
+		const bool negative = m_Value[m_Position++] == USTR('-');
 		if (m_Value.size() - m_Position < 4) return Mismatch();
 
 		for (size_t index = 0; index < 4; ++index)
 		{
-			if (m_Value[m_Position + index] < L'0' || m_Value[m_Position + index] > L'9') return Mismatch();
+			if (m_Value[m_Position + index] < USTR('0') || m_Value[m_Position + index] > USTR('9')) return Mismatch();
 		}
 
-		const int hours = (m_Value[m_Position] - L'0') * 10 + m_Value[m_Position + 1] - L'0';
-		const int minutes = (m_Value[m_Position + 2] - L'0') * 10 + m_Value[m_Position + 3] - L'0';
+		const int hours = (m_Value[m_Position] - USTR('0')) * 10 + m_Value[m_Position + 1] - USTR('0');
+		const int minutes = (m_Value[m_Position + 2] - USTR('0')) * 10 + m_Value[m_Position + 3] - USTR('0');
 		if (hours > 23 || minutes > 59) return Mismatch();
 
 		m_Position += 4;
@@ -842,8 +842,8 @@ private:
 		const Candidate candidates[] = {
 			{ zone.StandardName, -(zone.Bias + zone.StandardBias) },
 			{ zone.DaylightName, -(zone.Bias + zone.DaylightBias) },
-			{ L"UTC", 0 },
-			{ L"GMT", 0 }
+			{ USTR("UTC"), 0 },
+			{ USTR("GMT"), 0 }
 		};
 
 		size_t bestLength = 0;
@@ -1050,7 +1050,7 @@ void RefreshNativeDigits()
 
 ParseResult Parse(UStringView value, UStringView format, UStringView locale, MatchMode matchMode)
 {
-	const bool userDefault = StringUtil::EqualsIgnoreCase(locale, L"local");
+	const bool userDefault = StringUtil::EqualsIgnoreCase(locale, USTR("local"));
 	LocaleData selectedLocale(userDefault ? UStringView() : locale, userDefault);
 	if (!selectedLocale.IsValid())
 	{

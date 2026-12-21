@@ -8,7 +8,7 @@
 #include "../Common/Gfx/Canvas.h"
 
 MeterBitmap::MeterBitmap(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Image(L"BitmapImage", nullptr, true, skin),
+	m_Image(USTR("BitmapImage"), nullptr, true, skin),
 	m_ZeroFrame(false),
 	m_FrameCount(1),
 	m_TransitionFrameCount(0),
@@ -163,7 +163,7 @@ void MeterBitmap::ReadOptions(ConfigParser::OptionReader& reader)
 
 	Meter::ReadOptions(reader);
 
-	reader.ReadString<"BitmapImage">(m_ImageName, L"");
+	reader.ReadString<"BitmapImage">(m_ImageName, USTR(""));
 	if (!m_ImageName.empty())
 	{
 		// Read tinting options
@@ -181,9 +181,9 @@ void MeterBitmap::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<METER_ALIGNMENT> s_Aligns[] =
 	{
-		{ L"LEFT", ALIGN_LEFT },
-		{ L"RIGHT", ALIGN_RIGHT },
-		{ L"CENTER", ALIGN_CENTER },
+		{ USTR("LEFT"), ALIGN_LEFT },
+		{ USTR("RIGHT"), ALIGN_RIGHT },
+		{ USTR("CENTER"), ALIGN_CENTER },
 	};
 	m_Align = reader.ReadEnum<"BitmapAlign">(ALIGN_LEFT, s_Aligns);
 
@@ -352,7 +352,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 				}
 			}
 
-			//LogDebugF(L"[%llu] Value: %f Frame: %i (Transition = %s)", GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? L"true" : L"false");
+			//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
 
 			if (bitmap->GetHeight() > bitmap->GetWidth())
 			{
@@ -429,7 +429,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 			}
 		}
 
-		//LogDebugF(L"[%llu] Value: %f Frame: %i (Transition = %s)", GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? L"true" : L"false");
+		//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
 
 		if (bitmap->GetHeight() > bitmap->GetWidth())
 		{

@@ -30,7 +30,7 @@ static int Bang(lua_State* L)
 	else
 	{
 		UStringView bangSz = bang;
-		if (bangSz.starts_with(L'!'))
+		if (bangSz.starts_with(USTR('!')))
 		{
 			bangSz.remove_prefix(1);
 			std::vector<UString> args;
@@ -259,7 +259,7 @@ static int ReadTextFile(lua_State* L)
 	if (!FileUtil::ReadTextFile(path, text))
 	{
 		lua_pushnil(L);
-		LuaHelper::PushWide(L"Unable to read file: " + path);
+		LuaHelper::PushWide(USTR("Unable to read file: ") + path);
 		return 2;
 	}
 
@@ -280,22 +280,22 @@ static int WriteTextFile(lua_State* L)
 	if (lua_isstring(L, 4))
 	{
 		const auto name = LuaHelper::ToWide(4);
-		if (_wcsicmp(name.c_str(), L"ANSI") == 0)
+		if (_wcsicmp(name.c_str(), USTR("ANSI")) == 0)
 		{
 			encoding = FileUtil::Encoding::ANSI;
 		}
-		else if (_wcsicmp(name.c_str(), L"UTF-8") == 0)
+		else if (_wcsicmp(name.c_str(), USTR("UTF-8")) == 0)
 		{
 			encoding = FileUtil::Encoding::UTF8;
 		}
-		else if (_wcsicmp(name.c_str(), L"UTF-16") == 0)
+		else if (_wcsicmp(name.c_str(), USTR("UTF-16")) == 0)
 		{
 			encoding = FileUtil::Encoding::UTF16LE;
 		}
 		else
 		{
 			lua_pushboolean(L, 0);
-			LuaHelper::PushWide(fmt::format(L"Unknown encoding: {}", UStringView(name)));
+			LuaHelper::PushWide(fmt::format(USTR("Unknown encoding: {}"), UStringView(name)));
 			return 2;
 		}
 	}
@@ -303,7 +303,7 @@ static int WriteTextFile(lua_State* L)
 	if (!FileUtil::WriteTextFile(path, text, encoding))
 	{
 		lua_pushboolean(L, 0);
-		LuaHelper::PushWide(L"Unable to write file: " + path);
+		LuaHelper::PushWide(USTR("Unable to write file: ") + path);
 		return 2;
 	}
 

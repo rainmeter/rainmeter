@@ -47,27 +47,27 @@ void MeasurePower::ReadOptions(ConfigParser::OptionReader& reader)
 	PowerState oldState = m_State;
 	UString oldFormat = m_Format;
 
-	UString value = reader.ReadString<"PowerState">(L"");
+	UString value = reader.ReadString<"PowerState">(USTR(""));
 	LPCWSTR state = value.c_str();
-	if (_wcsicmp(L"ACLINE", state) == 0)
+	if (_wcsicmp(USTR("ACLINE"), state) == 0)
 	{
 		m_State = PowerState::ACLINE;
 		m_MaxValue = 1.0;
 	}
-	else if (_wcsicmp(L"STATUS", state) == 0)
+	else if (_wcsicmp(USTR("STATUS"), state) == 0)
 	{
 		m_State = PowerState::STATUS;
 		m_MaxValue = 4.0;
 	}
-	else if (_wcsicmp(L"STATUS2", state) == 0)
+	else if (_wcsicmp(USTR("STATUS2"), state) == 0)
 	{
 		m_State = PowerState::STATUS2;
 		m_MaxValue = 255.0;
 	}
-	else if (_wcsicmp(L"LIFETIME", state) == 0)
+	else if (_wcsicmp(USTR("LIFETIME"), state) == 0)
 	{
 		m_State = PowerState::LIFETIME;
-		reader.ReadString<"Format">(m_Format, L"%H:%M");
+		reader.ReadString<"Format">(m_Format, USTR("%H:%M"));
 
 		SYSTEM_POWER_STATUS sps;
 		if (GetSystemPowerStatus(&sps))
@@ -75,15 +75,15 @@ void MeasurePower::ReadOptions(ConfigParser::OptionReader& reader)
 			m_MaxValue = sps.BatteryFullLifeTime;
 		}
 	}
-	else if (_wcsicmp(L"MHZ", state) == 0)
+	else if (_wcsicmp(USTR("MHZ"), state) == 0)
 	{
 		m_State = PowerState::MHZ;
 	}
-	else if (_wcsicmp(L"HZ", state) == 0)
+	else if (_wcsicmp(USTR("HZ"), state) == 0)
 	{
 		m_State = PowerState::HZ;
 	}
-	else if (_wcsicmp(L"PERCENT", state) == 0)
+	else if (_wcsicmp(USTR("PERCENT"), state) == 0)
 	{
 		m_State = PowerState::PERCENT;
 		m_MaxValue = 100.0;
@@ -191,7 +191,7 @@ std::optional<UStringView> MeasurePower::GetStringValue()
 		DWORD value = m_CachedBatteryLifeTime;
 		if (value == -1)
 		{
-			return CheckSubstitute(L"Unknown");
+			return CheckSubstitute(USTR("Unknown"));
 		}
 
 		tm time = { 0 };
@@ -207,7 +207,7 @@ std::optional<UStringView> MeasurePower::GetStringValue()
 		wcsftime(s_Buffer, _countof(s_Buffer), m_Format.c_str(), &time);
 		if (errno == EINVAL)
 		{
-			s_Buffer[0] = L'\0';
+			s_Buffer[0] = USTR('\0');
 		}
 
 		_set_thread_local_invalid_parameter_handler(oldHandler);
@@ -224,7 +224,7 @@ void MeasurePower::LogProcessorPowerError(LONG status)
 	{
 		// NTSTATUS codes:
 		// https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55
-		LogErrorF(this, L"Processor power status error: 0x%08x", status);
+		LogErrorF(this, USTR("Processor power status error: 0x%08x"), status);
 		m_SuppressError = true;
 	}
 }
@@ -233,7 +233,7 @@ void MeasurePower::LogPowerStatusError()
 {
 	if (!m_SuppressError)
 	{
-		LogErrorF(this, L"Power status error: %ld", GetLastError());
+		LogErrorF(this, USTR("Power status error: %ld"), GetLastError());
 		m_SuppressError = true;
 	}
 }

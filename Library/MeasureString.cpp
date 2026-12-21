@@ -21,7 +21,7 @@ void MeasureString::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_NumberFormat = ReadNumberFormatOption(reader);
 
-	reader.ReadString<"String">(m_PendingString.emplace(), L"");
+	reader.ReadString<"String">(m_PendingString.emplace(), USTR(""));
 
 	// Publish the initial value so meters can use it before the first measure update. A measure
 	// that starts disabled or paused should keep it pending and return an empty string.

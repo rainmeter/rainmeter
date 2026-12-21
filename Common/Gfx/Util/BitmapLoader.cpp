@@ -329,10 +329,10 @@ int BitmapLoader::GetExifOrientation(IWICBitmapFrameDecode* source)
 
 	PROPVARIANT propValue;
 	PropVariantInit(&propValue);
-	hr = reader->GetMetadataByName(L"/app1/ifd/{ushort=274}", &propValue);
+	hr = reader->GetMetadataByName(USTR("/app1/ifd/{ushort=274}"), &propValue);
 	if (FAILED(hr))
 	{
-		hr = reader->GetMetadataByName(L"/ifd/{ushort=274}", &propValue);
+		hr = reader->GetMetadataByName(USTR("/ifd/{ushort=274}"), &propValue);
 		if (FAILED(hr)) return 0;
 	}
 

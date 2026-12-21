@@ -64,7 +64,7 @@ void ProcessCollector::AddReference()
 	}
 
 	// The English name is the only one the measure has ever accepted
-	if (!PdhUtil::AddEnglishCounter(m_Query, L"Process", L"% Processor Time", L"*", &m_Counter))
+	if (!PdhUtil::AddEnglishCounter(m_Query, USTR("Process"), USTR("% Processor Time"), USTR("*"), &m_Counter))
 	{
 		PdhCloseQuery(m_Query);
 		m_Query = nullptr;
@@ -123,7 +123,7 @@ void ProcessCollector::Collect()
 
 		for (DWORD i = 0; i < count; ++i)
 		{
-			if (_wcsicmp(items[i].szName, L"_Total") == 0) continue;
+			if (_wcsicmp(items[i].szName, USTR("_Total")) == 0) continue;
 			if (!PdhUtil::IsValidStatus(items[i].RawValue.CStatus)) continue;
 
 			Process process;
@@ -175,14 +175,14 @@ void MeasureAdvancedCPU::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	UString value = reader.ReadString<"CPUInclude">(L"");
+	UString value = reader.ReadString<"CPUInclude">(USTR(""));
 	if (_wcsicmp(value.c_str(), m_IncludesCache.c_str()) != 0)
 	{
 		m_IncludesCache = value;
 		ReadProcessList(value, m_Includes);
 	}
 
-	reader.ReadString<"CPUExclude">(value, L"");
+	reader.ReadString<"CPUExclude">(value, USTR(""));
 	if (_wcsicmp(value.c_str(), m_ExcludesCache.c_str()) != 0)
 	{
 		m_ExcludesCache = value;
@@ -230,7 +230,7 @@ void MeasureAdvancedCPU::ReadProcessList(const UString& value, std::vector<UStri
 	size_t start = 0;
 	while (start < value.length())
 	{
-		const size_t end = value.find(L';', start);
+		const size_t end = value.find(USTR(';'), start);
 		const size_t length = (end == UString::npos) ? UString::npos : end - start;
 
 		if (length != 0)

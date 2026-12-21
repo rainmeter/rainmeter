@@ -192,7 +192,7 @@ void Canvas::Finalize()
 #if defined(_DEBUG) && FALSE
 	// More info: https://docs.microsoft.com/en-us/windows/win32/api/dxgidebug/nf-dxgidebug-dxgigetdebuginterface
 	typedef HRESULT(__stdcall* fDebugInterface)(const IID&, void**);
-	HMODULE hDll = GetModuleHandle(L"Dxgidebug.dll");
+	HMODULE hDll = GetModuleHandle(USTR("Dxgidebug.dll"));
 	if (hDll)
 	{
 		fDebugInterface DXGIGetDebugInterface = (fDebugInterface)GetProcAddress(hDll, "DXGIGetDebugInterface");
@@ -625,7 +625,7 @@ bool Canvas::GetCaretRect(const UString& srcStr, TextFormat& format, const Gfx::
 	// to decide. Asking for the trailing edge of the break itself would report the end of the
 	// previous line, leaving the caret looking as though the newline never happened.
 	const bool afterLineBreak =
-		position > 0U && (srcStr[position - 1U] == L'\n' || srcStr[position - 1U] == L'\r');
+		position > 0U && (srcStr[position - 1U] == USTR('\n') || srcStr[position - 1U] == USTR('\r'));
 
 	if (afterLineBreak)
 	{

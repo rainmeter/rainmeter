@@ -481,8 +481,8 @@ void MeasureAudioLevel::Initialize()
 		const HRESULT hr = m_Disabled ? S_OK : DeviceInit();
 		if (FAILED(hr) && GetRainmeter().GetDebug())
 		{
-			LogWarningF(this, L"Unable to initialize audio %s device '%s' (error 0x%08x).",
-				m_Port == PORT_OUTPUT ? L"output" : L"input", m_ReqID.empty() ? L"default" : m_ReqID.c_str(), hr);
+			LogWarningF(this, USTR("Unable to initialize audio %s device '%s' (error 0x%08x)."),
+				m_Port == PORT_OUTPUT ? USTR("output") : USTR("input"), m_ReqID.empty() ? USTR("default") : m_ReqID.c_str(), hr);
 		}
 
 		return;
@@ -499,7 +499,7 @@ void MeasureAudioLevel::Disable()
 
 void MeasureAudioLevel::ResolveParent(ConfigParser::OptionReader& reader)
 {
-	UString parentName = reader.ReadString<"Parent">(L"");
+	UString parentName = reader.ReadString<"Parent">(USTR(""));
 	if (parentName.empty())
 	{
 		m_Parent = nullptr;
@@ -521,37 +521,37 @@ void MeasureAudioLevel::ResolveParent(ConfigParser::OptionReader& reader)
 		}
 	}
 
-	LogErrorF(this, L"Couldn't find Parent measure '%s'.", parentName.c_str());
+	LogErrorF(this, USTR("Couldn't find Parent measure '%s'."), parentName.c_str());
 }
 
 void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	static const LPCWSTR s_typeName[MeasureAudioLevel::NUM_TYPES] =
 	{
-		L"RMS", // TYPE_RMS
-		L"Peak", // TYPE_PEAK
-		L"FFT", // TYPE_FFT
-		L"Band", // TYPE_BAND
-		L"FFTFreq", // TYPE_FFTFREQ
-		L"BandFreq", // TYPE_BANDFREQ
-		L"Format", // TYPE_FORMAT
-		L"DeviceStatus", // TYPE_DEV_STATUS
-		L"DeviceName", // TYPE_DEV_NAME
-		L"DeviceID", // TYPE_DEV_ID
-		L"DeviceList", // TYPE_DEV_LIST
+		USTR("RMS"), // TYPE_RMS
+		USTR("Peak"), // TYPE_PEAK
+		USTR("FFT"), // TYPE_FFT
+		USTR("Band"), // TYPE_BAND
+		USTR("FFTFreq"), // TYPE_FFTFREQ
+		USTR("BandFreq"), // TYPE_BANDFREQ
+		USTR("Format"), // TYPE_FORMAT
+		USTR("DeviceStatus"), // TYPE_DEV_STATUS
+		USTR("DeviceName"), // TYPE_DEV_NAME
+		USTR("DeviceID"), // TYPE_DEV_ID
+		USTR("DeviceList"), // TYPE_DEV_LIST
 	};
 
 	static const LPCWSTR s_chanName[MeasureAudioLevel::CHANNEL_SUM + 1][3] =
 	{
-		{ L"L", L"FL", L"0", }, // CHANNEL_FL
-		{ L"R", L"FR", L"1", }, // CHANNEL_FR
-		{ L"C", L"", L"2", }, // CHANNEL_C
-		{ L"LFE", L"Sub", L"3", }, // CHANNEL_LFE
-		{ L"BL", L"", L"4", }, // CHANNEL_BL
-		{ L"BR", L"", L"5", }, // CHANNEL_BR
-		{ L"SL", L"", L"6", }, // CHANNEL_SL
-		{ L"SR", L"", L"7", }, // CHANNEL_SR
-		{ L"Sum", L"Avg", L"", }, // CHANNEL_SUM
+		{ USTR("L"), USTR("FL"), USTR("0"), }, // CHANNEL_FL
+		{ USTR("R"), USTR("FR"), USTR("1"), }, // CHANNEL_FR
+		{ USTR("C"), USTR(""), USTR("2"), }, // CHANNEL_C
+		{ USTR("LFE"), USTR("Sub"), USTR("3"), }, // CHANNEL_LFE
+		{ USTR("BL"), USTR(""), USTR("4"), }, // CHANNEL_BL
+		{ USTR("BR"), USTR(""), USTR("5"), }, // CHANNEL_BR
+		{ USTR("SL"), USTR(""), USTR("6"), }, // CHANNEL_SL
+		{ USTR("SR"), USTR(""), USTR("7"), }, // CHANNEL_SR
+		{ USTR("Sum"), USTR("Avg"), USTR(""), }, // CHANNEL_SUM
 	};
 
 	Measure::ReadOptions(reader);
@@ -567,19 +567,19 @@ void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 
 		static constexpr ConfigParser::EnumOption<Port> s_Ports[] =
 		{
-			{ L"Output", PORT_OUTPUT },
-			{ L"Input", PORT_INPUT },
+			{ USTR("Output"), PORT_OUTPUT },
+			{ USTR("Input"), PORT_INPUT },
 		};
 		m_Port = reader.ReadEnum<"Port">(PORT_OUTPUT, s_Ports);
 
 		// Parse requested device ID (optional).
-		reader.ReadString<"ID">(m_ReqID, L"");
+		reader.ReadString<"ID">(m_ReqID, USTR(""));
 
 		// Initialize FFT data.
 		m_FFTSize = reader.ReadInt<"FFTSize">(m_FFTSize);
 		if (m_FFTSize < 0 || m_FFTSize & 1)
 		{
-			LogErrorF(this, L"Invalid FFTSize %ld: must be an even integer >= 0. (powers of 2 work best)", m_FFTSize);
+			LogErrorF(this, USTR("Invalid FFTSize %ld: must be an even integer >= 0. (powers of 2 work best)"), m_FFTSize);
 			m_FFTSize = 0;
 		}
 
@@ -588,7 +588,7 @@ void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 			m_FFTOverlap = reader.ReadInt<"FFTOverlap">(m_FFTOverlap);
 			if (m_FFTOverlap < 0 || m_FFTOverlap >= m_FFTSize)
 			{
-				LogErrorF(this, L"Invalid FFTOverlap %ld: must be an integer between 0 and FFTSize(%ld).", m_FFTOverlap, m_FFTSize);
+				LogErrorF(this, USTR("Invalid FFTOverlap %ld: must be an integer between 0 and FFTSize(%ld)."), m_FFTOverlap, m_FFTSize);
 				m_FFTOverlap = 0;
 			}
 		}
@@ -597,7 +597,7 @@ void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 		m_NBands = reader.ReadInt<"Bands">(m_NBands);
 		if (m_NBands < 0)
 		{
-			LogErrorF(this, L"AudioLevel: Invalid Bands %ld: must be an integer >= 0.", m_NBands);
+			LogErrorF(this, USTR("AudioLevel: Invalid Bands %ld: must be an integer >= 0."), m_NBands);
 			m_NBands = 0;
 		}
 
@@ -609,7 +609,7 @@ void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	// parse channel specifier
-	const WCHAR* channel = reader.ReadString<"Channel">(L"").c_str();
+	const WCHAR* channel = reader.ReadString<"Channel">(USTR("")).c_str();
 	if (*channel)
 	{
 		bool found = false;
@@ -631,17 +631,17 @@ void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 			UString chanNames = s_chanName[0][0];
 			for (size_t i = 1; i <= MeasureAudioLevel::CHANNEL_SUM; ++i)
 			{
-				chanNames += L", ";
+				chanNames += USTR(", ");
 				chanNames += s_chanName[i][0];
 			}
 
-			LogErrorF(this, L"Invalid Channel: '%s', must be a number between 0 and %i, or one of: %s",
+			LogErrorF(this, USTR("Invalid Channel: '%s', must be a number between 0 and %i, or one of: %s"),
 				channel, MeasureAudioLevel::MAX_CHANNELS - 1, chanNames.c_str());
 		}
 	}
 
 	// parse data type
-	const WCHAR* type = reader.ReadString<"Type">(L"").c_str();
+	const WCHAR* type = reader.ReadString<"Type">(USTR("")).c_str();
 	if (*type)
 	{
 		int iType;
@@ -659,11 +659,11 @@ void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 			UString typeNames = s_typeName[0];
 			for (size_t i = 1; i < MeasureAudioLevel::NUM_TYPES; ++i)
 			{
-				typeNames += L", ";
+				typeNames += USTR(", ");
 				typeNames += s_typeName[i];
 			}
 
-			LogErrorF(this, L"Invalid Type: '%s', must be one of: %s", type, typeNames.c_str());
+			LogErrorF(this, USTR("Invalid Type: '%s', must be one of: %s"), type, typeNames.c_str());
 		}
 	}
 
@@ -1120,15 +1120,15 @@ double MeasureAudioLevel::UpdateAudioValue()
 std::optional<UStringView> MeasureAudioLevel::GetStringValue()
 {
 	static WCHAR s_Buffer[1024];
-	s_Buffer[0] = L'\0';
+	s_Buffer[0] = USTR('\0');
 
 	MeasureAudioLevel* parent = m_Parent ? m_Parent : this;
 
 	const WCHAR* s_fmtName[MeasureAudioLevel::NUM_FORMATS] =
 	{
-		L"<invalid>",	// FMT_INVALID
-		L"PCM 16b",		// FMT_PCM_S16
-		L"PCM 32b",		// FMT_PCM_F32
+		USTR("<invalid>"),	// FMT_INVALID
+		USTR("PCM 16b"),		// FMT_PCM_S16
+		USTR("PCM 32b"),		// FMT_PCM_F32
 	};
 
 	switch (m_Type)
@@ -1140,7 +1140,7 @@ std::optional<UStringView> MeasureAudioLevel::GetStringValue()
 	case MeasureAudioLevel::TYPE_FORMAT:
 		if (parent->m_Wfx)
 		{
-			_snwprintf_s(s_Buffer, _TRUNCATE, L"%dHz %s %dch", parent->m_Wfx->nSamplesPerSec, s_fmtName[parent->m_Format], parent->m_Wfx->nChannels);
+			_snwprintf_s(s_Buffer, _TRUNCATE, USTR("%dHz %s %dch"), parent->m_Wfx->nSamplesPerSec, s_fmtName[parent->m_Format], parent->m_Wfx->nChannels);
 		}
 		break;
 
@@ -1183,9 +1183,9 @@ std::optional<UStringView> MeasureAudioLevel::GetStringValue()
 
 						if (device->GetId(&id) == S_OK && props->GetValue(PKEY_Device_FriendlyName, &varName) == S_OK)
 						{
-							strDevices += (iDevice > 0) ? L"\n" : L"";
+							strDevices += (iDevice > 0) ? USTR("\n") : USTR("");
 							strDevices += id;
-							strDevices += L": ";
+							strDevices += USTR(": ");
 							strDevices += varName.pwszVal;
 						}
 
@@ -1240,7 +1240,7 @@ HRESULT MeasureAudioLevel::DeviceInit()
 
 		if (props->GetValue(PKEY_Device_FriendlyName, &varName) == S_OK)
 		{
-			m_DevName = varName.pwszVal ? varName.pwszVal : L"";
+			m_DevName = varName.pwszVal ? varName.pwszVal : USTR("");
 		}
 
 		PropVariantClear(&varName);
@@ -1279,7 +1279,7 @@ HRESULT MeasureAudioLevel::DeviceInit()
 
 	if (m_Format == FMT_INVALID)
 	{
-		LogWarningF(this, L"Invalid sample format.  Only PCM 16b integer or PCM 32b float are supported.");
+		LogWarningF(this, USTR("Invalid sample format.  Only PCM 16b integer or PCM 32b float are supported."));
 	}
 
 	UpdateFilterConstants();
@@ -1405,7 +1405,7 @@ void MeasureAudioLevel::DeviceRelease()
 
 	if (m_ClAudio)
 	{
-		if (!m_Parent) LogDebugF(this, L"Releasing audio device.");
+		if (!m_Parent) LogDebugF(this, USTR("Releasing audio device."));
 		m_ClAudio->Stop();
 	}
 

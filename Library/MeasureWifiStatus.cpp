@@ -25,11 +25,11 @@ MeasureWifiStatus::MeasureWifiStatus(Skin* skin, const WCHAR* name) : Measure(sk
 		// Temporarily load the "wlanapi.dll" library as a data file to test if it exists.
 		// Note: Freeing the temporary library should be okay since delay loading
 		// of the library occurs later (when WlanOpenHandle is called).
-		HMODULE lib = LoadLibraryEx(L"wlanapi.dll", nullptr,
+		HMODULE lib = LoadLibraryEx(USTR("wlanapi.dll"), nullptr,
 			LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE | LOAD_LIBRARY_SEARCH_SYSTEM32);
 		if (!lib)
 		{
-			LogDebugF(this, L"WifiStatus: Cannot find wlanapi.dll");
+			LogDebugF(this, USTR("WifiStatus: Cannot find wlanapi.dll"));
 			return;
 		}
 		FreeLibrary(lib);
@@ -43,7 +43,7 @@ MeasureWifiStatus::MeasureWifiStatus(Skin* skin, const WCHAR* name) : Measure(sk
 			{
 				FinalizeHandle();
 				LogDebugF(this,
-					L"WifiStatus: Unable to open WLAN API Handle. Error code (%u): %s",
+					USTR("WifiStatus: Unable to open WLAN API Handle. Error code (%u): %s"),
 					dwErr, GetErrorString(dwErr));
 				return;
 			}
@@ -53,7 +53,7 @@ MeasureWifiStatus::MeasureWifiStatus(Skin* skin, const WCHAR* name) : Measure(sk
 			if (dwErr != ERROR_SUCCESS)
 			{
 				LogDebugF(this,
-					L"WifiStatus: Unable to register WLAN notifications. Error code (%u): %s",
+					USTR("WifiStatus: Unable to register WLAN notifications. Error code (%u): %s"),
 					dwErr, GetErrorString(dwErr));
 			}
 			else
@@ -70,14 +70,14 @@ MeasureWifiStatus::MeasureWifiStatus(Skin* skin, const WCHAR* name) : Measure(sk
 			{
 				FinalizeHandle();
 				LogDebugF(this,
-					L"WifiStatus: Unable to find any WLAN interfaces/adapters. Error code %u", dwErr);
+					USTR("WifiStatus: Unable to find any WLAN interfaces/adapters. Error code %u"), dwErr);
 				return;
 			}
 			else if (s_InterfaceList->dwNumberOfItems == 0)
 			{
 				FinalizeHandle();
 				LogDebugF(this,
-					L"WifiStatus: No WLAN interfaces/adapters available.");
+					USTR("WifiStatus: No WLAN interfaces/adapters available."));
 				return;
 			}
 		}
@@ -109,7 +109,7 @@ void MeasureWifiStatus::ReadOptions(ConfigParser::OptionReader& reader)
 	int value = reader.ReadInt<"WifiIntfID">(0);
 	if (value >= (int)s_InterfaceList->dwNumberOfItems)
 	{
-		LogErrorF(this, L"WifiStatus: WifiIntfID=%i is not valid", value);
+		LogErrorF(this, USTR("WifiStatus: WifiIntfID=%i is not valid"), value);
 		value = 0;
 	}
 	else
@@ -126,7 +126,7 @@ void MeasureWifiStatus::ReadOptions(ConfigParser::OptionReader& reader)
 	value = reader.ReadInt<"WifiListStyle">(0);
 	if (value < 0 || value > 7)
 	{
-		LogErrorF(this, L"WifiStatus: WifiListStyle=%i is not valid", value);
+		LogErrorF(this, USTR("WifiStatus: WifiListStyle=%i is not valid"), value);
 		value = 0;
 	}
 	m_ListStyle = value;
@@ -134,21 +134,21 @@ void MeasureWifiStatus::ReadOptions(ConfigParser::OptionReader& reader)
 	value = reader.ReadInt<"WifiListLimit">(5);
 	if (value <= 0)
 	{
-		LogErrorF(this, L"WifiStatus: WifiListLimit=%i is not valid", value);
+		LogErrorF(this, USTR("WifiStatus: WifiListLimit=%i is not valid"), value);
 		value = 5;
 	}
 	m_ListMax = value;
 
 	static constexpr ConfigParser::EnumOption<MeasureType> s_InfoTypes[] =
 	{
-		{ L"SSID", MeasureType::SSID },
-		{ L"ENCRYPTION", MeasureType::ENCRYPTION },
-		{ L"AUTH", MeasureType::AUTH },
-		{ L"LIST", MeasureType::LIST },
-		{ L"PHY", MeasureType::PHY },
-		{ L"QUALITY", MeasureType::QUALITY },
-		{ L"TXRATE", MeasureType::TXRATE },
-		{ L"RXRATE", MeasureType::RXRATE },
+		{ USTR("SSID"), MeasureType::SSID },
+		{ USTR("ENCRYPTION"), MeasureType::ENCRYPTION },
+		{ USTR("AUTH"), MeasureType::AUTH },
+		{ USTR("LIST"), MeasureType::LIST },
+		{ USTR("PHY"), MeasureType::PHY },
+		{ USTR("QUALITY"), MeasureType::QUALITY },
+		{ USTR("TXRATE"), MeasureType::TXRATE },
+		{ USTR("RXRATE"), MeasureType::RXRATE },
 	};
 	const MeasureType infoType = reader.ReadEnum<"WifiInfoType">(MeasureType::UNKNOWN, s_InfoTypes);
 
@@ -192,7 +192,7 @@ void MeasureWifiStatus::UpdateValue()
 
 		if (ERROR_SUCCESS != dwErr)
 		{
-			m_StatusString = L"Error";
+			m_StatusString = USTR("Error");
 		}
 		else
 		{
@@ -221,30 +221,30 @@ void MeasureWifiStatus::UpdateValue()
 						if (m_ListStyle == 1 || m_ListStyle == 3 || m_ListStyle == 5 || m_ListStyle == 7)
 						{
 							// ADD PHY type
-							m_StatusString += L" @";
+							m_StatusString += USTR(" @");
 							m_StatusString += GetPHYString(pwnl->Network[i].dot11PhyTypes[0]);
 						}
 						if (m_ListStyle == 2 || m_ListStyle == 3 || m_ListStyle == 6 || m_ListStyle == 7)
 						{
 							// ADD cipher and authentication
-							m_StatusString += L" (";
+							m_StatusString += USTR(" (");
 							m_StatusString += GetCipherAlgorithmString(pwnl->Network[i].dot11DefaultCipherAlgorithm);
-							m_StatusString += L':';
+							m_StatusString += USTR(':');
 							m_StatusString += GetAuthAlgorithmString(pwnl->Network[i].dot11DefaultAuthAlgorithm);
-							m_StatusString += L')';
+							m_StatusString += USTR(')');
 						}
 						if (m_ListStyle == 4 || m_ListStyle == 5 || m_ListStyle == 6 || m_ListStyle == 7)
 						{
 							// ADD signal quality
 							WCHAR buffer[32] = { 0 };
-							_snwprintf_s(buffer, _TRUNCATE, L"%lu", (ULONG)pwnl->Network[i].wlanSignalQuality);
+							_snwprintf_s(buffer, _TRUNCATE, USTR("%lu"), (ULONG)pwnl->Network[i].wlanSignalQuality);
 
-							m_StatusString += L" [";
+							m_StatusString += USTR(" [");
 							m_StatusString += buffer;
-							m_StatusString += L']';
+							m_StatusString += USTR(']');
 						}
 					}
-					m_StatusString += L'\n';
+					m_StatusString += USTR('\n');
 				}
 			}
 
@@ -266,7 +266,7 @@ void MeasureWifiStatus::UpdateValue()
 			case MeasureType::PHY:
 			case MeasureType::ENCRYPTION:
 			case MeasureType::AUTH:
-				m_StatusString = L"-1";
+				m_StatusString = USTR("-1");
 				break;
 
 			case MeasureType::QUALITY:
@@ -446,16 +446,16 @@ const WCHAR* MeasureWifiStatus::GetCipherAlgorithmString(DOT11_CIPHER_ALGORITHM 
 {
 	switch (value)
 	{
-	case DOT11_CIPHER_ALGO_NONE: return L"NONE";
-	case DOT11_CIPHER_ALGO_WEP40: return L"WEP40";
-	case DOT11_CIPHER_ALGO_TKIP: return L"TKIP";
-	case DOT11_CIPHER_ALGO_CCMP: return L"AES";
-	case DOT11_CIPHER_ALGO_WEP104: return L"WEP104";
-	case DOT11_CIPHER_ALGO_BIP: return L"BIP";
-	case DOT11_CIPHER_ALGO_GCMP: return L"GCMP";
-	case DOT11_CIPHER_ALGO_WPA_USE_GROUP: return L"WPA-GROUP";
-	case DOT11_CIPHER_ALGO_WEP: return L"WEP";
-	default: return L"???";
+	case DOT11_CIPHER_ALGO_NONE: return USTR("NONE");
+	case DOT11_CIPHER_ALGO_WEP40: return USTR("WEP40");
+	case DOT11_CIPHER_ALGO_TKIP: return USTR("TKIP");
+	case DOT11_CIPHER_ALGO_CCMP: return USTR("AES");
+	case DOT11_CIPHER_ALGO_WEP104: return USTR("WEP104");
+	case DOT11_CIPHER_ALGO_BIP: return USTR("BIP");
+	case DOT11_CIPHER_ALGO_GCMP: return USTR("GCMP");
+	case DOT11_CIPHER_ALGO_WPA_USE_GROUP: return USTR("WPA-GROUP");
+	case DOT11_CIPHER_ALGO_WEP: return USTR("WEP");
+	default: return USTR("???");
 	}
 }
 
@@ -463,16 +463,16 @@ const WCHAR* MeasureWifiStatus::GetAuthAlgorithmString(DOT11_AUTH_ALGORITHM valu
 {
 	switch (value)
 	{
-	case DOT11_AUTH_ALGO_80211_OPEN: return L"Open";
-	case DOT11_AUTH_ALGO_80211_SHARED_KEY: return L"Shared";
-	case DOT11_AUTH_ALGO_WPA: return L"WPA-Enterprise";
-	case DOT11_AUTH_ALGO_WPA_PSK: return L"WPA-Personal";
-	case DOT11_AUTH_ALGO_WPA_NONE: return L"WPA-NONE";
-	case DOT11_AUTH_ALGO_RSNA: return L"WPA2-Enterprise";
-	case DOT11_AUTH_ALGO_RSNA_PSK: return L"WPA2-Personal";
-	case DOT11_AUTH_ALGO_WPA3: return L"WPA3-Enterprise";
-	case DOT11_AUTH_ALGO_WPA3_SAE: return L"WPA3-Personal";
-	default: return L"???";
+	case DOT11_AUTH_ALGO_80211_OPEN: return USTR("Open");
+	case DOT11_AUTH_ALGO_80211_SHARED_KEY: return USTR("Shared");
+	case DOT11_AUTH_ALGO_WPA: return USTR("WPA-Enterprise");
+	case DOT11_AUTH_ALGO_WPA_PSK: return USTR("WPA-Personal");
+	case DOT11_AUTH_ALGO_WPA_NONE: return USTR("WPA-NONE");
+	case DOT11_AUTH_ALGO_RSNA: return USTR("WPA2-Enterprise");
+	case DOT11_AUTH_ALGO_RSNA_PSK: return USTR("WPA2-Personal");
+	case DOT11_AUTH_ALGO_WPA3: return USTR("WPA3-Enterprise");
+	case DOT11_AUTH_ALGO_WPA3_SAE: return USTR("WPA3-Personal");
+	default: return USTR("???");
 	}
 }
 
@@ -480,9 +480,9 @@ const WCHAR* MeasureWifiStatus::GetInterfaceStateString(WLAN_INTERFACE_STATE val
 {
 	switch (value)
 	{
-	case wlan_interface_state_connected: return L"";
-	case wlan_interface_state_authenticating: return L"(authorizing...)";
-	default: return L"(connecting...)";
+	case wlan_interface_state_connected: return USTR("");
+	case wlan_interface_state_authenticating: return USTR("(authorizing...)");
+	default: return USTR("(connecting...)");
 	}
 }
 
@@ -490,18 +490,18 @@ const WCHAR* MeasureWifiStatus::GetPHYString(DOT11_PHY_TYPE value)
 {
 	switch (value)
 	{
-	case dot11_phy_type_fhss: return L"FHSS";
-	case dot11_phy_type_dsss: return L"DSSS";
-	case dot11_phy_type_irbaseband: return L"IR-Band";
-	case dot11_phy_type_ofdm: return L"802.11a";
-	case dot11_phy_type_hrdsss: return L"802.11b";
-	case dot11_phy_type_erp: return L"802.11g";
-	case dot11_phy_type_ht: return L"802.11n";
-	case dot11_phy_type_vht: return L"802.11ac";
-	case dot11_phy_type_dmg: return L"802.11ad";
-	case dot11_phy_type_he: return L"802.11ax";
-	case dot11_phy_type_eht: return L"802.11be";
-	default: return L"???";
+	case dot11_phy_type_fhss: return USTR("FHSS");
+	case dot11_phy_type_dsss: return USTR("DSSS");
+	case dot11_phy_type_irbaseband: return USTR("IR-Band");
+	case dot11_phy_type_ofdm: return USTR("802.11a");
+	case dot11_phy_type_hrdsss: return USTR("802.11b");
+	case dot11_phy_type_erp: return USTR("802.11g");
+	case dot11_phy_type_ht: return USTR("802.11n");
+	case dot11_phy_type_vht: return USTR("802.11ac");
+	case dot11_phy_type_dmg: return USTR("802.11ad");
+	case dot11_phy_type_he: return USTR("802.11ax");
+	case dot11_phy_type_eht: return USTR("802.11be");
+	default: return USTR("???");
 	}
 }
 
@@ -509,10 +509,10 @@ const WCHAR* MeasureWifiStatus::GetErrorString(DWORD value)
 {
 	switch (value)
 	{
-	case ERROR_INVALID_PARAMETER: return L"Invalid parameters";
-	case ERROR_NOT_ENOUGH_MEMORY: return L"Not enough memory";
-	case ERROR_REMOTE_SESSION_LIMIT_EXCEEDED: return L"Too many handles already issued";
-	case ERROR_SERVICE_NOT_ACTIVE: return L"WLAN Auto Config (WLANSVC) service is not active";
-	default: return L"Unknown error code";
+	case ERROR_INVALID_PARAMETER: return USTR("Invalid parameters");
+	case ERROR_NOT_ENOUGH_MEMORY: return USTR("Not enough memory");
+	case ERROR_REMOTE_SESSION_LIMIT_EXCEEDED: return USTR("Too many handles already issued");
+	case ERROR_SERVICE_NOT_ACTIVE: return USTR("WLAN Auto Config (WLANSVC) service is not active");
+	default: return USTR("Unknown error code");
 	}
 }

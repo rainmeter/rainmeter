@@ -16,36 +16,36 @@ MeasureMediaKey::~MeasureMediaKey()
 void MeasureMediaKey::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
-	if (_wcsicmp(args, L"NextTrack") == 0)
+	if (_wcsicmp(args, USTR("NextTrack")) == 0)
 	{
 		System::SendKey(VK_MEDIA_NEXT_TRACK);
 	}
-	else if (_wcsicmp(args, L"PrevTrack") == 0)
+	else if (_wcsicmp(args, USTR("PrevTrack")) == 0)
 	{
 		System::SendKey(VK_MEDIA_PREV_TRACK);
 	}
-	else if (_wcsicmp(args, L"Stop") == 0)
+	else if (_wcsicmp(args, USTR("Stop")) == 0)
 	{
 		System::SendKey(VK_MEDIA_STOP);
 	}
-	else if (_wcsicmp(args, L"PlayPause") == 0)
+	else if (_wcsicmp(args, USTR("PlayPause")) == 0)
 	{
 		System::SendKey(VK_MEDIA_PLAY_PAUSE);
 	}
-	else if (_wcsicmp(args, L"VolumeMute") == 0)
+	else if (_wcsicmp(args, USTR("VolumeMute")) == 0)
 	{
 		System::SendKey(VK_VOLUME_MUTE);
 	}
-	else if (_wcsicmp(args, L"VolumeDown") == 0)
+	else if (_wcsicmp(args, USTR("VolumeDown")) == 0)
 	{
 		System::SendKey(VK_VOLUME_DOWN);
 	}
-	else if (_wcsicmp(args, L"VolumeUp") == 0)
+	else if (_wcsicmp(args, USTR("VolumeUp")) == 0)
 	{
 		System::SendKey(VK_VOLUME_UP);
 	}
 	else
 	{
-		LogErrorF(this, L"Unknown command: %s", args);
+		LogErrorF(this, USTR("Unknown command: %s"), args);
 	}
 }

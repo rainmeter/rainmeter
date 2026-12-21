@@ -7,12 +7,12 @@ namespace PathUtil {
 
 bool IsSeparator(WCHAR ch)
 {
-	return ch == L'\\' || ch == L'/';
+	return ch == USTR('\\') || ch == USTR('/');
 }
 
 bool IsDotOrDotDot(const WCHAR* path)
 {
-	return path[0] == L'.' && (path[1] == L'\0' || (path[1] == L'.' && path[2] == L'\0'));
+	return path[0] == USTR('.') && (path[1] == USTR('\0') || (path[1] == USTR('.') && path[2] == USTR('\0')));
 }
 
 bool IsUNC(const UString& path)
@@ -22,8 +22,8 @@ bool IsUNC(const UString& path)
 
 bool IsAbsolute(const UString& path)
 {
-	return (path.find(L":\\") != UString::npos ||
-		path.find(L":/") != UString::npos ||
+	return (path.find(USTR(":\\")) != UString::npos ||
+		path.find(USTR(":/")) != UString::npos ||
 		IsUNC(path));
 }
 
@@ -31,7 +31,7 @@ void AppendBackslashIfMissing(UString& path)
 {
 	if (!path.empty() && !IsSeparator(path[path.length() - 1]))
 	{
-		path += L'\\';
+		path += USTR('\\');
 	}
 }
 
@@ -59,20 +59,20 @@ void RemoveLeadingAndTrailingBackslash(UString& path)
 
 UString GetFolderFromFilePath(const UString& filePath)
 {
-	UString::size_type pos = filePath.find_last_of(L"\\/");
+	UString::size_type pos = filePath.find_last_of(USTR("\\/"));
 	if (pos != UString::npos)
 	{
 		return filePath.substr(0, pos + 1);
 	}
-	return L".\\";
+	return USTR(".\\");
 }
 
 UStringView GetFileNameWithoutExtension(UStringView path)
 {
-	const auto fileNamePos = path.find_last_of(L"\\/");
+	const auto fileNamePos = path.find_last_of(USTR("\\/"));
 	if (fileNamePos != UStringView::npos) path.remove_prefix(fileNamePos + 1);
 
-	const auto extensionPos = path.find_last_of(L'.');
+	const auto extensionPos = path.find_last_of(USTR('.'));
 	if (extensionPos != UStringView::npos) path.remove_suffix(path.size() - extensionPos);
 
 	return path;
@@ -86,16 +86,16 @@ UStringView GetFileNameWithoutExtension(UStringView path)
 UString GetVolume(const UString& path)
 {
 	UString::size_type pos;
-	if ((pos = path.find_first_of(L':')) != UString::npos)
+	if ((pos = path.find_first_of(USTR(':'))) != UString::npos)
 	{
 		return path.substr(0, pos + 1);
 	}
 	else if (IsUNC(path))
 	{
-		if ((pos = path.find_first_of(L"\\/", 2)) != UString::npos)
+		if ((pos = path.find_first_of(USTR("\\/"), 2)) != UString::npos)
 		{
 			UString::size_type pos2;
-			if ((pos2 = path.find_first_of(L"\\/", pos + 1)) != UString::npos ||
+			if ((pos2 = path.find_first_of(USTR("\\/"), pos + 1)) != UString::npos ||
 				pos != (path.length() - 1))
 			{
 				pos = pos2;
@@ -111,14 +111,14 @@ UString GetVolume(const UString& path)
 void ExpandEnvironmentVariables(UString& path, UString::size_type start)
 {
 	UString::size_type pos;
-	if ((pos = path.find(L'%', start)) != UString::npos &&
-		path.find(L'%', pos + 2) != UString::npos)
+	if ((pos = path.find(USTR('%'), start)) != UString::npos &&
+		path.find(USTR('%'), pos + 2) != UString::npos)
 	{
 		DWORD bufSize = 4096;
 		WCHAR* buffer = new WCHAR[bufSize];
 
 		// %APPDATA% is a special case.
-		pos = path.find(L"%APPDATA%", pos);
+		pos = path.find(USTR("%APPDATA%"), pos);
 		if (pos != UString::npos)
 		{
 			HRESULT hr = SHGetFolderPath(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, buffer);
@@ -129,12 +129,12 @@ void ExpandEnvironmentVariables(UString& path, UString::size_type start)
 				{
 					path.replace(pos, 9, buffer, len);
 				}
-				while ((pos = path.find(L"%APPDATA%", pos + len)) != UString::npos);
+				while ((pos = path.find(USTR("%APPDATA%"), pos + len)) != UString::npos);
 			}
 		}
 
-		if ((pos = path.find(L'%', start)) != UString::npos &&
-			path.find(L'%', pos + 2) != UString::npos)
+		if ((pos = path.find(USTR('%'), start)) != UString::npos &&
+			path.find(USTR('%'), pos + 2) != UString::npos)
 		{
 			// Expand the environment variables.
 			do

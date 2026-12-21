@@ -65,14 +65,14 @@ static void AddMeterToSkinForTests(Skin& skin, Meter* meter)
 
 static void AssertSectionVariableSelector(ConfigParser& parser, const WCHAR* section, const WCHAR* selector, const WCHAR* expected)
 {
-	for (const WCHAR* prefix : { L"", L"&" })
+	for (const WCHAR* prefix : { USTR(""), USTR("&") })
 	{
-		UString value = L"[";
+		UString value = USTR("[");
 		value += prefix;
 		value += section;
-		value += L":";
+		value += USTR(":");
 		value += selector;
-		value += L"]";
+		value += USTR("]");
 
 		Assert::IsTrue(parser.ReplaceMeasures(value));
 		Assert::AreEqual(expected, value.c_str());
@@ -81,14 +81,14 @@ static void AssertSectionVariableSelector(ConfigParser& parser, const WCHAR* sec
 
 static void AssertInvalidSectionVariableSelector(ConfigParser& parser, const WCHAR* section, const WCHAR* selector)
 {
-	for (const WCHAR* prefix : { L"", L"&" })
+	for (const WCHAR* prefix : { USTR(""), USTR("&") })
 	{
-		UString value = L"[";
+		UString value = USTR("[");
 		value += prefix;
 		value += section;
-		value += L":";
+		value += USTR(":");
 		value += selector;
-		value += L"]";
+		value += USTR("]");
 
 		const UString expected = value;
 		Assert::IsFalse(parser.ReplaceMeasures(value));
@@ -102,59 +102,59 @@ public:
 	TEST_METHOD(TestZoomFormulaWithoutSkin)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
-		parser.SetValue(L"A", L"Zoom", L"(Round(100*1280/1920))");
-		auto reader = parser.GetOptionReader(L"A", IniNameRegistry::FindSection(L"A").value());
+		parser.Initialize(USTR(""));
+		parser.SetValue(USTR("A"), USTR("Zoom"), USTR("(Round(100*1280/1920))"));
+		auto reader = parser.GetOptionReader(USTR("A"), IniNameRegistry::FindSection(USTR("A")).value());
 		Assert::AreEqual(67, reader.ReadInt<"Zoom">(100));
-		parser.SetValue(L"A", L"Zoom", L"(Round(100*[$DisplayW]/1920))");
+		parser.SetValue(USTR("A"), USTR("Zoom"), USTR("(Round(100*[$DisplayW]/1920))"));
 		const int zoom = reader.ReadInt<"Zoom">(-1);
 		Assert::IsTrue(zoom > 0);
-		parser.SetValue(L"A", L"Zoom", L"(Round(100*#SCREENAREAWIDTH#/1920))");
+		parser.SetValue(USTR("A"), USTR("Zoom"), USTR("(Round(100*#SCREENAREAWIDTH#/1920))"));
 		Assert::AreEqual(zoom, reader.ReadInt<"Zoom">(-1));
 	}
 
 	TEST_METHOD(TestReadFunctions)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");  // TODO: Better way to initialize without file.
+		parser.Initialize(USTR(""));  // TODO: Better way to initialize without file.
 
-		parser.SetValue(L"A", L"String", L"abc");
-		const auto sectionID = IniNameRegistry::FindSection(L"A").value_or(IniSectionID{});
-		auto reader = parser.GetOptionReader(L"A", sectionID);
-		Assert::AreEqual(reader.ReadString(L"String", L"").c_str(), L"abc");
-		Assert::AreEqual(reader.ReadString(L"StringNA", L"def").c_str(), L"def");
+		parser.SetValue(USTR("A"), USTR("String"), USTR("abc"));
+		const auto sectionID = IniNameRegistry::FindSection(USTR("A")).value_or(IniSectionID{});
+		auto reader = parser.GetOptionReader(USTR("A"), sectionID);
+		Assert::AreEqual(reader.ReadString(USTR("String"), USTR("")).c_str(), USTR("abc"));
+		Assert::AreEqual(reader.ReadString(USTR("StringNA"), USTR("def")).c_str(), USTR("def"));
 
-		parser.SetValue(L"A", L"Number", L"2");
-		Assert::AreEqual(reader.ReadInt(L"Number", 0), 2);
+		parser.SetValue(USTR("A"), USTR("Number"), USTR("2"));
+		Assert::AreEqual(reader.ReadInt(USTR("Number"), 0), 2);
 
-		parser.SetValue(L"A", L"NumberFloat", L"1.23");
-		Assert::AreEqual(reader.ReadFloat(L"NumberFloat", 0.0), 1.23);
+		parser.SetValue(USTR("A"), USTR("NumberFloat"), USTR("1.23"));
+		Assert::AreEqual(reader.ReadFloat(USTR("NumberFloat"), 0.0), 1.23);
 
-		parser.SetValue(L"A", L"NumberU64", L"18446744073709551615");
-		Assert::AreEqual(reader.ReadUInt64(L"NumberU64", 0Ui64), 18446744073709551615);
+		parser.SetValue(USTR("A"), USTR("NumberU64"), USTR("18446744073709551615"));
+		Assert::AreEqual(reader.ReadUInt64(USTR("NumberU64"), 0Ui64), 18446744073709551615);
 
-		parser.SetValue(L"A", L"Formula", L"(1 + 2)");
-		Assert::AreEqual(reader.ReadInt(L"Formula", 0), 3);
-		Assert::AreEqual(reader.ReadUInt(L"Formula", 0), 3U);
-		Assert::AreEqual(reader.ReadFloat(L"Formula", 0.0), 3.0);
+		parser.SetValue(USTR("A"), USTR("Formula"), USTR("(1 + 2)"));
+		Assert::AreEqual(reader.ReadInt(USTR("Formula"), 0), 3);
+		Assert::AreEqual(reader.ReadUInt(USTR("Formula"), 0), 3U);
+		Assert::AreEqual(reader.ReadFloat(USTR("Formula"), 0.0), 3.0);
 
-		parser.SetValue(L"A", L"Color1", L"AABBCCDD");
-		parser.SetValue(L"A", L"Color2", L"170,187,204,221");
-		parser.SetValue(L"A", L"Color3", L"AABBCC");
-		parser.SetValue(L"A", L"Color4", L"170,187,204");
+		parser.SetValue(USTR("A"), USTR("Color1"), USTR("AABBCCDD"));
+		parser.SetValue(USTR("A"), USTR("Color2"), USTR("170,187,204,221"));
+		parser.SetValue(USTR("A"), USTR("Color3"), USTR("AABBCC"));
+		parser.SetValue(USTR("A"), USTR("Color4"), USTR("170,187,204"));
 
 		const Gfx::Color transparent{};
 		const UINT32 abc = 0xAABBCC;
 
-		Assert::IsTrue(reader.ReadColor(L"Color1", transparent) == Gfx::Color(abc, 221.0f / 255.0f));
-		Assert::IsTrue(reader.ReadColor(L"Color2", transparent) == Gfx::Color(abc, 221.0f / 255.0f));
-		Assert::IsTrue(reader.ReadColor(L"Color3", transparent) == Gfx::Color(abc, 1.0f));
-		Assert::IsTrue(reader.ReadColor(L"Color4", transparent) == Gfx::Color(abc, 1.0f));
+		Assert::IsTrue(reader.ReadColor(USTR("Color1"), transparent) == Gfx::Color(abc, 221.0f / 255.0f));
+		Assert::IsTrue(reader.ReadColor(USTR("Color2"), transparent) == Gfx::Color(abc, 221.0f / 255.0f));
+		Assert::IsTrue(reader.ReadColor(USTR("Color3"), transparent) == Gfx::Color(abc, 1.0f));
+		Assert::IsTrue(reader.ReadColor(USTR("Color4"), transparent) == Gfx::Color(abc, 1.0f));
 
-		parser.SetValue(L"A", L"Rect", L"1,2,11,22");
+		parser.SetValue(USTR("A"), USTR("Rect"), USTR("1,2,11,22"));
 		const RECT defRect = {};
 		const RECT expRect = {1, 2, 11, 22};
-		const RECT readRect = reader.ReadRECT(L"Rect", defRect);
+		const RECT readRect = reader.ReadRECT(USTR("Rect"), defRect);
 		Assert::AreEqual(readRect.left, expRect.left);
 		Assert::AreEqual(readRect.top, expRect.top);
 		Assert::AreEqual(readRect.right, expRect.right);
@@ -164,304 +164,304 @@ public:
 	TEST_METHOD(TestOptionReaderInheritance)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
-		parser.SetValue(L"Parent", L"Value", L"1");
-		parser.SetValue(L"Child", L"@Inherit", L"Parent");
+		parser.Initialize(USTR(""));
+		parser.SetValue(USTR("Parent"), USTR("Value"), USTR("1"));
+		parser.SetValue(USTR("Child"), USTR("@Inherit"), USTR("Parent"));
 
-		const auto childID = IniNameRegistry::FindSection(L"Child").value_or(IniSectionID{});
+		const auto childID = IniNameRegistry::FindSection(USTR("Child")).value_or(IniSectionID{});
 		{
-			auto reader = parser.GetOptionReader(L"Child", childID);
-			Assert::AreEqual(reader.ReadInt(L"Value", 0), 0);
+			auto reader = parser.GetOptionReader(USTR("Child"), childID);
+			Assert::AreEqual(reader.ReadInt(USTR("Value"), 0), 0);
 		}
 		{
-			auto reader = parser.GetInheritableOptionReader(L"Child", childID);
-			Assert::AreEqual(reader.ReadInt(L"Value", 0), 1);
+			auto reader = parser.GetInheritableOptionReader(USTR("Child"), childID);
+			Assert::AreEqual(reader.ReadInt(USTR("Value"), 0), 1);
 		}
 
-		parser.SetValue(L"OtherParent", L"Value", L"2");
-		parser.SetValue(L"OtherChild", L"@Inherit", L"OtherParent");
-		const auto otherChildID = IniNameRegistry::FindSection(L"OtherChild").value_or(IniSectionID{});
-		auto reader = parser.GetInheritableOptionReader(L"Child", childID);
-		auto otherReader = parser.GetInheritableOptionReader(L"OtherChild", otherChildID);
-		Assert::AreEqual(reader.ReadInt(L"Value", 0), 1);
-		Assert::AreEqual(otherReader.ReadInt(L"Value", 0), 2);
+		parser.SetValue(USTR("OtherParent"), USTR("Value"), USTR("2"));
+		parser.SetValue(USTR("OtherChild"), USTR("@Inherit"), USTR("OtherParent"));
+		const auto otherChildID = IniNameRegistry::FindSection(USTR("OtherChild")).value_or(IniSectionID{});
+		auto reader = parser.GetInheritableOptionReader(USTR("Child"), childID);
+		auto otherReader = parser.GetInheritableOptionReader(USTR("OtherChild"), otherChildID);
+		Assert::AreEqual(reader.ReadInt(USTR("Value"), 0), 1);
+		Assert::AreEqual(otherReader.ReadInt(USTR("Value"), 0), 2);
 	}
 
 	TEST_METHOD(TestVariables)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
+		parser.Initialize(USTR(""));
 
-		parser.SetVariable(L"A", L"abc");
-		parser.SetVariable(L"BB", L"def");
-		parser.SetVariable(L"CCC", L"#A#");
-		parser.SetVariable(L"Var", L"Normal");
+		parser.SetVariable(USTR("A"), USTR("abc"));
+		parser.SetVariable(USTR("BB"), USTR("def"));
+		parser.SetVariable(USTR("CCC"), USTR("#A#"));
+		parser.SetVariable(USTR("Var"), USTR("Normal"));
 
-		UString string1 = L"A";
+		UString string1 = USTR("A");
 		Assert::IsFalse(parser.ReplaceVariables(string1));
-		Assert::AreEqual(string1.c_str(), L"A");
+		Assert::AreEqual(string1.c_str(), USTR("A"));
 
-		UString string2 = L"#A#";
+		UString string2 = USTR("#A#");
 		Assert::IsTrue(parser.ReplaceVariables(string2));
-		Assert::AreEqual(string2.c_str(), L"abc");
+		Assert::AreEqual(string2.c_str(), USTR("abc"));
 
-		UString string3 = L"#*A*#";
+		UString string3 = USTR("#*A*#");
 		Assert::IsFalse(parser.ReplaceVariables(string3));
-		Assert::AreEqual(string3.c_str(), L"#A#");
+		Assert::AreEqual(string3.c_str(), USTR("#A#"));
 
-		UString string4 = L"#A##a# #*CCC*# #BB##CCC#";
+		UString string4 = USTR("#A##a# #*CCC*# #BB##CCC#");
 		Assert::IsTrue(parser.ReplaceVariables(string4));
-		Assert::AreEqual(string4.c_str(), L"abcabc #CCC# def#A#");
+		Assert::AreEqual(string4.c_str(), USTR("abcabc #CCC# def#A#"));
 
-		parser.SetValue(L"A", L"String", L"#A#");
-		const auto sectionID = IniNameRegistry::FindSection(L"A").value_or(IniSectionID{});
-		auto reader = parser.GetOptionReader(L"A", sectionID);
-		Assert::AreEqual(reader.ReadString(L"String", L"").c_str(), L"abc");
+		parser.SetValue(USTR("A"), USTR("String"), USTR("#A#"));
+		const auto sectionID = IniNameRegistry::FindSection(USTR("A")).value_or(IniSectionID{});
+		auto reader = parser.GetOptionReader(USTR("A"), sectionID);
+		Assert::AreEqual(reader.ReadString(USTR("String"), USTR("")).c_str(), USTR("abc"));
 
-		parser.SetValue(L"A", L"String", L"%WINDIR%");
-		Assert::AreNotEqual(reader.ReadString(L"String", L"").c_str(), L"%WINDIR%");
+		parser.SetValue(USTR("A"), USTR("String"), USTR("%WINDIR%"));
+		Assert::AreNotEqual(reader.ReadString(USTR("String"), USTR("")).c_str(), USTR("%WINDIR%"));
 
-		parser.SetValue(L"A", L"String", L"#Var#");
-		Assert::AreNotEqual(reader.ReadString(L"String", L"").c_str(), L"BuiltIn");
+		parser.SetValue(USTR("A"), USTR("String"), USTR("#Var#"));
+		Assert::AreNotEqual(reader.ReadString(USTR("String"), USTR("")).c_str(), USTR("BuiltIn"));
 	}
 
 	TEST_METHOD(TestNestedVariables)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
+		parser.Initialize(USTR(""));
 
-		parser.SetVariable(L"Index", L"2");
-		parser.SetVariable(L"Var2", L"Second");
-		parser.SetVariable(L"Name", L"Var[#Index]");
-		parser.SetVariable(L"Command", L"return '[#Var[#Index]]'");
+		parser.SetVariable(USTR("Index"), USTR("2"));
+		parser.SetVariable(USTR("Var2"), USTR("Second"));
+		parser.SetVariable(USTR("Name"), USTR("Var[#Index]"));
+		parser.SetVariable(USTR("Command"), USTR("return '[#Var[#Index]]'"));
 
-		UString string1 = L"[#Var[#Index]]";
+		UString string1 = USTR("[#Var[#Index]]");
 		Assert::IsTrue(parser.ReplaceVariables(string1, true));
-		Assert::AreEqual(string1.c_str(), L"Second");
+		Assert::AreEqual(string1.c_str(), USTR("Second"));
 
-		UString string2 = L"[#[#Name]]";
+		UString string2 = USTR("[#[#Name]]");
 		Assert::IsTrue(parser.ReplaceVariables(string2, true));
-		Assert::AreEqual(string2.c_str(), L"Second");
+		Assert::AreEqual(string2.c_str(), USTR("Second"));
 
-		UString string3 = L"[#Command]";
+		UString string3 = USTR("[#Command]");
 		Assert::IsTrue(parser.ReplaceVariables(string3, true));
-		Assert::AreEqual(string3.c_str(), L"return 'Second'");
+		Assert::AreEqual(string3.c_str(), USTR("return 'Second'"));
 
-		UString string4 = L"[#*Var[#Index]*]";
+		UString string4 = USTR("[#*Var[#Index]*]");
 		Assert::IsTrue(parser.ReplaceVariables(string4, true));
-		Assert::AreEqual(string4.c_str(), L"[#Var2]");
+		Assert::AreEqual(string4.c_str(), USTR("[#Var2]"));
 	}
 
 	TEST_METHOD(TestNestedVariablesWithMeasures)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
+		parser.Initialize(USTR(""));
 
-		parser.SetVariable(L"Index", L"2");
-		parser.SetVariable(L"Var2", L"Second");
+		parser.SetVariable(USTR("Index"), USTR("2"));
+		parser.SetVariable(USTR("Var2"), USTR("Second"));
 
-		TestMeasureString measureString2(L"MeasureString2");
-		parser.SetValue(L"MeasureString2", L"String", L"Second");
+		TestMeasureString measureString2(USTR("MeasureString2"));
+		parser.SetValue(USTR("MeasureString2"), USTR("String"), USTR("Second"));
 		measureString2.Read(parser);
 		parser.AddSection(&measureString2);
 
-		TestMeasureString measureIndex(L"MeasureIndex");
-		parser.SetValue(L"MeasureIndex", L"String", L"2");
+		TestMeasureString measureIndex(USTR("MeasureIndex"));
+		parser.SetValue(USTR("MeasureIndex"), USTR("String"), USTR("2"));
 		measureIndex.Read(parser);
 		parser.AddSection(&measureIndex);
 
-		UString string1 = L"[#Var[&MeasureIndex]]";
+		UString string1 = USTR("[#Var[&MeasureIndex]]");
 		Assert::IsTrue(parser.ReplaceMeasures(string1));
-		Assert::AreEqual(string1.c_str(), L"Second");
+		Assert::AreEqual(string1.c_str(), USTR("Second"));
 
-		UString string2 = L"[&MeasureString[#Index]]";
+		UString string2 = USTR("[&MeasureString[#Index]]");
 		Assert::IsTrue(parser.ReplaceMeasures(string2));
-		Assert::AreEqual(string2.c_str(), L"Second");
+		Assert::AreEqual(string2.c_str(), USTR("Second"));
 
-		UString string3 = L"[&MeasureString[&MeasureIndex]]";
+		UString string3 = USTR("[&MeasureString[&MeasureIndex]]");
 		Assert::IsTrue(parser.ReplaceMeasures(string3));
-		Assert::AreEqual(string3.c_str(), L"Second");
+		Assert::AreEqual(string3.c_str(), USTR("Second"));
 
-		UString string4 = L"[&MeasureScript:GetWelcome('[&MeasureString[#Index]]')]";
+		UString string4 = USTR("[&MeasureScript:GetWelcome('[&MeasureString[#Index]]')]");
 		Assert::IsTrue(parser.ReplaceMeasures(string4));
-		Assert::AreEqual(string4.c_str(), L"[&MeasureScript:GetWelcome('Second')]");
+		Assert::AreEqual(string4.c_str(), USTR("[&MeasureScript:GetWelcome('Second')]"));
 
-		UString string5 = L"[MeasureString2] [&MeasureString2] [#Var2]";
+		UString string5 = USTR("[MeasureString2] [&MeasureString2] [#Var2]");
 		Assert::IsTrue(parser.ReplaceMeasures(string5));
-		Assert::AreEqual(string5.c_str(), L"Second Second Second");
+		Assert::AreEqual(string5.c_str(), USTR("Second Second Second"));
 
-		UString string6 = L"[*MeasureString2*] [&MeasureString2]";
+		UString string6 = USTR("[*MeasureString2*] [&MeasureString2]");
 		Assert::IsTrue(parser.ReplaceMeasures(string6));
-		Assert::AreEqual(string6.c_str(), L"[MeasureString2] Second");
+		Assert::AreEqual(string6.c_str(), USTR("[MeasureString2] Second"));
 
-		UString string7 = L"[MeasureString[#Index]]";
+		UString string7 = USTR("[MeasureString[#Index]]");
 		Assert::IsTrue(parser.ReplaceMeasures(string7));
-		Assert::AreEqual(string7.c_str(), L"Second");
+		Assert::AreEqual(string7.c_str(), USTR("Second"));
 
-		UString string8 = L"[MeasureString[MeasureIndex]]";
+		UString string8 = USTR("[MeasureString[MeasureIndex]]");
 		Assert::IsTrue(parser.ReplaceMeasures(string8));
-		Assert::AreEqual(string8.c_str(), L"[MeasureString2]");
+		Assert::AreEqual(string8.c_str(), USTR("[MeasureString2]"));
 	}
 
 	TEST_METHOD(TestSingleLetterSectionVariables)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
+		parser.Initialize(USTR(""));
 
-		TestMeasureString measure(L"M");
-		parser.SetValue(L"M", L"String", L"Single");
+		TestMeasureString measure(USTR("M"));
+		parser.SetValue(USTR("M"), USTR("String"), USTR("Single"));
 		measure.Read(parser);
 		parser.AddSection(&measure);
 
-		UString string1 = L"[M]";
+		UString string1 = USTR("[M]");
 		Assert::IsTrue(parser.ReplaceMeasures(string1));
-		Assert::AreEqual(string1.c_str(), L"Single");
+		Assert::AreEqual(string1.c_str(), USTR("Single"));
 
-		UString string2 = L"[#]";
+		UString string2 = USTR("[#]");
 		Assert::IsFalse(parser.ReplaceVariables(string2, true));
-		Assert::AreEqual(string2.c_str(), L"[#]");
+		Assert::AreEqual(string2.c_str(), USTR("[#]"));
 	}
 
 	TEST_METHOD(TestMeasureSectionVariableSelectors)
 	{
-		Skin skin(L"", L"", false);
+		Skin skin(USTR(""), USTR(""), false);
 		ConfigParser& parser = skin.GetParser();
-		parser.Initialize(L"", &skin, nullptr);
+		parser.Initialize(USTR(""), &skin, nullptr);
 
-		TestMeasureString measure(L"MeasureString");
-		parser.SetValue(L"MeasureString", L"String", L" !*'();:@test&=+$,/?#[ing]");
-		parser.SetValue(L"MeasureString", L"MinValue", L"12");
-		parser.SetValue(L"MeasureString", L"MaxValue", L"34");
+		TestMeasureString measure(USTR("MeasureString"));
+		parser.SetValue(USTR("MeasureString"), USTR("String"), USTR(" !*'();:@test&=+$,/?#[ing]"));
+		parser.SetValue(USTR("MeasureString"), USTR("MinValue"), USTR("12"));
+		parser.SetValue(USTR("MeasureString"), USTR("MaxValue"), USTR("34"));
 		measure.Read(parser);
 		parser.AddSection(&measure);
 
-		AssertSectionVariableSelector(parser, L"MeasureString", L"MaxValue", L"34");
-		AssertSectionVariableSelector(parser, L"MeasureString", L"MinValue", L"12");
-		AssertSectionVariableSelector(parser, L"MeasureString", L"EncodeUrl", L"%20%21%2A%27%28%29%3B%3A%40test%26%3D%2B%24%2C%2F%3F%23%5Bing%5D");
-		AssertSectionVariableSelector(parser, L"MeasureString", L"EscapeRegExp", L" !\\*'\\(\\);:@test&=\\+\\$,/\\?#\\[ing]");
+		AssertSectionVariableSelector(parser, USTR("MeasureString"), USTR("MaxValue"), USTR("34"));
+		AssertSectionVariableSelector(parser, USTR("MeasureString"), USTR("MinValue"), USTR("12"));
+		AssertSectionVariableSelector(parser, USTR("MeasureString"), USTR("EncodeUrl"), USTR("%20%21%2A%27%28%29%3B%3A%40test%26%3D%2B%24%2C%2F%3F%23%5Bing%5D"));
+		AssertSectionVariableSelector(parser, USTR("MeasureString"), USTR("EscapeRegExp"), USTR(" !\\*'\\(\\);:@test&=\\+\\$,/\\?#\\[ing]"));
 	}
 
 	TEST_METHOD(TestMeasureSectionVariableValueSelectors)
 	{
-		Skin skin(L"", L"", false);
+		Skin skin(USTR(""), USTR(""), false);
 		ConfigParser& parser = skin.GetParser();
-		parser.Initialize(L"", &skin, nullptr);
+		parser.Initialize(USTR(""), &skin, nullptr);
 
-		TestMeasure measure(&skin, L"Measure");
-		parser.SetValue(L"Measure", L"MinValue", L"10");
-		parser.SetValue(L"Measure", L"MaxValue", L"50");
+		TestMeasure measure(&skin, USTR("Measure"));
+		parser.SetValue(USTR("Measure"), USTR("MinValue"), USTR("10"));
+		parser.SetValue(USTR("Measure"), USTR("MaxValue"), USTR("50"));
 		measure.Read(parser);
 		measure.SetTestValue(30.0);
 		parser.AddSection(&measure);
 
-		AssertSectionVariableSelector(parser, L"Measure", L"%", L"50");
-		AssertSectionVariableSelector(parser, L"Measure", L"%,1", L"50.0");
-		AssertSectionVariableSelector(parser, L"Measure", L"", L"30");
-		AssertSectionVariableSelector(parser, L"Measure", L"2", L"30.00");
-		AssertSectionVariableSelector(parser, L"Measure", L"/5", L"6");
-		AssertSectionVariableSelector(parser, L"Measure", L"/5, 2", L"6.00");
-		AssertSectionVariableSelector(parser, L"Measure", L"MaxValue:/5", L"10");
-		AssertSectionVariableSelector(parser, L"Measure", L"MaxValue:/5, 2", L"10.00");
-		AssertInvalidSectionVariableSelector(parser, L"Measure", L"MaxValue:%");
-		AssertInvalidSectionVariableSelector(parser, L"Measure", L"/0");
+		AssertSectionVariableSelector(parser, USTR("Measure"), USTR("%"), USTR("50"));
+		AssertSectionVariableSelector(parser, USTR("Measure"), USTR("%,1"), USTR("50.0"));
+		AssertSectionVariableSelector(parser, USTR("Measure"), USTR(""), USTR("30"));
+		AssertSectionVariableSelector(parser, USTR("Measure"), USTR("2"), USTR("30.00"));
+		AssertSectionVariableSelector(parser, USTR("Measure"), USTR("/5"), USTR("6"));
+		AssertSectionVariableSelector(parser, USTR("Measure"), USTR("/5, 2"), USTR("6.00"));
+		AssertSectionVariableSelector(parser, USTR("Measure"), USTR("MaxValue:/5"), USTR("10"));
+		AssertSectionVariableSelector(parser, USTR("Measure"), USTR("MaxValue:/5, 2"), USTR("10.00"));
+		AssertInvalidSectionVariableSelector(parser, USTR("Measure"), USTR("MaxValue:%"));
+		AssertInvalidSectionVariableSelector(parser, USTR("Measure"), USTR("/0"));
 
-		TestMeasure colonMeasure(&skin, L"Measure:Colon");
-		parser.SetValue(L"Measure:Colon", L"MinValue", L"10");
-		parser.SetValue(L"Measure:Colon", L"MaxValue", L"50");
+		TestMeasure colonMeasure(&skin, USTR("Measure:Colon"));
+		parser.SetValue(USTR("Measure:Colon"), USTR("MinValue"), USTR("10"));
+		parser.SetValue(USTR("Measure:Colon"), USTR("MaxValue"), USTR("50"));
 		colonMeasure.Read(parser);
 		colonMeasure.SetTestValue(30.0);
 		parser.AddSection(&colonMeasure);
 
-		AssertSectionVariableSelector(parser, L"Measure:Colon", L"/5", L"6");
+		AssertSectionVariableSelector(parser, USTR("Measure:Colon"), USTR("/5"), USTR("6"));
 	}
 
 	TEST_METHOD(TestMeterSectionVariableSelectors)
 	{
-		Skin skin(L"", L"", false);
+		Skin skin(USTR(""), USTR(""), false);
 		ConfigParser& parser = skin.GetParser();
-		parser.Initialize(L"", &skin, nullptr);
+		parser.Initialize(USTR(""), &skin, nullptr);
 
-		auto* meter = new TestMeter(&skin, L"Meter");
+		auto* meter = new TestMeter(&skin, USTR("Meter"));
 		meter->SetBounds(10, 20, 30, 40);
 		AddMeterToSkinForTests(skin, meter);
 
-		AssertSectionVariableSelector(parser, L"Meter", L"X", L"10");
-		AssertSectionVariableSelector(parser, L"Meter", L"Y", L"20");
-		AssertSectionVariableSelector(parser, L"Meter", L"W", L"30");
-		AssertSectionVariableSelector(parser, L"Meter", L"H", L"40");
-		AssertSectionVariableSelector(parser, L"Meter", L"XW", L"40");
-		AssertSectionVariableSelector(parser, L"Meter", L"YH", L"60");
-		AssertInvalidSectionVariableSelector(parser, L"Meter", L"Invalid");
+		AssertSectionVariableSelector(parser, USTR("Meter"), USTR("X"), USTR("10"));
+		AssertSectionVariableSelector(parser, USTR("Meter"), USTR("Y"), USTR("20"));
+		AssertSectionVariableSelector(parser, USTR("Meter"), USTR("W"), USTR("30"));
+		AssertSectionVariableSelector(parser, USTR("Meter"), USTR("H"), USTR("40"));
+		AssertSectionVariableSelector(parser, USTR("Meter"), USTR("XW"), USTR("40"));
+		AssertSectionVariableSelector(parser, USTR("Meter"), USTR("YH"), USTR("60"));
+		AssertInvalidSectionVariableSelector(parser, USTR("Meter"), USTR("Invalid"));
 	}
 
 	TEST_METHOD(TestNestedVariableChain)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
+		parser.Initialize(USTR(""));
 
-		parser.SetVariable(L"Chain1", L"[#Chain2]");
-		parser.SetVariable(L"Chain2", L"[#Chain3]");
-		parser.SetVariable(L"Chain3", L"Final");
-		UString string1 = L"[#Chain1]";
+		parser.SetVariable(USTR("Chain1"), USTR("[#Chain2]"));
+		parser.SetVariable(USTR("Chain2"), USTR("[#Chain3]"));
+		parser.SetVariable(USTR("Chain3"), USTR("Final"));
+		UString string1 = USTR("[#Chain1]");
 		Assert::IsTrue(parser.ReplaceVariables(string1, true));
-		Assert::AreEqual(string1.c_str(), L"Final");
+		Assert::AreEqual(string1.c_str(), USTR("Final"));
 
-		parser.SetVariable(L"Deep1", L"[#Deep2]");
-		parser.SetVariable(L"Deep2", L"[#Deep3]");
-		parser.SetVariable(L"Deep3", L"[#Deep4]");
-		parser.SetVariable(L"Deep4", L"[#Deep5]");
-		parser.SetVariable(L"Deep5", L"[#Deep6]");
-		parser.SetVariable(L"Deep6", L"[#Deep7]");
-		parser.SetVariable(L"Deep7", L"[#Deep8]");
-		parser.SetVariable(L"Deep8", L"[#Deep9]");
-		parser.SetVariable(L"Deep9", L"[#Deep10]");
-		parser.SetVariable(L"Deep10", L"[#Deep11]");
-		parser.SetVariable(L"Deep11", L"[#Deep12]");
-		parser.SetVariable(L"Deep12", L"[#Deep13]");
-		parser.SetVariable(L"Deep13", L"Done");
+		parser.SetVariable(USTR("Deep1"), USTR("[#Deep2]"));
+		parser.SetVariable(USTR("Deep2"), USTR("[#Deep3]"));
+		parser.SetVariable(USTR("Deep3"), USTR("[#Deep4]"));
+		parser.SetVariable(USTR("Deep4"), USTR("[#Deep5]"));
+		parser.SetVariable(USTR("Deep5"), USTR("[#Deep6]"));
+		parser.SetVariable(USTR("Deep6"), USTR("[#Deep7]"));
+		parser.SetVariable(USTR("Deep7"), USTR("[#Deep8]"));
+		parser.SetVariable(USTR("Deep8"), USTR("[#Deep9]"));
+		parser.SetVariable(USTR("Deep9"), USTR("[#Deep10]"));
+		parser.SetVariable(USTR("Deep10"), USTR("[#Deep11]"));
+		parser.SetVariable(USTR("Deep11"), USTR("[#Deep12]"));
+		parser.SetVariable(USTR("Deep12"), USTR("[#Deep13]"));
+		parser.SetVariable(USTR("Deep13"), USTR("Done"));
 
-		UString string2 = L"[#Deep1]";
+		UString string2 = USTR("[#Deep1]");
 		Assert::IsTrue(parser.ReplaceVariables(string2, true));
-		Assert::AreEqual(string2.c_str(), L"[#Deep12]");
+		Assert::AreEqual(string2.c_str(), USTR("[#Deep12]"));
 	}
 
 	TEST_METHOD(TestSelfReferencingNestedVariable)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
+		parser.Initialize(USTR(""));
 
-		parser.SetVariable(L"SelfRef", L"[#SelfRef]");
-		UString string1 = L"[#SelfRef]";
+		parser.SetVariable(USTR("SelfRef"), USTR("[#SelfRef]"));
+		UString string1 = USTR("[#SelfRef]");
 		Assert::IsTrue(parser.ReplaceVariables(string1, true));
-		Assert::AreEqual(string1.c_str(), L"[#SelfRef]");
+		Assert::AreEqual(string1.c_str(), USTR("[#SelfRef]"));
 	}
 
 	TEST_METHOD(TestCharacterReferences)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
+		parser.Initialize(USTR(""));
 
-		UString string1 = L"[\\65][\\x42][\\X43]";
+		UString string1 = USTR("[\\65][\\x42][\\X43]");
 		Assert::IsTrue(parser.ReplaceVariables(string1, true));
-		Assert::AreEqual(string1.c_str(), L"ABC");
+		Assert::AreEqual(string1.c_str(), USTR("ABC"));
 
-		UString string2 = L"[&MeasureScript:Escape('[\\39]quoted[\\39]')]";
+		UString string2 = USTR("[&MeasureScript:Escape('[\\39]quoted[\\39]')]");
 		Assert::IsTrue(parser.ReplaceMeasures(string2));
-		Assert::AreEqual(string2.c_str(), L"[&MeasureScript:Escape(''quoted'')]");
+		Assert::AreEqual(string2.c_str(), USTR("[&MeasureScript:Escape(''quoted'')]"));
 
-		UString string3 = L"[\\0][\\x][\\x110000][\\NotANumber]";
+		UString string3 = USTR("[\\0][\\x][\\x110000][\\NotANumber]");
 		Assert::IsFalse(parser.ReplaceVariables(string3, true));
-		Assert::AreEqual(string3.c_str(), L"[\\0][\\x][\\x110000][\\NotANumber]");
+		Assert::AreEqual(string3.c_str(), USTR("[\\0][\\x][\\x110000][\\NotANumber]"));
 
-		UString string4 = L"[\\*65*]";
+		UString string4 = USTR("[\\*65*]");
 		Assert::IsFalse(parser.ReplaceVariables(string4, true));
-		Assert::AreEqual(string4.c_str(), L"[\\65]");
+		Assert::AreEqual(string4.c_str(), USTR("[\\65]"));
 	}
 
 	TEST_METHOD(TestBracketHeavyNonVariableStrings)
 	{
 		ConfigParser parser;
-		parser.Initialize(L"");
+		parser.Initialize(USTR(""));
 
 		auto makeRegExp = [](size_t count) -> UString
 		{
@@ -469,7 +469,7 @@ public:
 			result.reserve(count * 10);
 			for (size_t i = 0; i < count; ++i)
 			{
-				result += L"(?:[A-Z])";
+				result += USTR("(?:[A-Z])");
 			}
 			return result;
 		};

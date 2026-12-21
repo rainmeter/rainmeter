@@ -200,8 +200,8 @@ MeasureMouse::MeasureMouse(Skin* skin, const WCHAR* name) : Measure(skin, name),
 {
 	static const bool s_Initialized = []()
 	{
-		REGISTER_MEASURE_BANG(MeasureMouse, StartCapture, L"Mouse:StartCapture");
-		REGISTER_MEASURE_BANG(MeasureMouse, StopCapture, L"Mouse:StopCapture");
+		REGISTER_MEASURE_BANG(MeasureMouse, StartCapture, USTR("Mouse:StartCapture"));
+		REGISTER_MEASURE_BANG(MeasureMouse, StopCapture, USTR("Mouse:StopCapture"));
 		ClickCapture::Initialize();
 		return true;
 	} ();
@@ -254,7 +254,7 @@ void MeasureMouse::ReadOptions(ConfigParser::OptionReader& reader)
 	reader.ReadActionString<"X2MouseDragAction">(m_X2DragAction);
 
 	m_CaptureOverlayColor = reader.ReadColor<"CaptureOverlayColor">(Gfx::Color{});
-	m_CaptureOverlayCursor = Mouse::GetCursorTypeFromName(GetSkin(), reader.ReadString<"CaptureOverlayCursorName">(L"ARROW"));
+	m_CaptureOverlayCursor = Mouse::GetCursorTypeFromName(GetSkin(), reader.ReadString<"CaptureOverlayCursorName">(USTR("ARROW")));
 
 	m_RelativeToSkin = reader.ReadBool<"RelativeToSkin">(true);
 	m_RequireDragging = reader.ReadBool<"RequireDragging">(false);
@@ -280,14 +280,14 @@ void MeasureMouse::Command(const UString& command)
 {
 	if (m_RequireDragging)
 	{
-		if (StringUtil::EqualsIgnoreCase(command, L"Start"))
+		if (StringUtil::EqualsIgnoreCase(command, USTR("Start")))
 		{
 			ClickCapture::Stop(this);
 			m_Dragging = true;
 			GetSkin()->UpdateMouseMeasureCapture();
 			return;
 		}
-		else if (StringUtil::EqualsIgnoreCase(command, L"Stop"))
+		else if (StringUtil::EqualsIgnoreCase(command, USTR("Stop")))
 		{
 			m_Dragging = false;
 			GetSkin()->UpdateMouseMeasureCapture();
@@ -295,7 +295,7 @@ void MeasureMouse::Command(const UString& command)
 		}
 	}
 
-	LogWarningF(this, L"!CommandMeasure: Not supported");
+	LogWarningF(this, USTR("!CommandMeasure: Not supported"));
 }
 
 bool MeasureMouse::IsActive()
@@ -386,16 +386,16 @@ void MeasureMouse::ReplaceMouseVariables(UString& result, POINT screenPos) const
 	size_t start = 0;
 	do
 	{
-		start = result.find(L'$', start);
+		start = result.find(USTR('$'), start);
 		if (start == UString::npos) break;
 
 		const size_t variableStart = start + 1;
-		const size_t end = result.find(L'$', variableStart);
+		const size_t end = result.find(USTR('$'), variableStart);
 		if (end == UString::npos) break;
 
 		// Escaped variable.
 		const size_t variableEnd = end - 1;
-		if (variableStart != variableEnd && result[variableStart] == L'*' && result[variableEnd] == L'*')
+		if (variableStart != variableEnd && result[variableStart] == USTR('*') && result[variableEnd] == USTR('*'))
 		{
 			result.erase(variableEnd, 1);
 			result.erase(variableStart, 1);
@@ -406,12 +406,12 @@ void MeasureMouse::ReplaceMouseVariables(UString& result, POINT screenPos) const
 		const WCHAR* replacement = nullptr;
 		size_t replacementLength = 0;
 		const WCHAR* variable = result.c_str() + variableStart;
-		if (_wcsnicmp(variable, L"MOUSEX", 6) == 0)
+		if (_wcsnicmp(variable, USTR("MOUSEX"), 6) == 0)
 		{
 			replacement = mouseX;
 			replacementLength = mouseXLength;
 		}
-		else if (_wcsnicmp(variable, L"MOUSEY", 6) == 0)
+		else if (_wcsnicmp(variable, USTR("MOUSEY"), 6) == 0)
 		{
 			replacement = mouseY;
 			replacementLength = mouseYLength;

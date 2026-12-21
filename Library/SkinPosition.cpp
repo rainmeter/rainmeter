@@ -7,10 +7,10 @@
 
 void SkinPositionOption::ParseAnchorOption(int windowSize, float zoom)
 {
-	const auto anchorNumberEndPos = anchorOption.find_first_not_of(L"0123456789.");
+	const auto anchorNumberEndPos = anchorOption.find_first_not_of(USTR("0123456789."));
 	auto anchorNumber = (float)_wtof(anchorOption.substr(0, anchorNumberEndPos).c_str());
 
-	anchorPercentage = anchorOption.find_last_of(L'%') != UString::npos;
+	anchorPercentage = anchorOption.find_last_of(USTR('%')) != UString::npos;
 	anchorNumber = anchorPercentage ? (windowSize * zoom) * (anchorNumber / 100.0f) : (anchorNumber * zoom);
 
 	anchorFromOpposite = anchorOption.find_last_of(oppositeChar) != UString::npos;
@@ -28,21 +28,21 @@ float SkinPositionOption::ParseWindowOption(const std::vector<MonitorInfo>& moni
 {
 	monitor.reset();
 
-	const auto numberEndPos = windowOption.find_first_not_of(L"-0123456789.");
+	const auto numberEndPos = windowOption.find_first_not_of(USTR("-0123456789."));
 	const auto number = (float)_wtof(windowOption.substr(0, numberEndPos).c_str());
 
 	// Accept modifiers only after the hash of potentially present variables.
-	const auto percentagePos = windowOption.find_last_of(L'%');
-	const auto hashPos = windowOption.find_last_of(L'#');
+	const auto percentagePos = windowOption.find_last_of(USTR('%'));
+	const auto hashPos = windowOption.find_last_of(USTR('#'));
 	percentage = percentagePos != UString::npos && (hashPos == UString::npos || hashPos < percentagePos);
 
 	const auto oppositePos = windowOption.find_last_of(oppositeChar);
 	fromOpposite = oppositePos != UString::npos && (hashPos == UString::npos || hashPos < oppositePos);
 
-	const auto atPos = windowOption.find_last_of(L'@');
+	const auto atPos = windowOption.find_last_of(USTR('@'));
 	if (atPos != UString::npos && (hashPos == UString::npos || hashPos < atPos))
 	{
-		const auto monitorNumberEndPos = windowOption.find_first_not_of(L"0123456789", atPos + 1);
+		const auto monitorNumberEndPos = windowOption.find_first_not_of(USTR("0123456789"), atPos + 1);
 		const auto monitorNumberString = windowOption.substr(atPos + 1, (monitorNumberEndPos != UString::npos) ? monitorNumberEndPos - atPos - 1 : UString::npos);
 		if (!monitorNumberString.empty())
 		{
@@ -74,7 +74,7 @@ void SkinPositionOption::UpdateOptionValue(int logicalPos, int referenceOrigin, 
 	if (percentage)
 	{
 		const float number = 100.0f * logicalPos / referenceExtent;
-		_snwprintf_s(buffer, _TRUNCATE, L"%.5f%%", number);
+		_snwprintf_s(buffer, _TRUNCATE, USTR("%.5f%%"), number);
 	}
 	else
 	{
@@ -90,7 +90,7 @@ void SkinPositionOption::UpdateOptionValue(int logicalPos, int referenceOrigin, 
 
 	if (monitor)
 	{
-		windowOption += L'@';
+		windowOption += USTR('@');
 
 		_itow_s(*monitor, buffer, 10);
 		windowOption += buffer;
@@ -163,8 +163,8 @@ const RECT& SkinPosition::GetMonitorBoundsInOptionSpace(const MultiMonitorInfo& 
 }
 
 SkinPosition::SkinPosition() :
-	m_X(L'R'),
-	m_Y(L'B')
+	m_X(USTR('R')),
+	m_Y(USTR('B'))
 {
 }
 

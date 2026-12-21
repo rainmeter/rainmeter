@@ -11,7 +11,7 @@
 #define CONVERT_TO_DEGREES(X)	((X) * (180.0 / PI))
 
 MeterRotator::MeterRotator(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Image(L"ImageName", nullptr, false, skin),
+	m_Image(USTR("ImageName"), nullptr, false, skin),
 	m_OffsetX(),
 	m_OffsetY(),
 	m_StartAngle(),
@@ -54,7 +54,7 @@ void MeterRotator::ReadOptions(ConfigParser::OptionReader& reader)
 
 	Meter::ReadOptions(reader);
 
-	reader.ReadString<"ImageName">(m_ImageName, L"");
+	reader.ReadString<"ImageName">(m_ImageName, USTR(""));
 	if (!m_ImageName.empty())
 	{
 		// Read tinting options

@@ -21,7 +21,7 @@ struct LuaResult
 
 	const bool DidSucceed() { return !error; }
 	const bool DidFail() { return !!error; }
-	const wchar_t* GetError() { return error ? error->c_str() : L""; }
+	const wchar_t* GetError() { return error ? error->c_str() : USTR(""); }
 
 private:
 	std::unique_ptr<UString> error;

@@ -10,8 +10,8 @@
 
 namespace {
 
-const WCHAR* c_ClassName = L"RainmeterInputText";
-const WCHAR* c_UserInputToken = L"$UserInput$";
+const WCHAR* c_ClassName = USTR("RainmeterInputText");
+const WCHAR* c_UserInputToken = USTR("$UserInput$");
 
 constexpr UINT WM_INPUTTEXT_CLOSE = WM_APP + 0;
 constexpr UINT WM_INPUTTEXT_MENUDONE = WM_APP + 1;
@@ -20,7 +20,7 @@ constexpr UINT WM_INPUTTEXT_MENUDONE = WM_APP + 1;
 // worth the call it would take to recognise them.
 bool IsSpace(WCHAR ch)
 {
-	return ch == L' ' || ch == L'\t';
+	return ch == USTR(' ') || ch == USTR('\t');
 }
 
 UString Trim(const UString& text)
@@ -87,22 +87,22 @@ struct OptionName
 // is what keeps a setting written inside it from being read as one in its own right.
 const OptionName c_Options[] =
 {
-	{ L"DefaultValue", Option::DefaultValue },
-	{ L"X",            Option::X },
-	{ L"Y",            Option::Y },
-	{ L"W",            Option::W },
-	{ L"H",            Option::H },
-	{ L"FontFace",     Option::FontFace },
-	{ L"FontSize",     Option::FontSize },
-	{ L"FontColor",    Option::FontColor },
-	{ L"SolidColor",   Option::SolidColor },
-	{ L"StringStyle",  Option::StringStyle },
-	{ L"StringAlign",  Option::StringAlign },
-	{ L"InputLimit",   Option::InputLimit },
-	{ L"InputNumber",  Option::InputNumber },
-	{ L"Password",     Option::Password },
-	{ L"FocusDismiss", Option::FocusDismiss },
-	{ L"TopMost",      Option::TopMost }
+	{ USTR("DefaultValue"), Option::DefaultValue },
+	{ USTR("X"),            Option::X },
+	{ USTR("Y"),            Option::Y },
+	{ USTR("W"),            Option::W },
+	{ USTR("H"),            Option::H },
+	{ USTR("FontFace"),     Option::FontFace },
+	{ USTR("FontSize"),     Option::FontSize },
+	{ USTR("FontColor"),    Option::FontColor },
+	{ USTR("SolidColor"),   Option::SolidColor },
+	{ USTR("StringStyle"),  Option::StringStyle },
+	{ USTR("StringAlign"),  Option::StringAlign },
+	{ USTR("InputLimit"),   Option::InputLimit },
+	{ USTR("InputNumber"),  Option::InputNumber },
+	{ USTR("Password"),     Option::Password },
+	{ USTR("FocusDismiss"), Option::FocusDismiss },
+	{ USTR("TopMost"),      Option::TopMost }
 };
 
 // Reads one option into |options|, wherever it was written. Both callers come through here, so that
@@ -167,17 +167,17 @@ void ApplyOption(InputTextOptions& options, ConfigParser& parser, Option option,
 	case Option::StringStyle:
 		{
 			const UString style = Trim(value);
-			const bool boldItalic = _wcsicmp(style.c_str(), L"BOLDITALIC") == 0;
-			options.bold = boldItalic || _wcsicmp(style.c_str(), L"BOLD") == 0;
-			options.italic = boldItalic || _wcsicmp(style.c_str(), L"ITALIC") == 0;
+			const bool boldItalic = _wcsicmp(style.c_str(), USTR("BOLDITALIC")) == 0;
+			options.bold = boldItalic || _wcsicmp(style.c_str(), USTR("BOLD")) == 0;
+			options.italic = boldItalic || _wcsicmp(style.c_str(), USTR("ITALIC")) == 0;
 		}
 		break;
 
 	case Option::StringAlign:
 		{
 			const UString align = Trim(value);
-			if (_wcsicmp(align.c_str(), L"CENTER") == 0) options.align = ES_CENTER;
-			else if (_wcsicmp(align.c_str(), L"RIGHT") == 0) options.align = ES_RIGHT;
+			if (_wcsicmp(align.c_str(), USTR("CENTER")) == 0) options.align = ES_CENTER;
+			else if (_wcsicmp(align.c_str(), USTR("RIGHT")) == 0) options.align = ES_RIGHT;
 			else options.align = ES_LEFT;
 		}
 		break;
@@ -203,8 +203,8 @@ void ApplyOption(InputTextOptions& options, ConfigParser& parser, Option option,
 			// Three states rather than two, so this one is read as written rather than as a
 			// number: anything that is neither is AUTO, and AUTO is the skin's own answer.
 			const UString topMost = Trim(value);
-			if (topMost == L"1") options.topMost = true;
-			else if (topMost == L"0") options.topMost = false;
+			if (topMost == USTR("1")) options.topMost = true;
+			else if (topMost == USTR("0")) options.topMost = false;
 			else options.topMost.reset();
 		}
 		break;
@@ -215,9 +215,9 @@ void ApplyOption(InputTextOptions& options, ConfigParser& parser, Option option,
 // found inside the bang it was written among.
 size_t TagLoc(const UString& line, const WCHAR* name)
 {
-	UString needle = L" ";
+	UString needle = USTR(" ");
 	needle += name;
-	needle += L'=';
+	needle += USTR('=');
 
 	const size_t loc = StringUtil::CaseInsensitiveFind(line, needle);
 	return (loc == UString::npos) ? UString::npos : loc + 1;
@@ -231,7 +231,7 @@ UString TagData(const UString& line, const WCHAR* name, size_t loc)
 	size_t i = loc + wcslen(name) + 1;
 
 	bool quoted = false;
-	if (i < line.size() && line[i] == L'"')
+	if (i < line.size() && line[i] == USTR('"'))
 	{
 		quoted = true;
 		++i;
@@ -241,13 +241,13 @@ UString TagData(const UString& line, const WCHAR* name, size_t loc)
 	for (; i < line.size(); ++i)
 	{
 		const WCHAR ch = line[i];
-		if (ch == L'"') break;
+		if (ch == USTR('"')) break;
 		if (!quoted && IsSpace(ch)) break;
 
 		data += ch;
 	}
 
-	if (quoted) return L'"' + data + L'"';
+	if (quoted) return USTR('"') + data + USTR('"');
 	return data;
 }
 
@@ -267,7 +267,7 @@ UString ScanOverrides(ConfigParser& parser, UString line, InputTextOptions& opti
 		line.erase(loc - 1, 1 + wcslen(entry.name) + 1 + tag.size());
 
 		UString value = tag;
-		if (value.size() >= 2 && value.front() == L'"') value = value.substr(1, value.size() - 2);
+		if (value.size() >= 2 && value.front() == USTR('"')) value = value.substr(1, value.size() - 2);
 
 		// The line itself is read with its section variables left alone, so that the bang keeps
 		// its own until it runs. A setting is read here and now, and wants them resolved.
@@ -375,7 +375,7 @@ bool MeasureInputText::InputBox::Open(const InputTextOptions& options, HWND skin
 	if (topMost) exStyle |= WS_EX_TOPMOST;
 	if (options.opacity < 255) exStyle |= WS_EX_LAYERED;
 
-	m_Window = CreateWindowEx(exStyle, c_ClassName, L"", WS_POPUP,
+	m_Window = CreateWindowEx(exStyle, c_ClassName, USTR(""), WS_POPUP,
 		skinRect.left + ScaleCoordinate(options.x, scale),
 		skinRect.top + ScaleCoordinate(options.y, scale),
 		width, height, skinWindow, nullptr, GetRainmeter().GetModuleInstance(), this);
@@ -472,7 +472,7 @@ UString MeasureInputText::InputBox::GetControlText(HWND control)
 	const int length = GetWindowTextLength(control);
 	if (length <= 0) return UString();
 
-	UString text(length + 1, L'\0');
+	UString text(length + 1, USTR('\0'));
 	const int copied = GetWindowText(control, text.data(), length + 1);
 	text.resize(copied);
 	return text;
@@ -551,7 +551,7 @@ LRESULT CALLBACK MeasureInputText::InputBox::WndProc(HWND wnd, UINT msg, WPARAM 
 			}
 			if (options.password)
 			{
-				SendMessage(box->m_Edit, EM_SETPASSWORDCHAR, (WPARAM)L'*', 0);
+				SendMessage(box->m_Edit, EM_SETPASSWORDCHAR, (WPARAM)USTR('*'), 0);
 			}
 
 			SetWindowSubclass(box->m_Edit, EditProc, 0, (DWORD_PTR)box);
@@ -667,16 +667,16 @@ bool MeasureInputText::InputBox::AcceptsChar(WCHAR ch) const
 
 	// ASCII digits alone: a skin reading the field back as a number could not parse the digits of
 	// any other script.
-	if (ch != L'.' && ch != L'-' && (ch < L'0' || ch > L'9')) return false;
+	if (ch != USTR('.') && ch != USTR('-') && (ch < USTR('0') || ch > USTR('9'))) return false;
 
-	if (ch == L'.')
+	if (ch == USTR('.'))
 	{
 		// One decimal point per field, counting the one already in it even where the selection
 		// about to be replaced is what holds it.
-		if (GetControlText(m_Edit).find(L'.') != UString::npos) return false;
+		if (GetControlText(m_Edit).find(USTR('.')) != UString::npos) return false;
 	}
 
-	if (ch == L'-')
+	if (ch == USTR('-'))
 	{
 		// A sign only where a sign can go.
 		DWORD start = 0L;
@@ -740,7 +740,7 @@ void MeasureInputText::Command(const UString& command)
 		m_Options = InputTextOptions();
 		for (const OptionName& entry : c_Options)
 		{
-			const UString value = reader.ReadString(entry.name, L"");
+			const UString value = reader.ReadString(entry.name, USTR(""));
 			if (!value.empty()) ApplyOption(m_Options, parser, entry.option, value);
 		}
 
@@ -758,7 +758,7 @@ bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const UStri
 
 	// One word is the whole of the simple form, and the word names a variable: the box opens, and
 	// what is typed into it is what the variable is set to.
-	const size_t space = args.find(L' ');
+	const size_t space = args.find(USTR(' '));
 	if (space == UString::npos)
 	{
 		Step& step = m_Steps.emplace_back();
@@ -769,24 +769,24 @@ bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const UStri
 	}
 
 	const UString verb = args.substr(0, space);
-	if (_wcsicmp(verb.c_str(), L"ExecuteBatch") != 0)
+	if (_wcsicmp(verb.c_str(), USTR("ExecuteBatch")) != 0)
 	{
-		LogWarningF(this, L"!CommandMeasure: Unknown command: %s", verb.c_str());
+		LogWarningF(this, USTR("!CommandMeasure: Unknown command: %s"), verb.c_str());
 		return false;
 	}
 
 	// ExecuteBatch [All|#|#-#]. A range that cannot be read is taken as All, which is what it has
 	// always fallen back to.
 	UString range = args.substr(space + 1);
-	const size_t rangeEnd = range.find(L' ');
+	const size_t rangeEnd = range.find(USTR(' '));
 	if (rangeEnd != UString::npos) range.erase(rangeEnd);
 	range = Trim(range);
 
 	int first = 1;
 	int last = 1000000000;
-	if (!range.empty() && _wcsicmp(range.c_str(), L"All") != 0)
+	if (!range.empty() && _wcsicmp(range.c_str(), USTR("All")) != 0)
 	{
-		const size_t dash = range.find(L'-');
+		const size_t dash = range.find(USTR('-'));
 		const int from = parser.ParseInt(range.substr(0, dash), 0);
 		const int to = (dash == UString::npos) ? from : parser.ParseInt(range.substr(dash + 1), 0);
 		if (from > 0 && to > 0)
@@ -798,7 +798,7 @@ bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const UStri
 
 	for (int i = first; i <= last; ++i)
 	{
-		UString name = L"Command";
+		UString name = USTR("Command");
 		name += ToUString(i);
 		const auto& line = reader.ReadActionString(name);
 		if (line.empty()) break;
@@ -832,7 +832,7 @@ void MeasureInputText::RunSteps()
 
 			m_Box.reset();
 
-			LogErrorF(this, L"InputText: Unable to open the input box");
+			LogErrorF(this, USTR("InputText: Unable to open the input box"));
 			EndRun(true);
 			return;
 		}

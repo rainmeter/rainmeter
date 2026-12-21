@@ -141,7 +141,7 @@ BYTE* FetchTask::FetchData()
 		return nullptr;
 	}
 
-	if (_wcsnicmp(m_Url.c_str(), L"file://", 7) == 0)  // Local file
+	if (_wcsnicmp(m_Url.c_str(), USTR("file://"), 7) == 0)  // Local file
 	{
 		WCHAR path[MAX_PATH] = { 0 };
 		DWORD pathLength = _countof(path);

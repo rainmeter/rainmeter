@@ -14,12 +14,12 @@ bool g_RefreshNumberFormat = true;
 // the same separator.
 bool IsSpaceLike(WCHAR ch)
 {
-	return ch == L' ' || ch == L'\x00A0' || ch == L'\x202F';
+	return ch == USTR(' ') || ch == USTR('\x00A0') || ch == USTR('\x202F');
 }
 
 bool MatchesSeparator(const WCHAR* str, const WCHAR* separator)
 {
-	if (*separator == L'\0') return false;
+	if (*separator == USTR('\0')) return false;
 
 	for ( ; *separator; ++str, ++separator)
 	{
@@ -39,8 +39,8 @@ double StringToNumber(const WCHAR* str, NumberFormat format)
 	if (!str) return 0.0;
 	if (format == NumberFormat::Default) return wcstod(str, nullptr);
 
-	static WCHAR s_Decimal[4] = L".";
-	static WCHAR s_Group[4] = L"";
+	static WCHAR s_Decimal[4] = USTR(".");
+	static WCHAR s_Group[4] = USTR("");
 
 	if (g_RefreshNumberFormat)
 	{
@@ -59,7 +59,7 @@ double StringToNumber(const WCHAR* str, NumberFormat format)
 	{
 		if (MatchesSeparator(str, s_Decimal))
 		{
-			buffer[length++] = L'.';
+			buffer[length++] = USTR('.');
 			str += wcslen(s_Decimal);
 		}
 		else if (MatchesSeparator(str, s_Group))
@@ -72,7 +72,7 @@ double StringToNumber(const WCHAR* str, NumberFormat format)
 		}
 	}
 
-	buffer[length] = L'\0';
+	buffer[length] = USTR('\0');
 
 	return wcstod(buffer, nullptr);
 }

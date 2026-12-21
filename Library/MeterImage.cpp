@@ -7,11 +7,11 @@
 #include "../Common/PathUtil.h"
 #include "../Common/Gfx/Canvas.h"
 
-GeneralImageHelper_DefineOptionArray(MeterImage::c_MaskOptionArray, L"Mask");
+GeneralImageHelper_DefineOptionArray(MeterImage::c_MaskOptionArray, "Mask");
 
 MeterImage::MeterImage(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Image(L"ImageName", nullptr, false, skin),
-	m_MaskImage(L"MaskImageName", c_MaskOptionArray, false, skin),
+	m_Image(USTR("ImageName"), nullptr, false, skin),
+	m_MaskImage(USTR("MaskImageName"), c_MaskOptionArray, false, skin),
 	m_NeedsRedraw(false),
 	m_Tile(false),
 	m_AspectRatioMode(AspectRatioMode::Stretch),
@@ -100,8 +100,8 @@ void MeterImage::ReadOptions(ConfigParser::OptionReader& reader)
 	auto& parser = m_Skin->GetParser();
 	Meter::ReadOptions(reader);
 
-	reader.ReadString<"ImageName">(m_ImageName, L"");
-	reader.ReadString<"MaskImageName">(m_MaskImageName, L"");
+	reader.ReadString<"ImageName">(m_ImageName, USTR(""));
+	reader.ReadString<"MaskImageName">(m_MaskImageName, USTR(""));
 
 	m_Tile = reader.ReadBool<"Tile">(false);
 	if (!m_Tile)
@@ -115,14 +115,14 @@ void MeterImage::ReadOptions(ConfigParser::OptionReader& reader)
 	UString path;
 	if (m_Skin->GetSyntaxVersion() < 2)
 	{
-		path = reader.ReadString<"Path">(L"");
+		path = reader.ReadString<"Path">(USTR(""));
 		PathUtil::AppendBackslashIfMissing(path);
 	}
 
 	// Read tinting options
 	m_Image.ReadOptions(parser, reader, path.c_str());
 
-	m_MaskImage.ReadOptions(parser, reader, L"");
+	m_MaskImage.ReadOptions(parser, reader, USTR(""));
 
 	if (m_Initialized && m_Measures.empty() && !m_DynamicVariables)
 	{

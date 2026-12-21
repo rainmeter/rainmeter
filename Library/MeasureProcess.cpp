@@ -19,7 +19,7 @@ void MeasureProcess::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"ProcessName">(m_ProcessNameLowercase, L"");
+	reader.ReadString<"ProcessName">(m_ProcessNameLowercase, USTR(""));
 	StringUtil::ToLowerCase(m_ProcessNameLowercase);
 }
 

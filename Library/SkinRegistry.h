@@ -101,7 +101,7 @@ public:
 	void Populate(const UString& path, std::vector<UString>& favorites);
 	void PopulateChanged(const UString& path, std::vector<UString>& favorites);
 
-	bool HasChanges(UString folderPath = L"");
+	bool HasChanges(UString folderPath = USTR(""));
 	void StartWatching(const UString& path);
 
 	std::vector<UString> UpdateFavorite(const UString& config, const UString& filename, bool favorite);

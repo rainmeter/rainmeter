@@ -15,7 +15,7 @@ struct InputTextOptions
 	// The defaults are those of the WinForms box this grew out of, so that a skin that sets none
 	// of them gets the box it has always had.
 	UString text;
-	UString fontFace = L"Microsoft Sans Serif";
+	UString fontFace = USTR("Microsoft Sans Serif");
 	double fontSize = 8.25;
 	bool bold = false;
 	bool italic = false;
