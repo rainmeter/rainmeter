@@ -404,7 +404,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 		else
 		{
 			// Select the correct frame linearly
-			frame = (int)(m_Value * realFrames) * (m_TransitionFrameCount + 1);
+			frame = std::min((int)(m_Value * realFrames), realFrames - 1) * (m_TransitionFrameCount + 1);
 		}
 
 		// If transition is ongoing the pick the correct frame
