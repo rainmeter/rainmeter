@@ -5,8 +5,7 @@
 #include <Windows.h>
 #include <memory>
 #include <optional>
-#include <string>
-#include <string_view>
+#include "String.h"
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -58,20 +57,20 @@
 // decoded text and are only valid for the duration of the call.
 namespace IniFile {
 
-using OrderedSection = std::vector<std::pair<std::wstring, std::wstring>>;
+using OrderedSection = std::vector<std::pair<UString, UString>>;
 
 class Section
 {
 public:
-	std::optional<std::wstring_view> GetKey(std::wstring_view key) const;
-	std::wstring GetKey(std::wstring_view key, std::wstring_view defaultValue) const;
-	int GetIntKey(std::wstring_view key, int defaultValue) const;
+	std::optional<UStringView> GetKey(UStringView key) const;
+	UString GetKey(UStringView key, UStringView defaultValue) const;
+	int GetIntKey(UStringView key, int defaultValue) const;
 	bool IsEmpty() const { return m_Values.empty(); }
 
 private:
-	StringMap<std::wstring> m_Values;
+	StringMap<UString> m_Values;
 
-	friend Section ReadSection(const std::wstring& path, std::wstring_view section);
+	friend Section ReadSection(const UString& path, UStringView section);
 };
 
 enum class Encoding
@@ -82,9 +81,9 @@ enum class Encoding
 };
 
 // Reading and writing use these so both paths recognize the same malformed headers and keys.
-std::wstring_view Trim(std::wstring_view str);
-bool ParseSection(std::wstring_view line, std::wstring_view& name);
-bool ParseKeyValue(std::wstring_view line, std::wstring_view& key, std::wstring_view& value);
+UStringView Trim(UStringView str);
+bool ParseSection(UStringView line, UStringView& name);
+bool ParseKeyValue(UStringView line, UStringView& key, UStringView& value);
 
 class DecodedText
 {
@@ -95,7 +94,7 @@ public:
 	DecodedText& operator=(DecodedText&&) = default;
 
 	bool IsEmpty() const { return m_Length == 0; }
-	std::wstring_view GetText() const { return m_Length == 0 ? std::wstring_view() : std::wstring_view(m_Text.get(), m_Length); }
+	UStringView GetText() const { return m_Length == 0 ? UStringView() : UStringView(m_Text.get(), m_Length); }
 	Encoding GetEncoding() const { return m_Encoding; }
 	bool HasBom() const { return m_HasBom; }
 
@@ -111,16 +110,16 @@ public:
 	{
 		constexpr bool wantsKeyValues = !std::is_null_pointer_v<std::decay_t<KeyValueFunc>>;
 
-		const std::wstring_view text = GetText();
+		const UStringView text = GetText();
 
 		bool inSection = false;
 		size_t pos = 0;
 		while (pos < text.length())
 		{
 			size_t lineEnd = text.find_first_of(L"\r\n", pos);
-			if (lineEnd == std::wstring_view::npos) lineEnd = text.length();
+			if (lineEnd == UStringView::npos) lineEnd = text.length();
 
-			std::wstring_view line = Trim(text.substr(pos, lineEnd - pos));
+			UStringView line = Trim(text.substr(pos, lineEnd - pos));
 
 			// CR, LF and CRLF all end a line and can be mixed freely within one file. 0x1A is not
 			// an end of file marker, and U+2028 and U+0085 are not line breaks.
@@ -130,7 +129,7 @@ public:
 			// A ';' comment line is dropped completely, and '#' is not a comment character at all.
 			if (line.empty() || line[0] == L';') continue;
 
-			std::wstring_view section;
+			UStringView section;
 			if (ParseSection(line, section))
 			{
 				inSection = true;
@@ -144,8 +143,8 @@ public:
 				// Note that an explicit "[]" header does open a usable section with an empty name.
 				if (!inSection) continue;
 
-				std::wstring_view key;
-				std::wstring_view value;
+				UStringView key;
+				UStringView value;
 				if (ParseKeyValue(line, key, value)) onKeyValue(key, StripQuotes(value));
 			}
 		}
@@ -160,7 +159,7 @@ private:
 	{
 	}
 
-	static std::wstring_view StripQuotes(std::wstring_view value);
+	static UStringView StripQuotes(UStringView value);
 
 	std::unique_ptr<WCHAR[]> m_Text;
 	size_t m_Length;
@@ -170,28 +169,28 @@ private:
 
 // Returns nothing if the file cannot be opened, or if it has content that no encoding this
 // understands can decode, so that the caller can report it instead of reading an empty file.
-std::optional<DecodedText> ReadFileText(const std::wstring& path);
+std::optional<DecodedText> ReadFileText(const UString& path);
 
 // Reads the first matching section, stores its keys in uppercase and keeps the first duplicate key.
-Section ReadSection(const std::wstring& path, std::wstring_view section);
+Section ReadSection(const UString& path, UStringView section);
 
 // Reads every key and value from the first matching section in file order, including duplicate keys.
-OrderedSection ReadSectionInOrder(const std::wstring& path, std::wstring_view section);
+OrderedSection ReadSectionInOrder(const UString& path, UStringView section);
 
 // Reads the first case-insensitive occurrence of each section name in file order.
-std::vector<std::wstring> ReadSectionNames(const std::wstring& path);
+std::vector<UString> ReadSectionNames(const UString& path);
 
 // Reads the first matching key from the first matching section. Returns nothing if the file cannot
 // be read or the section or key is missing.
-std::optional<std::wstring> ReadKey(const std::wstring& path, std::wstring_view section, std::wstring_view key);
+std::optional<UString> ReadKey(const UString& path, UStringView section, UStringView key);
 
 // Returns defaultValue if the file cannot be read or the section or key is missing. An empty value
 // in the file is returned as an empty string.
-std::wstring ReadKey(const std::wstring& path, std::wstring_view section, std::wstring_view key, std::wstring_view defaultValue);
+UString ReadKey(const UString& path, UStringView section, UStringView key, UStringView defaultValue);
 
 // Returns defaultValue if the file cannot be read or the section or key is missing. An empty or
 // nonnumeric value in the file returns zero.
-int ReadIntKey(const std::wstring& path, std::wstring_view section, std::wstring_view key, int defaultValue);
+int ReadIntKey(const UString& path, UStringView section, UStringView key, int defaultValue);
 
 // Edits .ini files with the compatibility behavior summarized above.
 //
@@ -200,17 +199,17 @@ int ReadIntKey(const std::wstring& path, std::wstring_view section, std::wstring
 class Writer
 {
 public:
-	explicit Writer(const std::wstring& path);
+	explicit Writer(const UString& path);
 	~Writer();
 
 	Writer(const Writer&) = delete;
 	Writer& operator=(const Writer&) = delete;
 
 	bool IsValid() const;
-	void WriteKey(std::wstring_view section, std::wstring_view key, std::wstring_view value);
-	void DeleteKey(std::wstring_view section, std::wstring_view key);
-	void DeleteSection(std::wstring_view section);
-	void WriteSection(std::wstring_view section, const std::vector<std::wstring>& lines);
+	void WriteKey(UStringView section, UStringView key, UStringView value);
+	void DeleteKey(UStringView section, UStringView key);
+	void DeleteSection(UStringView section);
+	void WriteSection(UStringView section, const std::vector<UString>& lines);
 	bool Save();
 
 private:
@@ -218,9 +217,9 @@ private:
 	std::unique_ptr<Impl> m_Impl;
 };
 
-bool WriteKey(const std::wstring& path, std::wstring_view section, std::wstring_view key, std::wstring_view value);
-bool DeleteKey(const std::wstring& path, std::wstring_view section, std::wstring_view key);
-bool DeleteSection(const std::wstring& path, std::wstring_view section);
-bool WriteSection(const std::wstring& path, std::wstring_view section, const std::vector<std::wstring>& lines);
+bool WriteKey(const UString& path, UStringView section, UStringView key, UStringView value);
+bool DeleteKey(const UString& path, UStringView section, UStringView key);
+bool DeleteSection(const UString& path, UStringView section);
+bool WriteSection(const UString& path, UStringView section, const std::vector<UString>& lines);
 
 }  // namespace IniFile

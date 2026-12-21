@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureRegistry : public Measure
@@ -15,7 +16,7 @@ public:
 
 	virtual UINT GetTypeID() { return TypeID<MeasureRegistry>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
@@ -33,10 +34,10 @@ private:
 
 	LocaleUtil::NumberFormat m_NumberFormat;
 	OutputType m_OutputType;
-	std::wstring m_OutputDelimiter;
-	std::wstring m_RegKeyName;
-	std::wstring m_RegValueName;
-	std::wstring m_StringValue;
+	UString m_OutputDelimiter;
+	UString m_RegKeyName;
+	UString m_RegValueName;
+	UString m_StringValue;
     HKEY m_RegKey;
     HKEY m_HKey;
 };

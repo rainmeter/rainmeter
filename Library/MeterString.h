@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "MeterStringBase.h"
 
 class MeterString : public MeterStringBase
@@ -23,8 +24,8 @@ protected:
 	void BindMeasures(ConfigParser::OptionReader& reader) override;
 
 private:
-	std::wstring m_Prefix;
-	std::wstring m_Postfix;
+	UString m_Prefix;
+	UString m_Postfix;
 	FLOAT m_Angle;
 	AUTOSCALE m_AutoScale;
 	double m_Scale;
@@ -35,5 +36,5 @@ private:
 
 	// The text is measured only when it changes, so what it was the update before is kept to
 	// compare against.
-	std::wstring m_PreviousString;
+	UString m_PreviousString;
 };

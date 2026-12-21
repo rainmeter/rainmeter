@@ -18,9 +18,9 @@ namespace
 {
 struct GameHash
 {
-	std::size_t operator()(std::wstring const& str) const noexcept
+	std::size_t operator()(UString const& str) const noexcept
 	{
-		return 17 * 31 + std::hash<std::wstring>()(str);
+		return 17 * 31 + std::hash<UString>()(str);
 	}
 };
 }
@@ -101,14 +101,14 @@ void GameMode::OnTimerEvent(WPARAM wParam)
 	//}
 }
 
-void GameMode::SetOnStartAction(const std::wstring& action)
+void GameMode::SetOnStartAction(const UString& action)
 {
 	SetSettings(action, m_OnStopAction, m_FullScreenMode, m_ProcessListMode, m_ProcessListOriginal);
 }
 
 void GameMode::SetOnStartAction(UINT index)
 {
-	std::wstring action;
+	UString action;
 	const auto& layouts = GetRainmeter().m_Layouts;
 	if (index > 0 && layouts.size() > 0)
 	{
@@ -117,14 +117,14 @@ void GameMode::SetOnStartAction(UINT index)
 	SetOnStartAction(action);  // Can be empty (Unload all skins)
 }
 
-void GameMode::SetOnStopAction(const std::wstring& action)
+void GameMode::SetOnStopAction(const UString& action)
 {
 	SetSettings(m_OnStartAction, action, m_FullScreenMode, m_ProcessListMode, m_ProcessListOriginal);
 }
 
 void GameMode::SetOnStopAction(UINT index)
 {
-	std::wstring action;
+	UString action;
 	const auto& layouts = GetRainmeter().m_Layouts;
 	if (index > 0 && layouts.size() > 0)
 	{
@@ -153,7 +153,7 @@ void GameMode::SetProcessListMode(bool mode)
 	}
 }
 
-void GameMode::SetProcessList(const std::wstring& list)
+void GameMode::SetProcessList(const UString& list)
 {
 	SetSettings(m_OnStartAction, m_OnStopAction, m_FullScreenMode, m_ProcessListMode, list);
 }
@@ -184,9 +184,9 @@ void GameMode::ForceExit()
 
 void GameMode::ValidateActions()
 {
-	const std::wstring oldOnStopAction = m_OnStopAction;
+	const UString oldOnStopAction = m_OnStopAction;
 
-	auto resetAction = [](std::wstring& action) -> bool
+	auto resetAction = [](UString& action) -> bool
 	{
 		bool found = false;
 		if (!action.empty())
@@ -221,9 +221,9 @@ void GameMode::ValidateActions()
 
 bool GameMode::HasBangOverride(LPCWSTR str)
 {
-	std::wstring tmp = str;
-	std::wstring::size_type pos = tmp.find_first_of('!');
-	if (pos != std::wstring::npos)
+	UString tmp = str;
+	UString::size_type pos = tmp.find_first_of('!');
+	if (pos != UString::npos)
 	{
 		tmp = tmp.substr(pos + 1).c_str();
 		for (const auto item : GetBangOverrideList())
@@ -258,8 +258,8 @@ void GameMode::StopTimer()
 	KillTimer(GetRainmeter().GetWindow(), s_TimerEventID);
 }
 
-void GameMode::SetSettings(const std::wstring& onStart, const std::wstring& onStop,
-	bool fullScreenMode, bool processListMode, std::wstring processList, bool init)
+void GameMode::SetSettings(const UString& onStart, const UString& onStop,
+	bool fullScreenMode, bool processListMode, UString processList, bool init)
 {
 	m_OnStartAction = onStart;
 	m_OnStopAction = onStop;
@@ -287,12 +287,12 @@ void GameMode::SetSettings(const std::wstring& onStart, const std::wstring& onSt
 
 void GameMode::ReadSettings()
 {
-	const std::wstring& dataFile = GetRainmeter().GetDataFile();
+	const UString& dataFile = GetRainmeter().GetDataFile();
 
 	const auto settings = IniFile::ReadSectionInOrder(dataFile, L"GameMode_v1");
 	if (!settings.empty())
 	{
-		auto getStr = [&settings](const std::wstring& key, std::wstring& value) -> bool
+		auto getStr = [&settings](const UString& key, UString& value) -> bool
 		{
 			for (const auto& entry : settings)
 			{
@@ -305,17 +305,17 @@ void GameMode::ReadSettings()
 			return true;
 		};
 
-		std::wstring hashStr;
+		UString hashStr;
 		for (const auto& entry : settings)
 		{
 			if (hashStr.compare(entry.first.substr(4)) == 0) continue;  // Only process different hashes
 
 			hashStr = entry.first.substr(4);
-			std::wstring star, keyStar = L"star";
-			std::wstring stop, keyStop = L"stop";
-			std::wstring full, keyFull = L"full";
-			std::wstring mode, keyMode = L"mode";
-			std::wstring list, keyList = L"list";
+			UString star, keyStar = L"star";
+			UString stop, keyStop = L"stop";
+			UString full, keyFull = L"full";
+			UString mode, keyMode = L"mode";
+			UString list, keyList = L"list";
 
 			keyStar += hashStr; keyStop += hashStr; keyFull += hashStr;
 			keyMode += hashStr; keyList += hashStr;
@@ -332,9 +332,9 @@ void GameMode::ReadSettings()
 			if (list == hashStr) list.clear();
 
 			// Validate hash
-			std::wstring newHash = star + stop + full + mode + list;
+			UString newHash = star + stop + full + mode + list;
 			std::size_t hash = GameHash{}(newHash);
-			newHash = std::to_wstring(hash);
+			newHash = ToUString(hash);
 
 			if (newHash == hashStr)  // Found!
 			{
@@ -350,17 +350,17 @@ void GameMode::ReadSettings()
 
 void GameMode::WriteSettings()
 {
-	const std::wstring& dataFile = GetRainmeter().GetDataFile();
+	const UString& dataFile = GetRainmeter().GetDataFile();
 
-	std::wstring star = m_OnStartAction, keyStar = L"star";
-	std::wstring stop = m_OnStopAction, keyStop = L"stop";
-	std::wstring full = (m_FullScreenMode ? L"1" : L"0"), keyFull = L"full";
-	std::wstring mode = (m_ProcessListMode ? L"1" : L"0"), keyMode = L"mode";
-	std::wstring list = m_ProcessListOriginal, keyList = L"list";
-	std::wstring hashStr = star + stop + full + mode + list;
+	UString star = m_OnStartAction, keyStar = L"star";
+	UString stop = m_OnStopAction, keyStop = L"stop";
+	UString full = (m_FullScreenMode ? L"1" : L"0"), keyFull = L"full";
+	UString mode = (m_ProcessListMode ? L"1" : L"0"), keyMode = L"mode";
+	UString list = m_ProcessListOriginal, keyList = L"list";
+	UString hashStr = star + stop + full + mode + list;
 
 	std::size_t hash = GameHash{}(hashStr);
-	hashStr = std::to_wstring(hash);
+	hashStr = ToUString(hash);
 
 	keyStar += hashStr; keyStop += hashStr; keyFull += hashStr;
 	keyMode += hashStr; keyList += hashStr;
@@ -435,7 +435,7 @@ void GameMode::ExitGameMode(bool force)
 		else
 		{
 			// A layout was loaded during the "on start" action, so the "old" layout is in the @Backup folder
-			std::wstring backup = L"@Backup";
+			UString backup = L"@Backup";
 			LoadLayout(backup);
 		}
 	}
@@ -445,9 +445,9 @@ void GameMode::ExitGameMode(bool force)
 	}
 }
 
-void GameMode::LoadLayout(const std::wstring& layout)
+void GameMode::LoadLayout(const UString& layout)
 {
-	std::wstring action = L"!LoadLayout \"";
+	UString action = L"!LoadLayout \"";
 	action += layout;
 	action += L'"';
 

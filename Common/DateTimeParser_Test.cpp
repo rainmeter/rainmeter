@@ -4,11 +4,11 @@
 #include "UnitTest.h"
 
 #include <ctime>
-#include <string>
+#include "String.h"
 
 namespace {
 
-SYSTEMTIME Parse(std::wstring_view value, std::wstring_view format, std::wstring_view locale = L"C", DateTimeParser::MatchMode mode = DateTimeParser::MatchMode::Full)
+SYSTEMTIME Parse(UStringView value, UStringView format, UStringView locale = L"C", DateTimeParser::MatchMode mode = DateTimeParser::MatchMode::Full)
 {
 	const auto result = DateTimeParser::Parse(value, format, locale, mode);
 	Assert::IsTrue((bool)result);
@@ -31,13 +31,13 @@ void AssertTime(const SYSTEMTIME& time, int hour, int minute, int second)
 	Assert::AreEqual(second, (int)time.wSecond);
 }
 
-void AssertError(std::wstring_view value, std::wstring_view format, DateTimeParser::ParseError error)
+void AssertError(UStringView value, UStringView format, DateTimeParser::ParseError error)
 {
 	const auto result = DateTimeParser::Parse(value, format, L"C", DateTimeParser::MatchMode::Full);
 	Assert::AreEqual((int)error, (int)result.error);
 }
 
-std::wstring FormatTime(const WCHAR* format, const tm& value, const WCHAR* localeName = L"C")
+UString FormatTime(const WCHAR* format, const tm& value, const WCHAR* localeName = L"C")
 {
 	_locale_t locale = _wcreate_locale(LC_TIME, localeName);
 	Assert::IsTrue(locale != nullptr);
@@ -45,7 +45,7 @@ std::wstring FormatTime(const WCHAR* format, const tm& value, const WCHAR* local
 	const size_t length = _wcsftime_l(buffer, _countof(buffer), format, &value, locale);
 	_free_locale(locale);
 	Assert::IsTrue(length > 0);
-	return std::wstring(buffer, length);
+	return UString(buffer, length);
 }
 
 }  // namespace

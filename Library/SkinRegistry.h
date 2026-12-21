@@ -3,7 +3,7 @@
 #pragma once
 
 #include <Windows.h>
-#include <string>
+#include "../Common/String.h"
 #include <vector>
 #include <memory>
 #include <cstdint>
@@ -24,13 +24,13 @@ public:
 
 	struct File
 	{
-		std::wstring filename;
+		UString filename;
 		bool isFavorite;
 
 		File() : isFavorite(false) {}
 		~File() {}
 
-		File(std::wstring name) : filename(name), isFavorite(false) {}
+		File(UString name) : filename(name), isFavorite(false) {}
 
 		const bool operator==(const File& rhs) const
 		{
@@ -40,7 +40,7 @@ public:
 
 	struct Folder
 	{
-		std::wstring name;
+		UString name;
 		std::vector<SkinRegistry::File> files;
 		UINT baseID;
 
@@ -86,32 +86,32 @@ public:
 		static Indexes Invalid() { return Indexes(-1, 0); }
 	};
 
-	int FindFolderIndex(std::wstring folderPath) const;
-	Folder* FindFolder(const std::wstring& folderPath);
+	int FindFolderIndex(UString folderPath) const;
+	Folder* FindFolder(const UString& folderPath);
 
-	Indexes FindIndexes(const std::wstring& folderPath, const std::wstring& file);
+	Indexes FindIndexes(const UString& folderPath, const UString& file);
 	Indexes FindIndexesForID(UINT id);
 
-	std::wstring GetFolderPath(int folderIndex) const;
+	UString GetFolderPath(int folderIndex) const;
 
 	Folder& GetFolder(int index) { return m_Folders[index]; }
 	int GetFolderCount() const { return (int)m_Folders.size(); }
 	bool IsEmpty() const { return m_Folders.empty(); }
 
-	void Populate(const std::wstring& path, std::vector<std::wstring>& favorites);
-	void PopulateChanged(const std::wstring& path, std::vector<std::wstring>& favorites);
+	void Populate(const UString& path, std::vector<UString>& favorites);
+	void PopulateChanged(const UString& path, std::vector<UString>& favorites);
 
-	bool HasChanges(std::wstring folderPath = L"");
-	void StartWatching(const std::wstring& path);
+	bool HasChanges(UString folderPath = L"");
+	void StartWatching(const UString& path);
 
-	std::vector<std::wstring> UpdateFavorite(const std::wstring& config, const std::wstring& filename, bool favorite);
+	std::vector<UString> UpdateFavorite(const UString& config, const UString& filename, bool favorite);
 
 private:
-	int PopulateRecursive(const std::wstring& path, std::vector<std::wstring>& favorites, std::wstring base, int index, UINT level);
+	int PopulateRecursive(const UString& path, std::vector<UString>& favorites, UString base, int index, UINT level);
 	void UpdateBaseIDs();
 	void HandleDirectoryChange(const WCHAR* path, DWORD action, DWORD attributes);
 
-	std::vector<std::wstring> ValidateFavorites();
+	std::vector<UString> ValidateFavorites();
 
 	// Contains a sequential list of Folders. The folders are arranged as follows:
 	//   A         (index: 0, level: 1)
@@ -121,6 +121,6 @@ private:
 	std::vector<Folder> m_Folders;
 
 	CriticalSection m_ChangesLock;
-	ankerl::unordered_dense::set<std::wstring> m_ChangedRootFolders;
+	ankerl::unordered_dense::set<UString> m_ChangedRootFolders;
 	std::unique_ptr<DirectoryWatcher> m_ChangeWatcher;
 };

@@ -40,9 +40,9 @@ std::string Narrow(const WCHAR* str, int strLen, int cp)
 	return narrowStr;
 }
 
-std::wstring Widen(const char* str, int strLen, int cp)
+UString Widen(const char* str, int strLen, int cp)
 {
-	std::wstring wideStr;
+	UString wideStr;
 
 	if (str && *str)
 	{
@@ -61,7 +61,7 @@ std::wstring Widen(const char* str, int strLen, int cp)
 	return wideStr;
 }
 
-std::wstring_view StripLeadingAndTrailingQuotes(std::wstring_view str, bool single)
+UStringView StripLeadingAndTrailingQuotes(UStringView str, bool single)
 {
 	if (str.size() > 1)
 	{
@@ -77,7 +77,7 @@ std::wstring_view StripLeadingAndTrailingQuotes(std::wstring_view str, bool sing
 	return str;
 }
 
-bool ToUpperCase(std::wstring_view str, WCHAR* dstBuffer, size_t dstCount)
+bool ToUpperCase(UStringView str, WCHAR* dstBuffer, size_t dstCount)
 {
 	if (dstCount <= str.length()) return false;
 	for (size_t i = 0; i < str.length(); ++i)
@@ -124,17 +124,17 @@ void ToSentenceCase(WCHAR* str, size_t count)
 	}
 }
 
-void EscapeRegExp(std::wstring& str)
+void EscapeRegExp(UString& str)
 {
 	size_t start = 0;
-	while ((start = str.find_first_of(L"\\^$|()[{.+*?", start)) != std::wstring::npos)
+	while ((start = str.find_first_of(L"\\^$|()[{.+*?", start)) != UString::npos)
 	{
 		str.insert(start, L"\\");
 		start += 2;
 	}
 }
 
-void EncodeUrl(std::wstring& str, bool doReserved, size_t start, size_t length)
+void EncodeUrl(UString& str, bool doReserved, size_t start, size_t length)
 {
 	if (start >= str.size()) return;
 
@@ -157,16 +157,16 @@ void EncodeUrl(std::wstring& str, bool doReserved, size_t start, size_t length)
 	str.replace(start, length, WidenUTF8(utf8));
 }
 
-std::wstring TruncateWithEllipsis(std::wstring_view str, size_t maxLength)
+UString TruncateWithEllipsis(UStringView str, size_t maxLength)
 {
 	if (str.length() <= maxLength)
 	{
-		return std::wstring(str);
+		return UString(str);
 	}
 
 	if (!maxLength) return {};
 
-	std::wstring truncated;
+	UString truncated;
 	truncated.reserve(maxLength);
 	truncated.assign(str.substr(0, maxLength - 1));
 	truncated += L"\u2026";
@@ -179,7 +179,7 @@ struct IsEqualCaseInsensitive
 	bool operator()(wchar_t ch1, wchar_t ch2) { return std::toupper(ch1) == std::toupper(ch2); }
 };
 
-std::size_t CaseInsensitiveFind(const std::wstring& str1, const std::wstring& str2)
+std::size_t CaseInsensitiveFind(const UString& str1, const UString& str2)
 {
 	const auto iter = std::search(str1.begin(), str1.end(), str2.begin(), str2.end(), IsEqualCaseInsensitive());
 	if (iter != str1.end())

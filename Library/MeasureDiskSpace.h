@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureDiskSpace : public Measure
@@ -15,15 +16,15 @@ public:
 
 	virtual UINT GetTypeID() { return TypeID<MeasureDiskSpace>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	virtual void UpdateValue();
 
 private:
-	std::wstring m_Drive;
-	std::wstring m_StringValue;
+	UString m_Drive;
+	UString m_StringValue;
 	bool m_Type;
 	bool m_Total;
 	bool m_Label;

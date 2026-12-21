@@ -1,5 +1,6 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
+#include "String.h"
 #include "StringUtil.h"
 #include "UnitTest.h"
 
@@ -110,14 +111,14 @@ public:
 
 	TEST_METHOD(TestEscapeRegExp)
 	{
-		std::wstring str = L"\\^$|(test)[{. ing+*?";
+		UString str = L"\\^$|(test)[{. ing+*?";
 		EscapeRegExp(str);
 		Assert::AreEqual(L"\\\\\\^\\$\\|\\(test\\)\\[\\{\\. ing\\+\\*\\?", str.c_str());
 	}
 
 	TEST_METHOD(TestEncodeUrl)
 	{
-		std::wstring str = L" !*'();:@test&=+$,/?#[ing]";
+		UString str = L" !*'();:@test&=+$,/?#[ing]";
 		EncodeUrl(str);
 		Assert::AreEqual(L"%20%21%2A%27%28%29%3B%3A%40test%26%3D%2B%24%2C%2F%3F%23%5Bing%5D", str.c_str());
 	}

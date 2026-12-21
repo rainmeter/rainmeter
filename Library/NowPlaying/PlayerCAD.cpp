@@ -71,8 +71,8 @@ void PlayerCAD::Initialize()
 
 	// Read saved settings
 	const auto settings = IniFile::ReadSection(file, L"NowPlaying.dll");
-	const std::wstring className = settings.GetKey(L"ClassName", L"");
-	const std::wstring windowName = settings.GetKey(L"WindowName", L"");
+	const UString className = settings.GetKey(L"ClassName", L"");
+	const UString windowName = settings.GetKey(L"WindowName", L"");
 	m_PlayerPath = settings.GetKey(L"PlayerPath", L"");
 
 	LPCTSTR classSz = className.empty() ? nullptr : className.c_str();
@@ -305,17 +305,17 @@ LRESULT CALLBACK PlayerCAD::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 			}
 			else if (cds->dwData == IPC_REGISTER_NOTIFICATION && !player->m_Initialized)
 			{
-				std::wstring data = (WCHAR*)cds->lpData;
+				UString data = (WCHAR*)cds->lpData;
 				if (data[0] == L'1')
 				{
 					data.erase(0, 2);	// Get rid of the 1\t at the beginning
 
-					std::wstring::size_type len = data.find_first_of(L'\t');
-					std::wstring className(data, 0, len);
+					UString::size_type len = data.find_first_of(L'\t');
+					UString className(data, 0, len);
 					data.erase(0, ++len);
 
 					len = data.find_first_of(L'\t');
-					std::wstring windowName(data, 0, len);
+					UString windowName(data, 0, len);
 					data.erase(0, ++len);
 
 					len = data.find_first_of(L'\t');
@@ -452,7 +452,7 @@ void PlayerCAD::ClosePlayer()
 	ClearData();
 }
 
-void PlayerCAD::OpenPlayer(std::wstring& path)
+void PlayerCAD::OpenPlayer(UString& path)
 {
 	if (!m_Initialized)
 	{

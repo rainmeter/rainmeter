@@ -11,7 +11,7 @@
 #define NULLCHECK(str) { if ((str) == nullptr) { (str) = L""; } }
 
 static CriticalSection g_ThreadBuffersLock;
-static std::map<DWORD, std::wstring> g_ThreadBuffers;
+static std::map<DWORD, UString> g_ThreadBuffers;
 
 const DWORD g_MainThreadId = GetCurrentThreadId();
 const WCHAR* g_NonMainThreadError = L"ERROR: This function can only be called on the main thread";
@@ -21,16 +21,16 @@ bool IsMainThread()
 	return GetCurrentThreadId() == g_MainThreadId;
 }
 
-std::wstring& GetThreadLocalBufferAsString()
+UString& GetThreadLocalBufferAsString()
 {
 	const auto threadId = GetCurrentThreadId();
 	if (threadId == g_MainThreadId)
 	{
-		static std::wstring s_MainThreadBuffer;
+		static UString s_MainThreadBuffer;
 		return s_MainThreadBuffer;
 	}
 
-	std::wstring* threadBuffer = nullptr;
+	UString* threadBuffer = nullptr;
 	{
 		CriticalSectionLock lock(g_ThreadBuffersLock);
 		threadBuffer = &g_ThreadBuffers[threadId];
@@ -57,14 +57,14 @@ struct RmReplaceVariablesMessageParams
 {
 	void* rm;
 	LPCWSTR str;
-	std::wstring* resultBuffer;
+	UString* resultBuffer;
 };
 
 struct RmPathToAbsoluteMessageParams
 {
 	void* rm;
 	LPCWSTR relativePath;
-	std::wstring* resultBuffer;
+	UString* resultBuffer;
 };
 
 struct RmGetMessageParams
@@ -433,11 +433,11 @@ LPCWSTR PluginBridge(LPCWSTR command, LPCWSTR data)
 	}
 	else if (_wcsicmp(command, L"GetWindow") == 0)
 	{
-		std::vector<std::wstring> subStrings = CommandHandler::ParseString(data);
+		std::vector<UString> subStrings = CommandHandler::ParseString(data);
 
 		if (subStrings.size() >= 1)
 		{
-			std::wstring& config = subStrings[0];
+			UString& config = subStrings[0];
 
 			Skin* skin = GetRainmeter().GetSkin(config);
 			if (skin)
@@ -454,15 +454,15 @@ LPCWSTR PluginBridge(LPCWSTR command, LPCWSTR data)
 	}
 	else if (_wcsicmp(command, L"GetVariable") == 0)
 	{
-		std::vector<std::wstring> subStrings = CommandHandler::ParseString(data);
+		std::vector<UString> subStrings = CommandHandler::ParseString(data);
 
 		if (subStrings.size() >= 2)
 		{
-			std::wstring& config = subStrings[0];
+			UString& config = subStrings[0];
 			Skin* skin = GetRainmeter().GetSkin(config);
 			if (skin)
 			{
-				const std::wstring& variable = subStrings[1];
+				const UString& variable = subStrings[1];
 
 				auto& threadBuffer = GetThreadLocalBufferAsString();
 				if (skin->GetParser().GetVariable(variable, threadBuffer))
@@ -476,7 +476,7 @@ LPCWSTR PluginBridge(LPCWSTR command, LPCWSTR data)
 	}
 	else if (_wcsicmp(command, L"SetVariable") == 0)
 	{
-		std::vector<std::wstring> subStrings = CommandHandler::ParseString(data);
+		std::vector<UString> subStrings = CommandHandler::ParseString(data);
 
 		if (subStrings.size() == 3)
 		{

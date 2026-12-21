@@ -35,7 +35,7 @@ BitmapSegment::BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRe
 {
 }
 
-Bitmap::Bitmap(const std::wstring& path, int exifOrientation, bool createAlphaMask) :
+Bitmap::Bitmap(const UString& path, int exifOrientation, bool createAlphaMask) :
 	m_Width(0),
 	m_Height(0),
 	m_ExifOrientation(exifOrientation),
@@ -78,7 +78,7 @@ void Bitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRect& r
 	m_Segments.emplace_back(bitmap, rect);
 }
 
-bool Bitmap::HasFileChanged(const std::wstring& file)
+bool Bitmap::HasFileChanged(const UString& file)
 {
 	return Util::BitmapLoader::HasFileChanged(this, file);
 }
@@ -228,7 +228,7 @@ bool Bitmap::BuildAlphaMask(Canvas& canvas)
 	return true;
 }
 
-HRESULT Bitmap::GetFileInfo(const std::wstring& path, FileInfo* fileInfo)
+HRESULT Bitmap::GetFileInfo(const UString& path, FileInfo* fileInfo)
 {
 	return Util::BitmapLoader::GetFileInfo(path, fileInfo);
 }

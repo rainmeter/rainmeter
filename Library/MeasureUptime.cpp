@@ -22,7 +22,7 @@ void MeasureUptime::ReadOptions(ConfigParser::OptionReader& reader)
 
 	reader.ReadString<"Format">(m_Format, L"%4!i!d %3!i!:%2!02i!");
 
-	if (m_Format.find(L"%4") == std::wstring::npos)
+	if (m_Format.find(L"%4") == UString::npos)
 	{
 		m_AddDaysToHours = reader.ReadBool<"AddDaysToHours">(true);
 	}
@@ -33,7 +33,7 @@ void MeasureUptime::ReadOptions(ConfigParser::OptionReader& reader)
 
 	// Don't allow negative seconds
 	m_SecondsDefined = false;
-	std::wstring seconds = reader.ReadString<"SecondsValue">(L"");
+	UString seconds = reader.ReadString<"SecondsValue">(L"");
 	if (!seconds.empty())
 	{
 		m_SecondsDefined = true;
@@ -54,7 +54,7 @@ void MeasureUptime::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureUptime::GetStringValue()
+std::optional<UStringView> MeasureUptime::GetStringValue()
 {
 	static WCHAR buffer[MAX_LINE_LENGTH];
 
@@ -82,5 +82,5 @@ std::optional<std::wstring_view> MeasureUptime::GetStringValue()
 		length = 0;
 	}
 
-	return CheckSubstitute(std::wstring_view(buffer, length));
+	return CheckSubstitute(UStringView(buffer, length));
 }

@@ -6,18 +6,18 @@
 
 namespace {
 
-void CreateTestDirectory(const std::wstring& path)
+void CreateTestDirectory(const UString& path)
 {
 	CreateDirectory(path.c_str(), nullptr);
 }
 
-void CreateTestFile(const std::wstring& path)
+void CreateTestFile(const UString& path)
 {
 	const HANDLE file = CreateFile(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 	CloseHandle(file);
 }
 
-std::wstring CreateTestRoot()
+UString CreateTestRoot()
 {
 	WCHAR tempPath[MAX_PATH] = {};
 	Assert::IsTrue(GetTempPath(_countof(tempPath), tempPath) != 0);
@@ -27,12 +27,12 @@ std::wstring CreateTestRoot()
 	Assert::IsTrue(DeleteFile(rootPath) != 0);
 	Assert::IsTrue(CreateDirectory(rootPath, nullptr) != 0);
 
-	std::wstring root = rootPath;
+	UString root = rootPath;
 	root += L'\\';
 	return root;
 }
 
-void CreateTestSkins(const std::wstring& root)
+void CreateTestSkins(const UString& root)
 {
 	CreateTestDirectory(root + L"@Backup");
 	CreateTestFile(root + L"@Backup\\1.ini");
@@ -57,14 +57,14 @@ void CreateTestSkins(const std::wstring& root)
 	CreateTestFile(root + L"A2\\B1\\.gitkeep");
 }
 
-void DeleteTestRoot(const std::wstring& path)
+void DeleteTestRoot(const UString& path)
 {
 	if (path.empty())
 	{
 		return;
 	}
 
-	std::wstring from = path;
+	UString from = path;
 	if (from.back() == L'\\')
 	{
 		from.pop_back();
@@ -85,7 +85,7 @@ TEST_CLASS(Library_SkinRegistry_Test)
 public:
 	Library_SkinRegistry_Test()
 	{
-		std::vector<std::wstring> favorites;
+		std::vector<UString> favorites;
 		m_TestRoot = CreateTestRoot();
 		CreateTestSkins(m_TestRoot);
 		m_SkinRegistry.Populate(m_TestRoot, favorites);
@@ -168,6 +168,6 @@ public:
 	}
 
 private:
-	std::wstring m_TestRoot;
+	UString m_TestRoot;
 	SkinRegistry m_SkinRegistry;
 };

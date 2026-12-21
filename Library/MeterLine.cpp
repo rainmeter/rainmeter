@@ -134,7 +134,7 @@ void MeterLine::ReadOptions(ConfigParser::OptionReader& reader)
 	};
 	m_GraphHorizontalOrientation = reader.ReadEnum<"GraphOrientation">(false, s_GraphOrientations);
 
-	const std::wstring& join = reader.ReadString<"LineJoin">(L"MITER");
+	const UString& join = reader.ReadString<"LineJoin">(L"MITER");
 	if (_wcsicmp(join.c_str(), L"MITER") == 0)
 	{
 		m_LineJoin = Gfx::LineJoin::Miter;

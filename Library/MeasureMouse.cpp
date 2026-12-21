@@ -276,7 +276,7 @@ void MeasureMouse::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 }
 
-void MeasureMouse::Command(const std::wstring& command)
+void MeasureMouse::Command(const UString& command)
 {
 	if (m_RequireDragging)
 	{
@@ -324,7 +324,7 @@ bool MeasureMouse::ExecuteAction(MOUSEACTION action, POINT screenPos, MOUSEACTIO
 		return false;
 	}
 
-	std::wstring command = m_Mouse.GetAction(action);
+	UString command = m_Mouse.GetAction(action);
 	if (command.empty() && fallback != MOUSEACTION_NONE)
 	{
 		command = m_Mouse.GetAction(fallback);
@@ -348,11 +348,11 @@ void MeasureMouse::ExecuteMoveActions(POINT screenPos)
 	}
 
 	// An action may destroy this measure (e.g. !Refresh), so stop as soon as that happens.
-	auto execute = [this, screenPos](const std::wstring& action) -> bool
+	auto execute = [this, screenPos](const UString& action) -> bool
 	{
 		if (action.empty()) return true;
 
-		std::wstring command = action;
+		UString command = action;
 		ReplaceMouseVariables(command, screenPos);
 		GetRainmeter().ExecuteActionCommand(command.c_str(), this);
 
@@ -368,7 +368,7 @@ void MeasureMouse::ExecuteMoveActions(POINT screenPos)
 	if (GetKeyState(VK_XBUTTON2) < 0 && !execute(m_X2DragAction)) return;
 }
 
-void MeasureMouse::ReplaceMouseVariables(std::wstring& result, POINT screenPos) const
+void MeasureMouse::ReplaceMouseVariables(UString& result, POINT screenPos) const
 {
 	WCHAR mouseX[32] = { 0 };
 	WCHAR mouseY[32] = { 0 };
@@ -387,11 +387,11 @@ void MeasureMouse::ReplaceMouseVariables(std::wstring& result, POINT screenPos) 
 	do
 	{
 		start = result.find(L'$', start);
-		if (start == std::wstring::npos) break;
+		if (start == UString::npos) break;
 
 		const size_t variableStart = start + 1;
 		const size_t end = result.find(L'$', variableStart);
-		if (end == std::wstring::npos) break;
+		if (end == UString::npos) break;
 
 		// Escaped variable.
 		const size_t variableEnd = end - 1;
@@ -432,7 +432,7 @@ void MeasureMouse::ReplaceMouseVariables(std::wstring& result, POINT screenPos) 
 
 void MeasureMouse::CompleteScreenCapture(MOUSEACTION action, POINT screenPos)
 {
-	std::wstring command = m_Mouse.GetAction(action);
+	UString command = m_Mouse.GetAction(action);
 	if (command.empty()) return;
 
 	ReplaceMouseVariables(command, screenPos);

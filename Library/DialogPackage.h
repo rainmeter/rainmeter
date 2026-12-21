@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <string>
+#include "../Common/String.h"
 #include <vector>
 #include "zip.h"
 #include "../Common/Dialog.h"
@@ -124,9 +124,9 @@ private:
 
 	struct Profile
 	{
-		std::wstring name;
-		std::wstring skinFolder;
-		std::wstring timestamp;
+		UString name;
+		UString skinFolder;
+		UString timestamp;
 	};
 
 	void SetNextButtonState();
@@ -136,50 +136,50 @@ private:
 	static std::vector<Profile> GetProfiles();
 
 	void ShowLoadPreviousMenu(HWND button);
-	void SetSkinFolder(const std::wstring& skinFolder);
-	void LoadProfile(const std::wstring& skinFolder);
+	void SetSkinFolder(const UString& skinFolder);
+	void LoadProfile(const UString& skinFolder);
 	void SaveProfile();
-	void DeleteProfile(const std::wstring& section);
+	void DeleteProfile(const UString& section);
 
 	bool CreatePackage();
 	static unsigned __stdcall PackagerThreadProc(void* pParam);
 
 	bool AddFileToPackage(const WCHAR* realPath, const WCHAR* zipPath);
-	bool AddFolderToPackage(const std::wstring& path, std::wstring base, const WCHAR* zipPrefix);
+	bool AddFolderToPackage(const UString& path, UString base, const WCHAR* zipPrefix);
 
 	void ShowHelp();
 
 	class SelectFolderDialog;
 	class SelectPluginDialog;
 
-	static std::wstring SelectFolder(HWND parent, const std::wstring& existingPath);
+	static UString SelectFolder(HWND parent, const UString& existingPath);
 
-	static std::pair<std::wstring, std::wstring> SelectPlugin(HWND parent);
+	static std::pair<UString, UString> SelectPlugin(HWND parent);
 
 	TabInfo m_TabInfo;
 	TabOptions m_TabOptions;
 	TabAdvanced m_TabAdvanced;
 
-	std::wstring m_BackupTime;
+	UString m_BackupTime;
 
 	// Info tab
-	std::wstring m_Name;
-	std::wstring m_Author;
-	std::wstring m_Version;
-	std::pair<std::wstring, std::wstring> m_SkinFolder;
-	std::map<std::wstring, std::wstring> m_LayoutFolders;
-	std::map<std::wstring, std::pair<std::wstring, std::wstring>> m_PluginFolders;
+	UString m_Name;
+	UString m_Author;
+	UString m_Version;
+	std::pair<UString, UString> m_SkinFolder;
+	std::map<UString, UString> m_LayoutFolders;
+	std::map<UString, std::pair<UString, UString>> m_PluginFolders;
 
 	// Options tab
-	std::wstring m_TargetFile;
-	std::wstring m_OutputFolder;
-	std::wstring m_MinimumRainmeter;
+	UString m_TargetFile;
+	UString m_OutputFolder;
+	UString m_MinimumRainmeter;
 	bool m_LoadLayout;
-	std::wstring m_Load;
+	UString m_Load;
 
 	// Advanced tab
-	std::wstring m_HeaderFile;
-	std::wstring m_VariableFiles;
+	UString m_HeaderFile;
+	UString m_VariableFiles;
 	bool m_MergeSkins;
 
 	bool m_ProfileLoaded;

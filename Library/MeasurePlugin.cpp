@@ -90,10 +90,10 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 		return;
 	}
 
-	const std::wstring& plugin = reader.ReadString<"Plugin">(L"");
+	const UString& plugin = reader.ReadString<"Plugin">(L"");
 	size_t pos = plugin.find_last_of(L"\\/");
-	std::wstring pluginName;
-	if (pos != std::wstring::npos)
+	UString pluginName;
+	if (pos != UString::npos)
 	{
 		pluginName.assign(plugin, pos, plugin.length() - pos);
 	}
@@ -111,7 +111,7 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 	const bool logInitialLoad = GetRainmeter().GetDebug() && !GetModuleHandle(pluginName.c_str());
 
 	// First try from program path
-	std::wstring pluginFile = GetRainmeter().GetPluginPath();
+	UString pluginFile = GetRainmeter().GetPluginPath();
 	pluginFile += pluginName;
 	m_Plugin = System::RmLoadLibrary(pluginFile.c_str());
 	if (!m_Plugin)
@@ -187,7 +187,7 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 			maxValue = ((INITIALIZE)initializeFunc)(m_Plugin, m_Skin->GetFilePath().c_str(), GetName(), m_InstanceID);
 		}
 	}
-	const std::wstring& szMaxValue = reader.ReadString<"MaxValue">(L"");
+	const UString& szMaxValue = reader.ReadString<"MaxValue">(L"");
 	if (szMaxValue.empty())
 	{
 		if (maxValue == 0.0)
@@ -209,7 +209,7 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 	++id;
 }
 
-std::optional<std::wstring_view> MeasurePlugin::GetStringValue()
+std::optional<UStringView> MeasurePlugin::GetStringValue()
 {
 	if (m_GetStringFunc)
 	{
@@ -229,7 +229,7 @@ std::optional<std::wstring_view> MeasurePlugin::GetStringValue()
 	return std::nullopt;
 }
 
-void MeasurePlugin::Command(const std::wstring& command)
+void MeasurePlugin::Command(const UString& command)
 {
 	if (m_ExecuteBangFunc)
 	{
@@ -249,7 +249,7 @@ void MeasurePlugin::Command(const std::wstring& command)
 	}
 }
 
-bool MeasurePlugin::CommandWithReturn(std::wstring_view command, std::wstring& strValue, void* delayedLogEntry)
+bool MeasurePlugin::CommandWithReturn(UStringView command, UString& strValue, void* delayedLogEntry)
 {
 	if (!m_Initialized)
 	{
@@ -259,7 +259,7 @@ bool MeasurePlugin::CommandWithReturn(std::wstring_view command, std::wstring& s
 
 	// A command is a function call, "Function(Arg1, Arg2)".
 	StringParser parser(command);
-	const std::wstring_view funcName = parser.ConsumeUntil(L'(');
+	const UStringView funcName = parser.ConsumeUntil(L'(');
 	if (!funcName.empty() || !parser.IsConsumed())
 	{
 		if (funcName.empty() || !parser.ConsumeSuffixFromLast(L')'))
@@ -268,7 +268,7 @@ bool MeasurePlugin::CommandWithReturn(std::wstring_view command, std::wstring& s
 			_snwprintf_s(errMsg, _TRUNCATE, L"Invalid function call: %.*s", (int)command.length(), command.data());
 			if (delayedLogEntry)
 			{
-				std::wstring source = m_Skin->GetSkinPath();
+				UString source = m_Skin->GetSkinPath();
 				source += L" - [";
 				source += GetOriginalName();
 				source += L']';

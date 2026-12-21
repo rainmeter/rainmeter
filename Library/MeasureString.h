@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureString : public Measure
@@ -13,7 +14,7 @@ public:
 	MeasureString(const MeasureString& other) = delete;
 	MeasureString& operator=(MeasureString other) = delete;
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 	virtual UINT GetTypeID() { return TypeID<MeasureString>(); }
 
@@ -23,6 +24,6 @@ protected:
 
 private:
 	LocaleUtil::NumberFormat m_NumberFormat;
-	std::wstring m_CurrentString;
-	std::optional<std::wstring> m_PendingString;
+	UString m_CurrentString;
+	std::optional<UString> m_PendingString;
 };

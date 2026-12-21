@@ -130,10 +130,10 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 	Measure::ReadOptions(reader);
 
 	size_t index = 1;
-	std::wstring action = reader.ReadString<"ActionList1">(L"", { .sectionVariables = false });
+	UString action = reader.ReadString<"ActionList1">(L"", { .sectionVariables = false });
 	while (!action.empty())
 	{
-		std::vector<std::wstring> tokens;
+		std::vector<UString> tokens;
 		StringParser::Split(action, L'|', tokens);
 
 		for (size_t i = 0; i < tokens.size(); ++i)
@@ -142,9 +142,9 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 			if (token.Consume(L"REPEAT "))
 			{
 				// "REPEAT ActionName, WaitTime, Count"
-				std::wstring name(token.ConsumeUntil(L',', StringParser::SkipWhitespace));
-				std::wstring waitTime(token.ConsumeUntil(L',', StringParser::SkipWhitespace));
-				std::wstring count(token.ConsumeUntilOrRest(L',', StringParser::SkipWhitespace));
+				UString name(token.ConsumeUntil(L',', StringParser::SkipWhitespace));
+				UString waitTime(token.ConsumeUntil(L',', StringParser::SkipWhitespace));
+				UString count(token.ConsumeUntilOrRest(L',', StringParser::SkipWhitespace));
 				if (!name.empty() && !waitTime.empty() && !count.empty() && token.IsConsumed())
 				{
 					tokens.erase(tokens.begin() + i);
@@ -152,8 +152,8 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 					parser.ReplaceMeasures(waitTime);
 					parser.ReplaceMeasures(count);
 
-					const std::wstring repeatedAction = reader.ReadString(name.c_str(), L"[]", { .sectionVariables = false });
-					const std::wstring wait = L"Wait " + waitTime;
+					const UString repeatedAction = reader.ReadString(name.c_str(), L"[]", { .sectionVariables = false });
+					const UString wait = L"Wait " + waitTime;
 					const int size = (_wtoi(count.c_str()) * 2) - 1;
 					if (size <= 0)
 					{
@@ -199,7 +199,7 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 	m_IgnoreWarnings = reader.ReadInt<"IgnoreWarnings">(0) != 0;
 }
 
-void MeasureActionTimer::Command(const std::wstring& command)
+void MeasureActionTimer::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
 	if (_wcsnicmp(args, L"EXECUTE", 7) == 0)
@@ -264,7 +264,7 @@ void MeasureActionTimer::HandleExecuteMessage(WPARAM wParam, LPARAM lParam)
 	auto message = (ExecuteMessage*)wParam;
 	if (auto data = message->data.lock())
 	{
-		std::wstring command;
+		UString command;
 		Skin* skin = nullptr;
 
 		{

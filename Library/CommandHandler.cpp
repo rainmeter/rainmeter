@@ -30,7 +30,7 @@ struct BangInfo
 	Bang bang;
 	const WCHAR* name;
 	uint8_t argCount;
-	void (* handlerFunc)(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin);
+	void (* handlerFunc)(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin);
 };
 
 struct SectionBangInfo
@@ -58,22 +58,22 @@ struct SectionBangInfo
 	};
 };
 
-std::wstring BuildConfigPath(const std::wstring& folderPath, const std::wstring& file)
+UString BuildConfigPath(const UString& folderPath, const UString& file)
 {
-	return std::wstring(folderPath + (file.empty() ? L"" : L"\\") + file);
+	return UString(folderPath + (file.empty() ? L"" : L"\\") + file);
 }
 
-bool DoesConfigExist(const std::wstring& folderPath, const std::wstring& file = std::wstring())
+bool DoesConfigExist(const UString& folderPath, const UString& file = UString())
 {
 	if (!folderPath.empty())
 	{
-		std::wstring path = GetRainmeter().GetSkinPath() + BuildConfigPath(folderPath, file);
+		UString path = GetRainmeter().GetSkinPath() + BuildConfigPath(folderPath, file);
 		return (_waccess_s(path.c_str(), 0) == 0);
 	}
 	return false;
 }
 
-void DoBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	// !SetOption may leave out the section name in favor of the section running the action.
 	if (bangInfo.bang == Bang::SetOption && skin && args.size() + 1 == bangInfo.argCount)
@@ -100,7 +100,7 @@ void DoBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* ski
 			// Use the specified window instead of skin parameter.
 			if (argsCount > bangInfo.argCount)
 			{
-				std::wstring& folderPath = args[bangInfo.argCount];
+				UString& folderPath = args[bangInfo.argCount];
 				if (!folderPath.empty() && (folderPath.length() != 1 || folderPath[0] != L'*'))
 				{
 					Skin* other = GetRainmeter().GetSkin(folderPath);
@@ -132,11 +132,11 @@ void DoBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* ski
 		// For backwards compatibility.
 		if (bangInfo.bang == Bang::CommandMeasure && argsCount >= 1)
 		{
-			std::wstring& firstArg = args[0];
-			std::wstring::size_type pos = firstArg.find_first_of(L' ');
-			if (pos != std::wstring::npos)
+			UString& firstArg = args[0];
+			UString::size_type pos = firstArg.find_first_of(L' ');
+			if (pos != UString::npos)
 			{
-				std::wstring newArg = firstArg.substr(0, pos);
+				UString newArg = firstArg.substr(0, pos);
 				firstArg.erase(0, pos + 1);
 				args.insert(args.begin(), newArg);
 
@@ -150,7 +150,7 @@ void DoBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* ski
 	}
 }
 
-void DoGroupBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoGroupBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (args.size() > bangInfo.argCount)
 	{
@@ -171,7 +171,7 @@ void DoGroupBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin
 }
 
 // Runs the bang for each section of |skin| in |group|.
-void DoSectionGroupBang(const SectionBangInfo& bangInfo, std::wstring_view group, std::vector<std::wstring>& args, Skin* skin)
+void DoSectionGroupBang(const SectionBangInfo& bangInfo, UStringView group, std::vector<UString>& args, Skin* skin)
 {
 	const bool isMeter = bangInfo.type == SectionBangInfo::Type::Meter;
 	auto handleSection = [&](Section* section)
@@ -179,7 +179,7 @@ void DoSectionGroupBang(const SectionBangInfo& bangInfo, std::wstring_view group
 		if (section->GetTypeID() != bangInfo.typeId || !section->BelongsToGroup(group)) return;
 
 		// The handlers may modify the arguments, so hand each section its own copy.
-		std::vector<std::wstring> sectionArgs = args;
+		std::vector<UString> sectionArgs = args;
 		if (isMeter)
 		{
 			bangInfo.meterFunc((Meter*)section, sectionArgs, skin);
@@ -200,7 +200,7 @@ void DoSectionGroupBang(const SectionBangInfo& bangInfo, std::wstring_view group
 	}
 }
 
-void DoSectionBang(const SectionBangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoSectionBang(const SectionBangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (!skin)
 	{
@@ -223,10 +223,10 @@ void DoSectionBang(const SectionBangInfo& bangInfo, std::vector<std::wstring>& a
 	Section* section = nullptr;
 	if (args.size() == (size_t)bangInfo.argCount + 1U)
 	{
-		const std::wstring name = std::move(args[0]);
+		const UString name = std::move(args[0]);
 		args.erase(args.begin());
 
-		std::wstring_view group = name;
+		UStringView group = name;
 		if (ConsumeGroupSelector(group))
 		{
 			DoSectionGroupBang(bangInfo, group, args, skin);
@@ -272,11 +272,11 @@ void DoSectionBang(const SectionBangInfo& bangInfo, std::vector<std::wstring>& a
 	}
 }
 
-void Internal_DoActivateBang(std::vector<std::wstring>& args, Skin* skin, LPCWSTR bangName)
+void Internal_DoActivateBang(std::vector<UString>& args, Skin* skin, LPCWSTR bangName)
 {
 	// References: DoActivateSkinBang, DoToggleSkinBang
-	std::wstring folderPath;
-	std::wstring file;
+	UString folderPath;
+	UString file;
 	const size_t argCount = args.size();
 	if (argCount > 0)
 	{
@@ -294,7 +294,7 @@ void Internal_DoActivateBang(std::vector<std::wstring>& args, Skin* skin, LPCWST
 
 	if (!folderPath.empty())
 	{
-		std::wstring path = BuildConfigPath(folderPath, file);
+		UString path = BuildConfigPath(folderPath, file);
 		if (DoesConfigExist(folderPath, file))
 		{
 			LogNoticeF(skin, L"!%s: \"%s\" exists, but is not available. Please refresh Rainmeter.", bangName, path.c_str());
@@ -334,14 +334,14 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 				command += 9;
 			}
 
-			std::wstring_view bang;
-			std::vector<std::wstring> args;
+			UStringView bang;
+			std::vector<UString> args;
 
 			// Find the first space
 			const WCHAR* pos = wcschr(command, L' ');
 			if (pos)
 			{
-				bang = std::wstring_view(command, pos - command);
+				bang = UStringView(command, pos - command);
 				args = ParseString(pos + 1, skin ? &skin->GetParser() : nullptr);
 			}
 			else
@@ -356,8 +356,8 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 
 	if (multi && command[0] == L'[')	// Multi-bang
 	{
-		std::wstring bangs = command;
-		std::wstring::size_type start = std::wstring::npos;
+		UString bangs = command;
+		UString::size_type start = UString::npos;
 		int count = 0;
 		for (size_t i = 0, isize = bangs.size(); i < isize; ++i)
 		{
@@ -373,14 +373,14 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 			{
 				--count;
 
-				if (count == 0 && start != std::wstring::npos)
+				if (count == 0 && start != UString::npos)
 				{
 					// !Bang found
 
 					// Pre-parse any "bang replacement variables"
 					if (skin)
 					{
-						std::wstring currentBang = bangs.substr(start, i - start + 1);
+						UString currentBang = bangs.substr(start, i - start + 1);
 						if (ConfigParser::IsSectionVariableKey(currentBang[1]) &&
 							skin->GetParser().ReplaceMeasures(currentBang))
 						{
@@ -425,8 +425,8 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 			{
 				i += 3;
 
-				std::wstring::size_type pos = bangs.find(L"\"\"\"", i);
-				if (pos != std::wstring::npos)
+				UString::size_type pos = bangs.find(L"\"\"\"", i);
+				if (pos != UString::npos)
 				{
 					i = pos + 2;	// Skip "", loop will skip last "
 				}
@@ -454,10 +454,10 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 				++command;	// Skip the space
 				if (command[0] != L'\0')
 				{
-					std::wstring sound = command;
+					UString sound = command;
 
 					// Strip the quotes
-					std::wstring::size_type len = sound.length();
+					UString::size_type len = sound.length();
 					if (len >= 2 && sound[0] == L'"' && sound[len - 1] == L'"')
 					{
 						len -= 2;
@@ -482,7 +482,7 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 		}
 
 		// Run command
-		std::wstring tmpSz = command;
+		UString tmpSz = command;
 		if (skin)
 		{
 			// If the command is a section variable or a new style variable,
@@ -508,9 +508,9 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 	}
 }
 
-void CommandHandler::RunCommand(std::wstring command)
+void CommandHandler::RunCommand(UString command)
 {
-	std::wstring args;
+	UString args;
 
 	size_t notwhite = command.find_first_not_of(L" \t\r\n");
 	command.erase(0, notwhite);
@@ -519,7 +519,7 @@ void CommandHandler::RunCommand(std::wstring command)
 	if (quotePos == 0)
 	{
 		size_t quotePos2 = command.find(L'"', quotePos + 1);
-		if (quotePos2 != std::wstring::npos)
+		if (quotePos2 != UString::npos)
 		{
 			args.assign(command, quotePos2 + 1, command.length() - (quotePos2 + 1));
 			command.assign(command, quotePos + 1, quotePos2 - quotePos - 1);
@@ -532,7 +532,7 @@ void CommandHandler::RunCommand(std::wstring command)
 	else
 	{
 		size_t spacePos = command.find(L' ');
-		if (spacePos != std::wstring::npos)
+		if (spacePos != UString::npos)
 		{
 			args.assign(command, spacePos + 1, command.length() - (spacePos + 1));
 			command.erase(spacePos);
@@ -545,11 +545,11 @@ void CommandHandler::RunCommand(std::wstring command)
 	}
 }
 
-void CommandHandler::RunFile(const std::wstring& file, const std::wstring& args)
+void CommandHandler::RunFile(const UString& file, const UString& args)
 {
 	// RestartRainmeter.exe is no longer shipped, but skins may still try to run it.
 	const auto separatorPos = file.find_last_of(L"\\/");
-	const auto name = std::wstring_view(file).substr(separatorPos == std::wstring::npos ? 0 : separatorPos + 1);
+	const auto name = UStringView(file).substr(separatorPos == UString::npos ? 0 : separatorPos + 1);
 	if (name == L"RestartRainmeter.exe")
 	{
 		GetRainmeter().RestartApp();
@@ -568,7 +568,7 @@ void CommandHandler::RunFile(const std::wstring& file, const std::wstring& args)
 	}
 	else
 	{
-		std::wstring dir = PathUtil::GetFolderFromFilePath(file);
+		UString dir = PathUtil::GetFolderFromFilePath(file);
 		si.lpDirectory = dir.c_str();
 		si.lpParameters = args.empty() ? nullptr : args.c_str();
 		si.fMask = SEE_MASK_DOENVSUBST | SEE_MASK_FLAG_NO_UI;
@@ -576,18 +576,18 @@ void CommandHandler::RunFile(const std::wstring& file, const std::wstring& args)
 	}
 }
 
-std::vector<std::wstring> CommandHandler::ParseString(const WCHAR* str, ConfigParser* parser)
+std::vector<UString> CommandHandler::ParseString(const WCHAR* str, ConfigParser* parser)
 {
-	std::vector<std::wstring> result;
+	std::vector<UString> result;
 
 	if (str)
 	{
-		std::wstring arg = str;
+		UString arg = str;
 
 		// Split the argument between first space.
 		// Or if string is in quotes, the after the second quote.
 
-		auto addResult = [&](std::wstring& string, bool stripQuotes)
+		auto addResult = [&](UString& string, bool stripQuotes)
 		{
 			if (stripQuotes)
 			{
@@ -595,12 +595,12 @@ std::vector<std::wstring> CommandHandler::ParseString(const WCHAR* str, ConfigPa
 				do
 				{
 					pos = string.find(L'"', pos);
-					if (pos != std::wstring::npos)
+					if (pos != UString::npos)
 					{
 						string.erase(pos, 1);
 					}
 				}
-				while (pos != std::wstring::npos);
+				while (pos != UString::npos);
 			}
 
 			if (parser)
@@ -612,8 +612,8 @@ std::vector<std::wstring> CommandHandler::ParseString(const WCHAR* str, ConfigPa
 		};
 
 		size_t pos;
-		std::wstring newStr;
-		while ((pos = arg.find_first_not_of(L' ')) != std::wstring::npos)
+		UString newStr;
+		while ((pos = arg.find_first_not_of(L' ')) != UString::npos)
 		{
 			size_t extra = 1;
 			if (arg[pos] == L'"')
@@ -625,7 +625,7 @@ std::vector<std::wstring> CommandHandler::ParseString(const WCHAR* str, ConfigPa
 					arg.erase(0, pos + 3);
 
 					extra = 4;
-					if ((pos = arg.find(L"\"\"\" ")) == std::wstring::npos)
+					if ((pos = arg.find(L"\"\"\" ")) == UString::npos)
 					{
 						extra = 3;
 						pos = arg.rfind(L"\"\"\"");  // search backward
@@ -650,7 +650,7 @@ std::vector<std::wstring> CommandHandler::ParseString(const WCHAR* str, ConfigPa
 				pos = arg.find_first_of(L' ');
 			}
 
-			if (pos != std::wstring::npos)
+			if (pos != UString::npos)
 			{
 				newStr.assign(arg, 0, pos);
 				arg.erase(0, pos + extra);
@@ -676,12 +676,12 @@ std::vector<std::wstring> CommandHandler::ParseString(const WCHAR* str, ConfigPa
 
 namespace {
 
-void DoActivateSkinBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoActivateSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	Internal_DoActivateBang(args, skin, bangInfo.name);
 }
 
-void DoDeactivateSkinBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoDeactivateSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (!args.empty())
 	{
@@ -716,7 +716,7 @@ void DoDeactivateSkinBang(const BangInfo& bangInfo, std::vector<std::wstring>& a
 	}
 }
 
-void DoToggleSkinBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoToggleSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (args.size() >= 1)
 	{
@@ -736,7 +736,7 @@ void DoToggleSkinBang(const BangInfo& bangInfo, std::vector<std::wstring>& args,
 	}
 }
 
-void DoDeactivateSkinGroupBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoDeactivateSkinGroupBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (!args.empty())
 	{
@@ -752,14 +752,14 @@ void DoDeactivateSkinGroupBang(const BangInfo& bangInfo, std::vector<std::wstrin
 	}
 }
 
-void DoLoadLayoutBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoLoadLayoutBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (args.size() == 1)
 	{
 		if (skin)
 		{
 			// Delay to avoid loading theme in the middle of an update.
-			std::wstring command = L"!LoadLayout \"";
+			UString command = L"!LoadLayout \"";
 			command += args[0];
 			command += L'"';
 			GetRainmeter().DelayedExecuteCommand(command.c_str());
@@ -772,7 +772,7 @@ void DoLoadLayoutBang(const BangInfo& bangInfo, std::vector<std::wstring>& args,
 	}
 }
 
-void DoSetClipBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoSetClipBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (!args.empty())
 	{
@@ -784,7 +784,7 @@ void DoSetClipBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Sk
 	}
 }
 
-void DoSendKeyBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoSendKeyBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (args.size() != 1)
 	{
@@ -823,13 +823,13 @@ void DoSendKeyBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Sk
 	LogErrorF(skin, L"!SendKey: Unknown key: %s", args[0].c_str());
 }
 
-void DoSetWallpaperBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoSetWallpaperBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	const size_t argsSize = args.size();
 	if (argsSize >= 1 && argsSize <= 2)
 	{
-		std::wstring& file = args[0];
-		const std::wstring& style = (argsSize == 2) ? args[1] : L"";
+		UString& file = args[0];
+		const UString& style = (argsSize == 2) ? args[1] : L"";
 
 		if (skin)
 		{
@@ -844,7 +844,7 @@ void DoSetWallpaperBang(const BangInfo& bangInfo, std::vector<std::wstring>& arg
 	}
 }
 
-void DoAboutBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoAboutBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (!args.empty())
 	{
@@ -863,7 +863,7 @@ void DoAboutBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin
 	}
 }
 
-void DoDebugBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoDebugBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (args.empty())
 	{
@@ -890,7 +890,7 @@ void DoDebugBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin
 	}
 }
 
-void DoManageBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoManageBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	const size_t argsSize = args.size();
 	if (argsSize >= 2 && argsSize <= 3)
@@ -909,7 +909,7 @@ void DoManageBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Ski
 	}
 }
 
-void DoSkinMenuBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoSkinMenuBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (!args.empty())
 	{
@@ -939,18 +939,18 @@ void DoSkinMenuBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, S
 	}
 }
 
-void DoTrayMenuBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoTrayMenuBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	POINT pos = System::GetCursorPosition();
 	GetRainmeter().ShowContextMenu(pos, nullptr);
 }
 
-void DoResetStatsBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoResetStatsBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	GetRainmeter().ResetStats();
 }
 
-void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (args.size() == 3 && skin)
 	{
@@ -963,7 +963,7 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<std::wstring>& ar
 		return;
 	}
 
-	std::wstring& strIniFile = args[3];
+	UString& strIniFile = args[3];
 	if (skin)
 	{
 		skin->MakePathAbsolute(strIniFile);
@@ -971,14 +971,14 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<std::wstring>& ar
 
 	const WCHAR* iniFile = strIniFile.c_str();
 
-	if (strIniFile.find(L"..\\") != std::wstring::npos || strIniFile.find(L"../") != std::wstring::npos)
+	if (strIniFile.find(L"..\\") != UString::npos || strIniFile.find(L"../") != UString::npos)
 	{
 		LogErrorF(skin, L"!WriteKeyValue: Illegal path: %s", iniFile);
 		return;
 	}
 
-	const std::wstring& skinPath = GetRainmeter().GetSkinPath();
-	const std::wstring& settingsPath = GetRainmeter().GetSettingsPath();
+	const UString& skinPath = GetRainmeter().GetSkinPath();
+	const UString& settingsPath = GetRainmeter().GetSettingsPath();
 	if (_wcsnicmp(iniFile, skinPath.c_str(), skinPath.size()) != 0 &&
 		_wcsnicmp(iniFile, settingsPath.c_str(), settingsPath.size()) != 0)
 	{
@@ -1008,7 +1008,7 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<std::wstring>& ar
 
 	const WCHAR* section = args[0].c_str();
 	const WCHAR* key = args[1].c_str();
-	const std::wstring& strValue = args[2];
+	const UString& strValue = args[2];
 
 	bool formula = false;
 	bool write = false;
@@ -1030,15 +1030,15 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<std::wstring>& ar
 	if (!formula)
 	{
 		size_t pos = strValue.find_first_of(L"\r\n");
-		if (pos != std::wstring::npos)
+		if (pos != UString::npos)
 		{
-			std::wstring escapedValue = strValue;
+			UString escapedValue = strValue;
 			do
 			{
 				size_t length = (escapedValue[pos] == L'\r' && pos + 1 < escapedValue.size() && escapedValue[pos + 1] == L'\n') ? 2 : 1;
 				escapedValue.replace(pos, length, L"#CRLF#");
 				pos = escapedValue.find_first_of(L"\r\n", pos + 6);
-			} while (pos != std::wstring::npos);
+			} while (pos != UString::npos);
 
 			write = IniFile::WriteKey(strIniFile, section, key, escapedValue);
 		}
@@ -1054,7 +1054,7 @@ void DoWriteKeyValueBang(const BangInfo& bangInfo, std::vector<std::wstring>& ar
 	}
 }
 
-void DoLogBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoLogBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	if (!args.empty())
 	{
@@ -1081,7 +1081,7 @@ void DoLogBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* 
 			}
 		}
 
-		std::wstring source;
+		UString source;
 		if (skin)
 		{
 			source = skin->GetSkinPath();
@@ -1091,25 +1091,25 @@ void DoLogBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* 
 	}
 }
 
-void DoRefreshApp(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoRefreshApp(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	// Refresh needs to be delayed since it crashes if done during Update().
 	PostMessage(GetRainmeter().GetWindow(), WM_RAINMETER_DELAYED_REFRESH_ALL, 0, 0);
 }
 
-void DoQuitBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoQuitBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	// Quit needs to be delayed since it crashes if done during Update().
 	PostMessage(GetRainmeter().GetTrayIcon()->GetWindow(), WM_COMMAND, MAKEWPARAM(IDM_QUIT, 0), 0);
 }
 
-void DoRestartBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoRestartBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	// Restart needs to be delayed since it crashes if done during Update().
 	PostMessage(GetRainmeter().GetTrayIcon()->GetWindow(), WM_COMMAND, MAKEWPARAM(IDM_RESTART, 0), 0);
 }
 
-void DoEditSkinBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoEditSkinBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	const size_t argSize = args.size();
 	if (argSize > 1)
@@ -1126,7 +1126,7 @@ void DoEditSkinBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, S
 	}
 	else if (argSize == 1)
 	{
-		std::wstring& config = args[0];
+		UString& config = args[0];
 		Skin* other = GetRainmeter().GetSkin(config);
 		if (other)
 		{
@@ -1151,7 +1151,7 @@ void DoEditSkinBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, S
 	}
 }
 
-void DoSetWindowPositionBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoSetWindowPositionBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	// Two variations:
 	//  #1: !SetWindowPosition WindowX WindowY (config)
@@ -1162,7 +1162,7 @@ void DoSetWindowPositionBang(const BangInfo& bangInfo, std::vector<std::wstring>
 	size_t argCount = args.size();
 	if (argCount == 5 || argCount == 3)
 	{
-		std::wstring& folderPath = args[argCount - 1];
+		UString& folderPath = args[argCount - 1];
 		other = GetRainmeter().GetSkin(folderPath);
 		if (!other)
 		{
@@ -1191,7 +1191,7 @@ void DoSetWindowPositionBang(const BangInfo& bangInfo, std::vector<std::wstring>
 	LogErrorF(skin, L"!SetWindowPosition: Invalid parameters");
 }
 
-void DoLsBoxHookBang(const BangInfo& bangInfo, std::vector<std::wstring>& args, Skin* skin)
+void DoLsBoxHookBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* skin)
 {
 	// Deprecated.
 }
@@ -1320,10 +1320,10 @@ const BangInfo g_Bangs[] =
 	{ Bang::EditSkin, L"Skin:Edit", 0, DoEditSkinBang }
 };
 
-std::wstring_view BuildBangMapKey(std::wstring_view name, WCHAR* buffer, size_t bufferCount)
+UStringView BuildBangMapKey(UStringView name, WCHAR* buffer, size_t bufferCount)
 {
 	if (!StringUtil::ToUpperCase(name, buffer, bufferCount)) return {};
-	return std::wstring_view(buffer, name.length());
+	return UStringView(buffer, name.length());
 }
 
 // Maps uppercased bang names to their entry in |g_Bangs|.
@@ -1338,7 +1338,7 @@ const StringMap<const BangInfo*>& GetBangMap()
 		{
 			WCHAR buffer[64];
 			const auto key = BuildBangMapKey(bangInfo.name, buffer, _countof(buffer));
-			map.emplace(std::wstring(key), &bangInfo);
+			map.emplace(UString(key), &bangInfo);
 		}
 
 		return map;
@@ -1370,10 +1370,10 @@ void RegisterSectionBang(const SectionBangInfo& bangInfo)
 		return;
 	}
 
-	GetSectionBangMap().emplace(std::wstring(key), bangInfo);
+	GetSectionBangMap().emplace(UString(key), bangInfo);
 }
 
-void DoSkinBang(std::wstring_view originalBang, std::wstring_view bang, std::vector<std::wstring>& args, Skin* skin)
+void DoSkinBang(UStringView originalBang, UStringView bang, std::vector<UString>& args, Skin* skin)
 {
 	if (bang.empty())
 	{
@@ -1387,17 +1387,17 @@ void DoSkinBang(std::wstring_view originalBang, std::wstring_view bang, std::vec
 		return;
 	}
 
-	const std::wstring target = std::move(args[0]);
+	const UString target = std::move(args[0]);
 	args.erase(args.begin());
 
-	std::wstring_view group = target;
+	UStringView group = target;
 	if (ConsumeGroupSelector(group))
 	{
 		const auto skins = GetRainmeter().GetSkinsByLoadOrder(group);
 		for (const auto& ip : skins)
 		{
 			// The handlers may modify the arguments, so hand each skin its own copy.
-			std::vector<std::wstring> skinArgs = args;
+			std::vector<UString> skinArgs = args;
 			GetRainmeter().ExecuteBang(bang, skinArgs, ip.second, BangTarget::Skin);
 		}
 
@@ -1425,7 +1425,7 @@ void DoSkinBang(std::wstring_view originalBang, std::wstring_view bang, std::vec
 
 }  // namespace
 
-void CommandHandler::ExecuteBang(std::wstring_view name, std::vector<std::wstring>& args, Skin* skin, BangTarget target)
+void CommandHandler::ExecuteBang(UStringView name, std::vector<UString>& args, Skin* skin, BangTarget target)
 {
 	WCHAR buffer[64];
 	const auto key = BuildBangMapKey(name, buffer, _countof(buffer));
@@ -1470,17 +1470,17 @@ const ConfigParser& CommandHandler::GetBangParser(Skin* skin)
 	return skin->GetParser();
 }
 
-void CommandHandler::ReportInvalidBangArgument(Section* section, size_t index, const std::wstring& argument)
+void CommandHandler::ReportInvalidBangArgument(Section* section, size_t index, const UString& argument)
 {
 	LogErrorF(section, L"Invalid numeric bang argument %zu: %s", index + 1, argument.c_str());
 }
 
-void CommandHandler::ReportInvalidBangArgument(Skin* skin, size_t index, const std::wstring& argument)
+void CommandHandler::ReportInvalidBangArgument(Skin* skin, size_t index, const UString& argument)
 {
 	LogErrorF(skin, L"Invalid numeric bang argument %zu: %s", index + 1, argument.c_str());
 }
 
-std::optional<BangNumber> CommandHandler::ParseBangNumber(const ConfigParser& parser, std::wstring_view argument, bool allowRelative)
+std::optional<BangNumber> CommandHandler::ParseBangNumber(const ConfigParser& parser, UStringView argument, bool allowRelative)
 {
 	StringParser input(argument);
 	input.ConsumeWhitespace();
@@ -1494,7 +1494,7 @@ std::optional<BangNumber> CommandHandler::ParseBangNumber(const ConfigParser& pa
 	return BangNumber{ negative ? -*value : *value, allowRelative && signedValue };
 }
 
-std::optional<BangInteger> CommandHandler::ParseBangInteger(const ConfigParser& parser, std::wstring_view argument, bool allowRelative)
+std::optional<BangInteger> CommandHandler::ParseBangInteger(const ConfigParser& parser, UStringView argument, bool allowRelative)
 {
 	const auto number = ParseBangNumber(parser, argument, allowRelative);
 	if (!number) return std::nullopt;
@@ -1505,7 +1505,7 @@ std::optional<BangInteger> CommandHandler::ParseBangInteger(const ConfigParser& 
 	return BangInteger{ (int)value, number->relative };
 }
 
-std::optional<UINT> CommandHandler::ParseBangUInt(const ConfigParser& parser, std::wstring_view argument)
+std::optional<UINT> CommandHandler::ParseBangUInt(const ConfigParser& parser, UStringView argument)
 {
 	const auto number = ParseBangNumber(parser, argument);
 	if (!number) return std::nullopt;

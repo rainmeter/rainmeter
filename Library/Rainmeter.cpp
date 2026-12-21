@@ -225,7 +225,7 @@ int Rainmeter::Initialize(LPCWSTR iniPath, LPCWSTR layout, LPCWSTR startupComman
 	if (iniPath)
 	{
 		// The command line defines the location of Rainmeter.ini (or whatever it calls it).
-		std::wstring iniFile = iniPath;
+		UString iniFile = iniPath;
 		PathUtil::ExpandEnvironmentVariables(iniFile);
 
 		if (iniFile.empty() || PathUtil::IsSeparator(iniFile[iniFile.length() - 1]))
@@ -237,7 +237,7 @@ int Rainmeter::Initialize(LPCWSTR iniPath, LPCWSTR layout, LPCWSTR startupComman
 			iniFile += L"\\Rainmeter.ini";
 		}
 
-		if (!PathUtil::IsSeparator(iniFile[0]) && iniFile.find_first_of(L':') == std::wstring::npos)
+		if (!PathUtil::IsSeparator(iniFile[0]) && iniFile.find_first_of(L':') == UString::npos)
 		{
 			// Make absolute path
 			iniFile.insert(0, m_Path);
@@ -338,7 +338,7 @@ int Rainmeter::Initialize(LPCWSTR iniPath, LPCWSTR layout, LPCWSTR startupComman
 			len -= 4;
 		}
 
-		std::wstring logFile(m_IniFile, 0, len);
+		UString logFile(m_IniFile, 0, len);
 		m_DataFile = m_StatsFile = logFile;
 		logFile += L".log";
 		m_StatsFile += L".stats";
@@ -472,7 +472,7 @@ int Rainmeter::Initialize(LPCWSTR iniPath, LPCWSTR layout, LPCWSTR startupComman
 
 	if (m_SkinRegistry.IsEmpty())
 	{
-		std::wstring error = GetFormattedString(IDS_NoAvailableSkins, m_SkinPath.c_str());
+		UString error = GetFormattedString(IDS_NoAvailableSkins, m_SkinPath.c_str());
 		ShowMessage(nullptr, error.c_str(), MB_OK | MB_ICONERROR);
 	}
 
@@ -518,7 +518,7 @@ int Rainmeter::Initialize(LPCWSTR iniPath, LPCWSTR layout, LPCWSTR startupComman
 	bool layoutLoaded = false;
 	if (layout)
 	{
-		std::vector<std::wstring> args = CommandHandler::ParseString(layout);
+		std::vector<UString> args = CommandHandler::ParseString(layout);
 		layoutLoaded = (args.size() == 1 && LoadLayout(args[0]));
 	}
 
@@ -556,11 +556,11 @@ void Rainmeter::EnsureSkinInstallerAssociation()
 		return;
 	}
 
-	const std::wstring executable = m_Path + L"SkinInstaller.exe";
-	const std::wstring icon = executable + L",0";
-	const std::wstring command = L'"' + executable + L"\" \"%1\"";
+	const UString executable = m_Path + L"SkinInstaller.exe";
+	const UString icon = executable + L",0";
+	const UString command = L'"' + executable + L"\" \"%1\"";
 
-	auto setValue = [](LPCWSTR key, const std::wstring& value)
+	auto setValue = [](LPCWSTR key, const UString& value)
 	{
 		RegSetKeyValue(HKEY_CURRENT_USER, key, nullptr, REG_SZ, value.c_str(), (DWORD)((value.length() + 1) * sizeof(WCHAR)));
 	};
@@ -649,7 +649,7 @@ void Rainmeter::RestartApp()
 	WCHAR exe[MAX_PATH];
 	GetModuleFileName(nullptr, exe, _countof(exe));
 
-	std::wstring commandLine = fmt::format(L"\"{}\" /Restart {}", exe, (ULONG_PTR)process);
+	UString commandLine = fmt::format(L"\"{}\" /Restart {}", exe, (ULONG_PTR)process);
 	if (g_CmdLine && *g_CmdLine) commandLine += fmt::format(L" {}", g_CmdLine);
 
 	PROCESS_INFORMATION pi = { 0 };
@@ -672,7 +672,7 @@ bool Rainmeter::IsAlreadyRunning()
 	if (BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_MD5_ALGORITHM, nullptr, 0) == 0 &&
 		BCryptCreateHash(algorithm, &hash, nullptr, 0, nullptr, 0, 0) == 0)
 	{
-		std::wstring data = m_IniFile;
+		UString data = m_IniFile;
 		_wcsupr(&data[0]);
 
 		if (BCryptHashData(hash, (PUCHAR)&data[0], (ULONG)(data.length() * sizeof(WCHAR)), 0) == 0 &&
@@ -884,14 +884,14 @@ void Rainmeter::ScheduleUpdateCheck(UINT interval)
 
 void Rainmeter::CreateOptionsFile()
 {
-	std::wstring defaultIni = GetDefaultLayoutPath();
+	UString defaultIni = GetDefaultLayoutPath();
 	defaultIni += L"illustro default\\Rainmeter.ini";
 	System::CopyFiles(defaultIni, m_IniFile);
 }
 
 void Rainmeter::CreateDataFile()
 {
-	std::wstring tmpSz = m_SettingsPath + L"Plugins.ini";
+	UString tmpSz = m_SettingsPath + L"Plugins.ini";
 
 	const WCHAR* pluginsFile = tmpSz.c_str();
 	const WCHAR* dataFile = m_DataFile.c_str();
@@ -909,12 +909,12 @@ void Rainmeter::CreateDataFile()
 
 void Rainmeter::CreateComponentFolders(bool defaultIniLocation)
 {
-	std::wstring path;
+	UString path;
 
 	if (CreateDirectory(m_SkinPath.c_str(), nullptr))
 	{
 		// Folder just created, so copy default skins there
-		std::wstring from = GetDefaultSkinPath();
+		UString from = GetDefaultSkinPath();
 		from += L"*.*";
 		System::CopyFiles(from, m_SkinPath);
 	}
@@ -924,7 +924,7 @@ void Rainmeter::CreateComponentFolders(bool defaultIniLocation)
 		path += L"Backup";
 		if (_waccess_s(path.c_str(), 0) == 0)
 		{
-			std::wstring newPath = m_SkinPath + L"@Backup";
+			UString newPath = m_SkinPath + L"@Backup";
 			MoveFile(path.c_str(), newPath.c_str());
 		}
 	}
@@ -940,7 +940,7 @@ void Rainmeter::CreateComponentFolders(bool defaultIniLocation)
 	path = GetLayoutPath();
 	if (_waccess_s(path.c_str(), 0) != 0)
 	{
-		std::wstring themesPath = m_SettingsPath + L"Themes";
+		UString themesPath = m_SettingsPath + L"Themes";
 		if (_waccess_s(themesPath.c_str(), 0) == 0)
 		{
 			// Migrate Themes into Layouts for backwards compatibility and rename
@@ -959,20 +959,20 @@ void Rainmeter::CreateComponentFolders(bool defaultIniLocation)
 					if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY &&
 						PathUtil::IsDotOrDotDot(fd.cFileName))
 					{
-						std::wstring layoutFolder = path + fd.cFileName;
+						UString layoutFolder = path + fd.cFileName;
 						layoutFolder += L'\\';
 
-						std::wstring file = layoutFolder + L"Rainmeter.thm";
+						UString file = layoutFolder + L"Rainmeter.thm";
 						if (_waccess_s(file.c_str(), 0) == 0)
 						{
-							std::wstring newFile = layoutFolder + L"Rainmeter.ini";
+							UString newFile = layoutFolder + L"Rainmeter.ini";
 							MoveFile(file.c_str(), newFile.c_str());
 						}
 
 						file = layoutFolder + L"RainThemes.bmp";
 						if (_waccess_s(file.c_str(), 0) == 0)
 						{
-							std::wstring newFile = layoutFolder + L"Wallpaper.bmp";
+							UString newFile = layoutFolder + L"Wallpaper.bmp";
 							MoveFile(file.c_str(), newFile.c_str());
 						}
 					}
@@ -984,7 +984,7 @@ void Rainmeter::CreateComponentFolders(bool defaultIniLocation)
 		}
 		else
 		{
-			std::wstring from = GetDefaultLayoutPath();
+			UString from = GetDefaultLayoutPath();
 			if (_waccess_s(from.c_str(), 0) == 0)
 			{
 				System::CopyFiles(from, m_SettingsPath);
@@ -996,7 +996,7 @@ void Rainmeter::CreateComponentFolders(bool defaultIniLocation)
 		path += L"Backup";
 		if (_waccess_s(path.c_str(), 0) == 0)
 		{
-			std::wstring newPath = GetLayoutPath();
+			UString newPath = GetLayoutPath();
 			newPath += L"@Backup";
 			MoveFile(path.c_str(), newPath.c_str());
 		}
@@ -1007,7 +1007,7 @@ void Rainmeter::CreateComponentFolders(bool defaultIniLocation)
 		path = GetUserPluginPath();
 		if (_waccess_s(path.c_str(), 0) != 0)
 		{
-			std::wstring from = GetDefaultPluginPath();
+			UString from = GetDefaultPluginPath();
 			if (_waccess_s(from.c_str(), 0) == 0)
 			{
 				System::CopyFiles(from, m_SettingsPath);
@@ -1017,7 +1017,7 @@ void Rainmeter::CreateComponentFolders(bool defaultIniLocation)
 		path = GetAddonPath();
 		if (_waccess_s(path.c_str(), 0) != 0)
 		{
-			std::wstring from = GetDefaultAddonPath();
+			UString from = GetDefaultAddonPath();
 			if (_waccess_s(from.c_str(), 0) == 0)
 			{
 				System::CopyFiles(from, m_SettingsPath);
@@ -1031,7 +1031,7 @@ void Rainmeter::CreateComponentFolders(bool defaultIniLocation)
 		{
 			// Create a hidden stub Rainmeter.exe into SettingsPath for old addon
 			// using relative path to Rainmeter.exe
-			std::wstring from = m_Path + L"Rainmeter.exe";
+			UString from = m_Path + L"Rainmeter.exe";
 			System::CopyFiles(from, path);
 
 			// Get rid of all resources from the stub executable
@@ -1070,14 +1070,14 @@ void Rainmeter::ReloadSettings()
 
 void Rainmeter::EditSettings()
 {
-	std::wstring file = L'"' + m_IniFile;
+	UString file = L'"' + m_IniFile;
 	file += L'"';
 	CommandHandler::RunFile(m_SkinEditor, file);
 }
 
-void Rainmeter::EditSkinFile(const std::wstring& name, const std::wstring& iniFile)
+void Rainmeter::EditSkinFile(const UString& name, const UString& iniFile)
 {
-	std::wstring args = L'"' + m_SkinPath;
+	UString args = L'"' + m_SkinPath;
 	args += name;
 	args += L'\\';
 	args += iniFile;
@@ -1085,9 +1085,9 @@ void Rainmeter::EditSkinFile(const std::wstring& name, const std::wstring& iniFi
 	CommandHandler::RunFile(m_SkinEditor, args);
 }
 
-void Rainmeter::OpenSkinFolder(const std::wstring& name)
+void Rainmeter::OpenSkinFolder(const UString& name)
 {
-	std::wstring folderPath = m_SkinPath + name;
+	UString folderPath = m_SkinPath + name;
 	CommandHandler::RunFile(folderPath);
 }
 
@@ -1106,7 +1106,7 @@ void Rainmeter::ActivateActiveSkins()
 
 // Activates the skin, or, if it is already active, the next variant of the skin. Returns true
 // if the skin was activated (or was already active).
-bool Rainmeter::ActivateSkin(const std::wstring& folderPath)
+bool Rainmeter::ActivateSkin(const UString& folderPath)
 {
 	RescanSkinsIfNeeded(folderPath);
 	const int index = m_SkinRegistry.FindFolderIndex(folderPath);
@@ -1125,7 +1125,7 @@ bool Rainmeter::ActivateSkin(const std::wstring& folderPath)
 
 // Activates the skin, or, if it is already active, the next variant of the skin. Returns true
 // if the skin was activated (or was already active).
-bool Rainmeter::ActivateSkin(const std::wstring& folderPath, const std::wstring& file)
+bool Rainmeter::ActivateSkin(const UString& folderPath, const UString& file)
 {
 	RescanSkinsIfNeeded(folderPath);
 	const SkinRegistry::Indexes indexes = m_SkinRegistry.FindIndexes(folderPath, file);
@@ -1144,10 +1144,10 @@ void Rainmeter::ActivateSkin(int folderIndex, int fileIndex)
 		fileIndex >= 0 && fileIndex < (int)m_SkinRegistry.GetFolder(folderIndex).files.size())
 	{
 		auto& skinFolder = m_SkinRegistry.GetFolder(folderIndex);
-		const std::wstring& file = skinFolder.files[fileIndex].filename;
+		const UString& file = skinFolder.files[fileIndex].filename;
 		const WCHAR* fileSz = file.c_str();
 
-		std::wstring folderPath = m_SkinRegistry.GetFolderPath(folderIndex);
+		UString folderPath = m_SkinRegistry.GetFolderPath(folderIndex);
 
 		// Verify that the skin is not already active
 		auto iter = m_Skins.find(folderPath);
@@ -1165,13 +1165,13 @@ void Rainmeter::ActivateSkin(int folderIndex, int fileIndex)
 		}
 
 		// Verify whether the ini-file exists
-		std::wstring skinIniPath = m_SkinPath + folderPath;
+		UString skinIniPath = m_SkinPath + folderPath;
 		skinIniPath += L'\\';
 		skinIniPath += file;
 
 		if (_waccess_s(skinIniPath.c_str(), 0) != 0)
 		{
-			std::wstring message = GetFormattedString(IDS_UnableToActivateSkin, folderPath.c_str(), fileSz);
+			UString message = GetFormattedString(IDS_UnableToActivateSkin, folderPath.c_str(), fileSz);
 			ShowMessage(nullptr, message.c_str(), MB_OK | MB_ICONEXCLAMATION);
 			return;
 		}
@@ -1254,12 +1254,12 @@ void Rainmeter::ToggleSkinWithID(UINT id)
 	}
 }
 
-void Rainmeter::SetSkinPath(const std::wstring& skinPath)
+void Rainmeter::SetSkinPath(const UString& skinPath)
 {
 	IniFile::WriteKey(m_IniFile, L"Rainmeter", L"SkinPath", skinPath);
 }
 
-void Rainmeter::SetSkinEditor(const std::wstring& path)
+void Rainmeter::SetSkinEditor(const UString& path)
 {
 	if (!path.empty())
 	{
@@ -1274,7 +1274,7 @@ void Rainmeter::SetHardwareAccelerated(bool hardwareAccelerated)
 	IniFile::WriteKey(m_IniFile, L"Rainmeter", L"HardwareAcceleration", m_HardwareAccelerated ? L"1" : L"0");
 }
 
-void Rainmeter::WriteActive(const std::wstring& folderPath, int fileIndex)
+void Rainmeter::WriteActive(const UString& folderPath, int fileIndex)
 {
 	WCHAR buffer[16] = { 0 };
 	_itow_s(fileIndex + 1, buffer, 10);
@@ -1282,7 +1282,7 @@ void Rainmeter::WriteActive(const std::wstring& folderPath, int fileIndex)
 	IniFile::WriteKey(m_IniFile, folderPath, L"Active", buffer);
 }
 
-void Rainmeter::CreateSkin(const std::wstring& folderPath, const std::wstring& file, bool hasSettings)
+void Rainmeter::CreateSkin(const UString& folderPath, const UString& file, bool hasSettings)
 {
 	Skin* skin = new Skin(folderPath, file, hasSettings);
 
@@ -1380,7 +1380,7 @@ bool Rainmeter::HasSkin(const Skin* skin) const
 	return false;
 }
 
-Skin* Rainmeter::GetSkin(std::wstring folderPath)
+Skin* Rainmeter::GetSkin(UString folderPath)
 {
 	// Remove any leading and trailing slashes
 	PathUtil::RemoveLeadingAndTrailingBackslash(folderPath);
@@ -1398,16 +1398,16 @@ Skin* Rainmeter::GetSkin(std::wstring folderPath)
 	return nullptr;
 }
 
-Skin* Rainmeter::GetSkinByINI(const std::wstring& ini_searching)
+Skin* Rainmeter::GetSkinByINI(const UString& ini_searching)
 {
 	if (_wcsnicmp(m_SkinPath.c_str(), ini_searching.c_str(), m_SkinPath.length()) == 0)
 	{
-		const std::wstring config_searching = ini_searching.substr(m_SkinPath.length());
+		const UString config_searching = ini_searching.substr(m_SkinPath.length());
 
 		auto iter = m_Skins.begin();
 		for (; iter != m_Skins.end(); ++iter)
 		{
-			std::wstring config_current = (*iter).second->GetFolderPath() + L'\\';
+			UString config_current = (*iter).second->GetFolderPath() + L'\\';
 			config_current += (*iter).second->GetFileName();
 
 			if (_wcsicmp(config_current.c_str(), config_searching.c_str()) == 0)
@@ -1434,7 +1434,7 @@ Skin* Rainmeter::GetSkin(HWND hwnd)
 	return nullptr;
 }
 
-std::multimap<int, Skin*> Rainmeter::GetSkinsByLoadOrder(std::wstring_view group)
+std::multimap<int, Skin*> Rainmeter::GetSkinsByLoadOrder(UStringView group)
 {
 	std::multimap<int, Skin*> windows;
 	auto iter = m_Skins.begin();
@@ -1471,7 +1471,7 @@ void Rainmeter::SetLoadOrder(int folderIndex, int order)
 	m_SkinOrders.insert(std::pair<int, int>(order, folderIndex));
 }
 
-int Rainmeter::GetLoadOrder(const std::wstring& folderPath)
+int Rainmeter::GetLoadOrder(const UString& folderPath)
 {
 	const int index = m_SkinRegistry.FindFolderIndex(folderPath);
 	if (index != -1)
@@ -1496,11 +1496,11 @@ void Rainmeter::ScanForSkins()
 	m_SkinOrders.clear();
 }
 
-void Rainmeter::RescanSkinsIfNeeded(const std::wstring& folderPath)
+void Rainmeter::RescanSkinsIfNeeded(const UString& folderPath)
 {
 	if (!m_SkinRegistry.HasChanges(folderPath)) return;
 
-	std::vector<std::pair<std::wstring, int>> skinOrders;
+	std::vector<std::pair<UString, int>> skinOrders;
 	for (const auto& [order, folderIndex] : m_SkinOrders)
 	{
 		skinOrders.emplace_back(m_SkinRegistry.GetFolderPath(folderIndex), order);
@@ -1543,7 +1543,7 @@ void Rainmeter::ScanForLayouts()
 	HANDLE hSearch = nullptr;				// Search handle returned by FindFirstFile
 
 	// Scan for folders
-	std::wstring folders = GetLayoutPath();
+	UString folders = GetLayoutPath();
 	folders += L'*';
 
 	hSearch = FindFirstFileEx(
@@ -1598,7 +1598,7 @@ void Rainmeter::ReadFavorites()
 	}
 }
 
-void Rainmeter::ExecuteBang(std::wstring_view bang, std::vector<std::wstring>& args, Skin* skin, BangTarget target)
+void Rainmeter::ExecuteBang(UStringView bang, std::vector<UString>& args, Skin* skin, BangTarget target)
 {
 	m_CommandHandler.ExecuteBang(bang, args, skin, target);
 }
@@ -1627,7 +1627,7 @@ void Rainmeter::DelayedExecuteCommand(const WCHAR* command, Skin* skin)
 	PostMessage(m_Window, WM_RAINMETER_DELAYED_EXECUTE, (WPARAM)skin, (LPARAM)bang);
 }
 
-void Rainmeter::ReadGeneralSettings(const std::wstring& iniFile)
+void Rainmeter::ReadGeneralSettings(const UString& iniFile)
 {
 	// Force the reload of system cursors
 	SystemParametersInfo(SPI_SETCURSORS, 0, nullptr, 0);
@@ -1712,7 +1712,7 @@ void Rainmeter::ReadGeneralSettings(const std::wstring& iniFile)
 		}
 	}
 
-	const std::wstring& area = reader.ReadString<"DesktopWorkArea">(L"");
+	const UString& area = reader.ReadString<"DesktopWorkArea">(L"");
 	if (!area.empty())
 	{
 		m_DesktopWorkAreas[0] = parser.ParseRECT(area.c_str());
@@ -1724,7 +1724,7 @@ void Rainmeter::ReadGeneralSettings(const std::wstring& iniFile)
 	{
 		WCHAR buffer[64];
 		_snwprintf_s(buffer, _TRUNCATE, L"DesktopWorkArea@%i", (int)i);
-		const std::wstring& area = reader.ReadString(buffer, L"");
+		const UString& area = reader.ReadString(buffer, L"");
 		if (!area.empty())
 		{
 			m_DesktopWorkAreas[i] = parser.ParseRECT(area.c_str());
@@ -1830,7 +1830,7 @@ void Rainmeter::RefreshAll()
 				if (!found)
 				{
 					const WCHAR* skinFolderPath = skin->GetFolderPath().c_str();
-					std::wstring error = GetFormattedString(IDS_UnableToRefreshSkin, skinFolderPath, skinIniFile);
+					UString error = GetFormattedString(IDS_UnableToRefreshSkin, skinFolderPath, skinIniFile);
 
 					DeactivateSkin(skin, index);
 
@@ -1841,7 +1841,7 @@ void Rainmeter::RefreshAll()
 			else
 			{
 				const WCHAR* skinFolderPath = skin->GetFolderPath().c_str();
-				std::wstring error = GetFormattedString(IDS_UnableToRefreshSkin, skinFolderPath, L"");
+				UString error = GetFormattedString(IDS_UnableToRefreshSkin, skinFolderPath, L"");
 
 				DeactivateSkin(skin, -2);  // -2 = Force deactivate
 
@@ -1857,12 +1857,12 @@ void Rainmeter::RefreshAll()
 	DialogManage::UpdateSkins(nullptr);
 }
 
-bool Rainmeter::LoadLayout(const std::wstring& name)
+bool Rainmeter::LoadLayout(const UString& name)
 {
 	// Replace Rainmeter.ini with layout
-	std::wstring layout = GetLayoutPath();
+	UString layout = GetLayoutPath();
 	layout += name;
-	std::wstring wallpaper = layout + L"\\Wallpaper.bmp";
+	UString wallpaper = layout + L"\\Wallpaper.bmp";
 	layout += L"\\Rainmeter.ini";
 
 	if (_waccess_s(layout.c_str(), 0) != 0)
@@ -1876,7 +1876,7 @@ bool Rainmeter::LoadLayout(const std::wstring& name)
 	DeleteAllUnmanagedSkins();
 	DeleteAllSkins();
 
-	std::wstring backup = GetLayoutPath();
+	UString backup = GetLayoutPath();
 	backup += L"@Backup";
 	CreateDirectory(backup.c_str(), nullptr);
 	backup += L"\\Rainmeter.ini";
@@ -1928,7 +1928,7 @@ bool Rainmeter::LoadLayout(const std::wstring& name)
 	return true;
 }
 
-void Rainmeter::PreserveSetting(const std::wstring& from, LPCTSTR key, bool replace)
+void Rainmeter::PreserveSetting(const UString& from, LPCTSTR key, bool replace)
 {
 	const auto current = IniFile::ReadKey(m_IniFile, L"Rainmeter", key);
 	const auto value = IniFile::ReadKey(from, L"Rainmeter", key);
@@ -1938,7 +1938,7 @@ void Rainmeter::PreserveSetting(const std::wstring& from, LPCTSTR key, bool repl
 	}
 }
 
-bool Rainmeter::IsSkinAFavorite(const std::wstring& folder, const std::wstring& filename)
+bool Rainmeter::IsSkinAFavorite(const UString& folder, const UString& filename)
 {
 	for (const auto& file : m_SkinRegistry.FindFolder(folder)->files)
 	{
@@ -1951,7 +1951,7 @@ bool Rainmeter::IsSkinAFavorite(const std::wstring& folder, const std::wstring& 
 	return false;
 }
 
-void Rainmeter::UpdateFavorites(const std::wstring& folder, const std::wstring& file, bool favorite)
+void Rainmeter::UpdateFavorites(const UString& folder, const UString& file, bool favorite)
 {
 	m_Favorites = m_SkinRegistry.UpdateFavorite(folder, file, favorite);
 
@@ -1968,9 +1968,9 @@ void Rainmeter::UpdateFavorites(const std::wstring& folder, const std::wstring& 
 	ini.Save();
 }
 
-const std::vector<std::wstring_view>& Rainmeter::GetOldDefaultPlugins()
+const std::vector<UStringView>& Rainmeter::GetOldDefaultPlugins()
 {
-	static const std::vector<std::wstring_view> s_OldPlugins =
+	static const std::vector<UStringView> s_OldPlugins =
 	{
 		L"ActionTimer",
 		L"AdvancedCPU",
@@ -2094,7 +2094,7 @@ void Rainmeter::InitializeStats()
 			IniFile::DeleteSection(iniFile, L"Statistics");
 		}
 
-		std::vector<std::wstring> entries;
+		std::vector<UString> entries;
 		entries.reserve(section.size());
 		for (const auto& entry : section)
 		{
@@ -2206,7 +2206,7 @@ int Rainmeter::ShowMessage(HWND parent, const WCHAR* text, UINT type)
 
 void Rainmeter::ShowLogFile()
 {
-	std::wstring logFile = L'"' + GetLogger().GetLogFilePath();
+	UString logFile = L'"' + GetLogger().GetLogFilePath();
 	logFile += L'"';
 
 	CommandHandler::RunFile(m_SkinEditor, logFile);
@@ -2290,11 +2290,11 @@ void Rainmeter::TestSettingsFile(bool bDefaultIniLocation)
 	const WCHAR* iniFile = m_IniFile.c_str();
 	if (!System::IsFileWritable(iniFile))
 	{
-		std::wstring error = GetString(IDS_SettingsNotWritable);
+		UString error = GetString(IDS_SettingsNotWritable);
 
 		if (!bDefaultIniLocation)
 		{
-			std::wstring strTarget = L"%APPDATA%\\Rainmeter\\";
+			UString strTarget = L"%APPDATA%\\Rainmeter\\";
 			PathUtil::ExpandEnvironmentVariables(strTarget);
 
 			error += GetFormattedString(IDS_SettingsMoveFile, iniFile, strTarget.c_str());
@@ -2308,7 +2308,7 @@ void Rainmeter::TestSettingsFile(bool bDefaultIniLocation)
 	}
 }
 
-void Rainmeter::CheckSettingsFileEncoding(const std::wstring& iniFile)
+void Rainmeter::CheckSettingsFileEncoding(const UString& iniFile)
 {
 	size_t size = 0;
 	auto raw = FileUtil::ReadFullFile(iniFile, &size);
@@ -2317,7 +2317,7 @@ void Rainmeter::CheckSettingsFileEncoding(const std::wstring& iniFile)
 	auto encoding = FileUtil::GetEncoding(raw.get(), size);
 	if (encoding != FileUtil::Encoding::UTF16LE)
 	{
-		std::wstring wide;
+		UString wide;
 		std::string narrow = (char*)raw.get();
 
 		if (encoding == FileUtil::Encoding::UTF8)

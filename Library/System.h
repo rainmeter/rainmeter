@@ -5,7 +5,7 @@
 #include <windows.h>
 #include <optional>
 #include <queue>
-#include <string>
+#include "../Common/String.h"
 #include <vector>
 
 class System
@@ -40,16 +40,16 @@ public:
 
 	static bool SendKey(WORD key);
 
-	static void SetClipboardText(const std::wstring& text);
-	static std::optional<std::wstring> GetClipboardText();
-	static void SetWallpaper(const std::wstring& wallpaper, const std::wstring& style);
+	static void SetClipboardText(const UString& text);
+	static std::optional<UString> GetClipboardText();
+	static void SetWallpaper(const UString& wallpaper, const UString& style);
 
-	static bool CopyFiles(std::wstring from, std::wstring to, bool bMove = false);
-	static bool CopyFilesWithNoCollisions(std::wstring from, const std::wstring& to);
-	static bool RemoveFile(const std::wstring& file);
-	static bool RemoveFolder(std::wstring folder);
+	static bool CopyFiles(UString from, UString to, bool bMove = false);
+	static bool CopyFilesWithNoCollisions(UString from, const UString& to);
+	static bool RemoveFile(const UString& file);
+	static bool RemoveFolder(UString folder);
 
-	static bool IsProcessRunningCached(const std::wstring& lowercaseName);
+	static bool IsProcessRunningCached(const UString& lowercaseName);
 
 private:
 	static void CALLBACK MyWinEventProc(HWINEVENTHOOK hWinEventHook, DWORD event, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime);
@@ -70,5 +70,5 @@ private:
 	static bool c_ShowDesktop;
 	static bool c_MouseTimerActive;
 
-	static std::wstring c_WorkingDirectory;
+	static UString c_WorkingDirectory;
 };

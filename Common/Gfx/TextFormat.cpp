@@ -283,7 +283,7 @@ void ApplyColor(ID2D1DeviceContext* target, IDWriteTextLayout* layout,
 	});
 }
 
-void ApplyCase(std::wstring& str, const std::vector<DWRITE_TEXT_RANGE>& ranges,
+void ApplyCase(UString& str, const std::vector<DWRITE_TEXT_RANGE>& ranges,
 	const InlineSetting::Case& setting)
 {
 	for (const auto& range : ranges)
@@ -351,7 +351,7 @@ void TextFormat::InvalidateDeviceResources()
 	}
 }
 
-bool TextFormat::CreateLayout(ID2D1DeviceContext* target, const std::wstring& srcStr, float maxW, float maxH, bool gdiEmulation)
+bool TextFormat::CreateLayout(ID2D1DeviceContext* target, const UString& srcStr, float maxW, float maxH, bool gdiEmulation)
 {
 	UINT32 strLen = (UINT32)srcStr.length();
 	const WCHAR* str = srcStr.c_str();
@@ -618,12 +618,12 @@ void TextFormat::SetFontWeight(int weight)
 	m_HasWeightChanged = true;
 }
 
-float TextFormat::GetLineGapAdjustment(std::wstring_view str) const
+float TextFormat::GetLineGapAdjustment(UStringView str) const
 {
-	return str.find(L'\n') == std::wstring_view::npos ? m_LineGap : 0.0f;
+	return str.find(L'\n') == UStringView::npos ? m_LineGap : 0.0f;
 }
 
-DWRITE_TEXT_METRICS TextFormat::GetMetrics(std::wstring_view str, bool gdiEmulation, float maxWidth)
+DWRITE_TEXT_METRICS TextFormat::GetMetrics(UStringView str, bool gdiEmulation, float maxWidth)
 {
 	const float lineGap = GetLineGapAdjustment(str);
 
@@ -919,11 +919,11 @@ void TextFormat::ApplyInlineColoring(ID2D1DeviceContext* target, const Gfx::Poin
 	m_HasInlineOptionsChanged = false;
 }
 
-const std::wstring& TextFormat::ApplyInlineCase(const std::wstring& srcStr, std::wstring& buffer)
+const UString& TextFormat::ApplyInlineCase(const UString& srcStr, UString& buffer)
 {
 	// Most strings have no case option at all, so |buffer| is only filled (and |srcStr| only
 	// copied) once one is actually found.
-	const std::wstring* str = &srcStr;
+	const UString* str = &srcStr;
 
 	for (const auto& state : m_InlineOptions)
 	{

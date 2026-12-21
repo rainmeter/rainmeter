@@ -269,7 +269,7 @@ void MeasureTime::UpdateValue()
 }
 
 
-std::optional<std::wstring_view> MeasureTime::GetStringValue()
+std::optional<UStringView> MeasureTime::GetStringValue()
 {
 	static WCHAR tmpSz[MAX_LINE_LENGTH];
 	struct tm today = { 0 };
@@ -316,13 +316,13 @@ std::optional<std::wstring_view> MeasureTime::GetStringValue()
 		length = TimeToString(tmpSz, MAX_LINE_LENGTH, L"%H:%M:%S", &today);
 	}
 
-	return CheckSubstitute(std::wstring_view(tmpSz, length));
+	return CheckSubstitute(UStringView(tmpSz, length));
 }
 
 void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	auto& parser = m_Skin->GetParser();
-	auto ParseYear = [&](std::wstring year, size_t pos) -> void
+	auto ParseYear = [&](UString year, size_t pos) -> void
 	{
 		year = year.substr(pos);
 		m_TimeStamp = parser.ParseDouble(year.c_str(), DBL_MIN);
@@ -332,7 +332,7 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 
 	reader.ReadString<"Format">(m_Format, L"");
 
-	std::wstring timeStamp = reader.ReadString<"TimeStamp">(L"-1");
+	UString timeStamp = reader.ReadString<"TimeStamp">(L"-1");
 	if (wcsncmp(timeStamp.c_str(), L"DSTStart", 8) == 0)
 	{
 		m_TimeStampType = DST_START;
@@ -355,7 +355,7 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 	else
 	{
-		std::wstring tsformat = reader.ReadString<"TimeStampFormat">(L"");
+		UString tsformat = reader.ReadString<"TimeStampFormat">(L"");
 		if (tsformat.empty())
 		{
 			m_TimeStamp = parser.ParseDouble(timeStamp.c_str(), -1.0);
@@ -401,7 +401,7 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 			}
 
 			const auto& configuredLocale = reader.ReadString<"TimeStampLocale">(L"C");
-			const std::wstring_view locale = useSystemLocale ? L"local" : std::wstring_view(configuredLocale);
+			const UStringView locale = useSystemLocale ? L"local" : UStringView(configuredLocale);
 			const auto result = DateTimeParser::Parse(timeStamp, tsformat, locale);
 			if (!result)
 			{

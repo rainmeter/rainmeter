@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class SkinDropTarget;
@@ -17,15 +18,15 @@ public:
 
 	virtual UINT GetTypeID() { return TypeID<MeasureDragDrop>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 	bool ContainsPoint(const POINTL& screenPoint) const;
 	DWORD GetDropEffect() const;
 
-	void HandleDragEnter(const std::vector<std::wstring>& files, const POINTL& screenPoint);
-	void HandleDragOver(const std::vector<std::wstring>& files, const POINTL& screenPoint);
-	void HandleDragLeave(const std::vector<std::wstring>& files);
-	void HandleDrop(const std::vector<std::wstring>& files, const POINTL& screenPoint);
+	void HandleDragEnter(const std::vector<UString>& files, const POINTL& screenPoint);
+	void HandleDragOver(const std::vector<UString>& files, const POINTL& screenPoint);
+	void HandleDragLeave(const std::vector<UString>& files);
+	void HandleDrop(const std::vector<UString>& files, const POINTL& screenPoint);
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
@@ -43,21 +44,21 @@ private:
 	};
 
 	bool ResolveBounds(RECT& bounds) const;
-	bool ExecuteAction(const std::wstring& action, const std::vector<std::wstring>& files, const POINTL& screenPoint, bool isDrop);
-	bool ExecuteSingleAction(const std::wstring& action, const std::wstring& file, const POINTL& screenPoint, int number, bool isDrop);
-	bool PerformDropAction(const std::wstring& file, const std::wstring& destinationFile, bool isFolder);
-	bool CopyDirectory(const std::wstring& from, const std::wstring& to);
-	bool CreateShortcut(const std::wstring& targetFile, const std::wstring& shortcutFile);
+	bool ExecuteAction(const UString& action, const std::vector<UString>& files, const POINTL& screenPoint, bool isDrop);
+	bool ExecuteSingleAction(const UString& action, const UString& file, const POINTL& screenPoint, int number, bool isDrop);
+	bool PerformDropAction(const UString& file, const UString& destinationFile, bool isFolder);
+	bool CopyDirectory(const UString& from, const UString& to);
+	bool CreateShortcut(const UString& targetFile, const UString& shortcutFile);
 
 	DropAction m_Action;
-	std::wstring m_Path;
-	std::wstring m_OnDropAction;
-	std::wstring m_OnEnterAction;
-	std::wstring m_OnOverAction;
-	std::wstring m_OnLeaveAction;
+	UString m_Path;
+	UString m_OnDropAction;
+	UString m_OnEnterAction;
+	UString m_OnOverAction;
+	UString m_OnLeaveAction;
 
-	std::wstring m_BoundsMeter;
-	std::array<std::wstring, 4> m_BoundsFormulas;
+	UString m_BoundsMeter;
+	std::array<UString, 4> m_BoundsFormulas;
 
 	bool m_DropActive;
 	bool m_ProcessAllFiles;
@@ -67,5 +68,5 @@ private:
 
 	Microsoft::WRL::ComPtr<SkinDropTarget> m_DropTarget;
 
-	std::wstring m_StringValue;
+	UString m_StringValue;
 };

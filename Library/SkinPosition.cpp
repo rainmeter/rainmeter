@@ -10,15 +10,15 @@ void SkinPositionOption::ParseAnchorOption(int windowSize, float zoom)
 	const auto anchorNumberEndPos = anchorOption.find_first_not_of(L"0123456789.");
 	auto anchorNumber = (float)_wtof(anchorOption.substr(0, anchorNumberEndPos).c_str());
 
-	anchorPercentage = anchorOption.find_last_of(L'%') != std::wstring::npos;
+	anchorPercentage = anchorOption.find_last_of(L'%') != UString::npos;
 	anchorNumber = anchorPercentage ? (windowSize * zoom) * (anchorNumber / 100.0f) : (anchorNumber * zoom);
 
-	anchorFromOpposite = anchorOption.find_last_of(oppositeChar) != std::wstring::npos;
+	anchorFromOpposite = anchorOption.find_last_of(oppositeChar) != UString::npos;
 	anchorNumber = anchorFromOpposite ? (windowSize * zoom) - anchorNumber : anchorNumber;
 	anchorPos = (int)anchorNumber;
 }
 
-void SkinPositionOption::SetAuthoredWindowOption(std::wstring option)
+void SkinPositionOption::SetAuthoredWindowOption(UString option)
 {
 	windowOption = std::move(option);
 	authoredWindowOption = windowOption;
@@ -34,16 +34,16 @@ float SkinPositionOption::ParseWindowOption(const std::vector<MonitorInfo>& moni
 	// Accept modifiers only after the hash of potentially present variables.
 	const auto percentagePos = windowOption.find_last_of(L'%');
 	const auto hashPos = windowOption.find_last_of(L'#');
-	percentage = percentagePos != std::wstring::npos && (hashPos == std::wstring::npos || hashPos < percentagePos);
+	percentage = percentagePos != UString::npos && (hashPos == UString::npos || hashPos < percentagePos);
 
 	const auto oppositePos = windowOption.find_last_of(oppositeChar);
-	fromOpposite = oppositePos != std::wstring::npos && (hashPos == std::wstring::npos || hashPos < oppositePos);
+	fromOpposite = oppositePos != UString::npos && (hashPos == UString::npos || hashPos < oppositePos);
 
 	const auto atPos = windowOption.find_last_of(L'@');
-	if (atPos != std::wstring::npos && (hashPos == std::wstring::npos || hashPos < atPos))
+	if (atPos != UString::npos && (hashPos == UString::npos || hashPos < atPos))
 	{
 		const auto monitorNumberEndPos = windowOption.find_first_not_of(L"0123456789", atPos + 1);
-		const auto monitorNumberString = windowOption.substr(atPos + 1, (monitorNumberEndPos != std::wstring::npos) ? monitorNumberEndPos - atPos - 1 : std::wstring::npos);
+		const auto monitorNumberString = windowOption.substr(atPos + 1, (monitorNumberEndPos != UString::npos) ? monitorNumberEndPos - atPos - 1 : UString::npos);
 		if (!monitorNumberString.empty())
 		{
 			const int monitorNumber = _wtoi(monitorNumberString.c_str());

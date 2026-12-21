@@ -4,19 +4,19 @@
 
 #include <Windows.h>
 #include <pdh.h>
-#include <string>
+#include "String.h"
 #include <vector>
 
 namespace PdhUtil {
 
 bool IsValidStatus(DWORD status);
 
-bool AddEnglishCounter(PDH_HQUERY query, const std::wstring& object, const std::wstring& counter,
+bool AddEnglishCounter(PDH_HQUERY query, const UString& object, const UString& counter,
 	const WCHAR* instance, PDH_HCOUNTER* handle);
 
 // As above, except that the name is also tried as given, for counters that only exist under a
 // localized name.
-bool AddCounter(PDH_HQUERY query, const std::wstring& object, const std::wstring& counter,
+bool AddCounter(PDH_HQUERY query, const UString& object, const UString& counter,
 	const WCHAR* instance, PDH_HCOUNTER* handle);
 
 bool GetRawArray(PDH_HCOUNTER counter, std::vector<BYTE>& buffer, DWORD& count);

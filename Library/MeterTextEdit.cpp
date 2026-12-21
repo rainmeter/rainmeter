@@ -77,10 +77,10 @@ public:
 
 private:
 	MeterTextEdit* m_Outgoing = nullptr;
-	std::wstring m_DismissCommand;
+	UString m_DismissCommand;
 
 	MeterTextEdit* m_Incoming = nullptr;
-	std::wstring m_FocusCommand;
+	UString m_FocusCommand;
 };
 
 }  // namespace
@@ -262,7 +262,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	// [0-9] and not \d, which would also take the digits of other scripts, and those are not what
 	// a skin reading the field back as a number can parse. No pattern needs ^ or $, since
 	// AcceptsReplacement() anchors both ends itself.
-	const std::wstring& filterOption = reader.ReadString<"InputFilter">(L"NONE");
+	const UString& filterOption = reader.ReadString<"InputFilter">(L"NONE");
 	const WCHAR* filter = filterOption.c_str();
 	if (_wcsicmp(filter, L"NONE") == 0)
 	{
@@ -315,7 +315,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 		if (m_FocusBorderWidth < 0.0f) m_FocusBorderWidth = 0.0f;
 	}
 
-	const std::wstring oldPlaceholderFontFace = m_PlaceholderFontFace;
+	const UString oldPlaceholderFontFace = m_PlaceholderFontFace;
 	const FLOAT oldPlaceholderFontSize = m_PlaceholderFontSize;
 	const TEXTSTYLE oldPlaceholderStyle = m_PlaceholderStyle;
 
@@ -391,7 +391,7 @@ void MeterTextEdit::BindMeasures(ConfigParser::OptionReader& reader)
 	// The text is the user's, so there is no measure to bind.
 }
 
-void MeterTextEdit::ApplyTextTransformations(std::wstring& text) const
+void MeterTextEdit::ApplyTextTransformations(UString& text) const
 {
 	if (!m_Multiline)
 	{
@@ -510,8 +510,8 @@ void MeterTextEdit::UpdateAutoSizeForText()
 	// collapse to nothing and leave nothing to click on or to put the caret in. A trailing newline
 	// is also ignored by measurement, which makes sense for drawing, but not for editing. Handle
 	// both cases with an additional period.
-	std::wstring padded;
-	const std::wstring* str = &m_String;
+	UString padded;
+	const UString* str = &m_String;
 	if (placeholder)
 	{
 		str = &m_PlaceholderText;
@@ -525,7 +525,7 @@ void MeterTextEdit::UpdateAutoSizeForText()
 	// Measuring the text is the expensive part of an edit, so it is left alone while the text and
 	// everything it is measured against stay the same. Compared against the text itself rather
 	// than the padded one, which an edit could arrive at from either side.
-	const std::wstring& text = placeholder ? m_PlaceholderText : m_String;
+	const UString& text = placeholder ? m_PlaceholderText : m_String;
 	if (!m_NeedsTextMeasurement &&
 		placeholder == m_PreviousStringIsPlaceholder &&
 		text == m_PreviousString) return;
@@ -706,7 +706,7 @@ void MeterTextEdit::Submit()
 	}
 }
 
-void MeterTextEdit::HandleDismiss(std::wstring& command)
+void MeterTextEdit::HandleDismiss(UString& command)
 {
 	// A submit is not something to then abandon: it has already run its action and had its say over
 	// the text, so leaving afterwards is only a dismissal once the text has moved on from it.
@@ -726,16 +726,16 @@ void MeterTextEdit::Clear()
 
 	PushUndo(EditKind::None);
 	SelectAll();
-	ReplaceSelection(std::wstring());
+	ReplaceSelection(UString());
 
 	m_Submitted = submitted;
 }
 
-void MeterTextEdit::SetText(std::wstring_view text)
+void MeterTextEdit::SetText(UStringView text)
 {
 	m_TrackInitialText = false;
 
-	std::wstring newText(text);
+	UString newText(text);
 	ApplyTextTransformations(newText);
 
 	if (newText == m_Text) return;
@@ -764,7 +764,7 @@ void MeterTextEdit::Reset()
 {
 	ConfigParser& parser = m_Skin->GetParser();
 	auto optionReader = parser.GetInheritableOptionReader(this, true);
-	std::wstring text = optionReader.ReadString<"InitialText">();
+	UString text = optionReader.ReadString<"InitialText">();
 
 	ApplyTextTransformations(text);
 
@@ -1022,7 +1022,7 @@ bool MeterTextEdit::IsFull() const
 	return m_MaxLength > 0 && m_String.length() >= (size_t)m_MaxLength;
 }
 
-std::wstring MeterTextEdit::GetInputValue(int group)
+UString MeterTextEdit::GetInputValue(int group)
 {
 	if (group <= 0) return m_Text;
 
@@ -1047,7 +1047,7 @@ std::wstring MeterTextEdit::GetInputValue(int group)
 	return m_Text.substr(start, (size_t)(ovector[group * 2 + 1] - start));
 }
 
-void MeterTextEdit::SetInputRegExp(const std::wstring& pattern)
+void MeterTextEdit::SetInputRegExp(const UString& pattern)
 {
 	// A dynamic InputRegExp is re-read on every update, so an unchanged pattern must keep whatever
 	// compiling it already produced: recompiling would cost the same work every update, and would
@@ -1076,7 +1076,7 @@ void MeterTextEdit::CompileInputRegExp()
 	m_RegExpError = true;
 }
 
-std::wstring MeterTextEdit::PreviewReplacement(const std::wstring& text, std::wstring& insert) const
+UString MeterTextEdit::PreviewReplacement(const UString& text, UString& insert) const
 {
 	const UINT32 start = GetSelectionStart();
 	const UINT32 end = GetSelectionEnd();
@@ -1102,7 +1102,7 @@ std::wstring MeterTextEdit::PreviewReplacement(const std::wstring& text, std::ws
 		}
 	}
 
-	std::wstring result = m_Text;
+	UString result = m_Text;
 	result.replace(start, end - start, insert);
 
 	// Converted whole rather than per insert, since PROPER has to see the surrounding words.
@@ -1110,15 +1110,15 @@ std::wstring MeterTextEdit::PreviewReplacement(const std::wstring& text, std::ws
 	return result;
 }
 
-bool MeterTextEdit::AcceptsReplacement(const std::wstring& text) const
+bool MeterTextEdit::AcceptsReplacement(const UString& text) const
 {
 	if (!m_RegExp) return true;
 
 	// All or nothing, and judged on the text as it would be stored: a pattern covers the whole
 	// field, so there is no meaningful part of a refused edit to keep. Salvaging the longest
 	// prefix that still matched would turn one rejected paste into a field holding half of it.
-	std::wstring insert;
-	const std::wstring result = PreviewReplacement(text, insert);
+	UString insert;
+	const UString result = PreviewReplacement(text, insert);
 
 	// An empty field is always reachable, whatever the pattern says, so that a filter can never
 	// leave text the user is unable to delete.
@@ -1141,11 +1141,11 @@ bool MeterTextEdit::AcceptsReplacement(const std::wstring& text) const
 	return rc >= 0 && ovector[1] == (int)result.length();
 }
 
-void MeterTextEdit::ReplaceSelection(const std::wstring& text)
+void MeterTextEdit::ReplaceSelection(const UString& text)
 {
 	const UINT32 start = GetSelectionStart();
 
-	std::wstring insert;
+	UString insert;
 	m_Text = PreviewReplacement(text, insert);
 	m_TrackInitialText = false;
 	SyncDrawnString();
@@ -1177,7 +1177,7 @@ bool MeterTextEdit::CopySelection(bool cut)
 	if (!cut) return false;  // Copying changes nothing on screen.
 
 	PushUndo(EditKind::None);
-	ReplaceSelection(std::wstring());
+	ReplaceSelection(UString());
 	return true;
 }
 
@@ -1186,12 +1186,12 @@ bool MeterTextEdit::Paste()
 	auto clipboard = System::GetClipboardText();
 	if (!clipboard || clipboard->empty()) return false;
 
-	std::wstring text = std::move(*clipboard);
+	UString text = std::move(*clipboard);
 
 	// Normalise line endings so that a pasted CRLF does not become a two unit break the caret has
 	// to step over, and so that a lone CR cannot end up in the drawn string.
 	size_t pos = 0U;
-	while ((pos = text.find(L'\r', pos)) != std::wstring::npos)
+	while ((pos = text.find(L'\r', pos)) != UString::npos)
 	{
 		if (pos + 1U < text.length() && text[pos + 1U] == L'\n')
 		{
@@ -1235,7 +1235,7 @@ void MeterTextEdit::DeleteWord(bool forward)
 		PushUndo(EditKind::Deleting);
 	}
 
-	ReplaceSelection(std::wstring());
+	ReplaceSelection(UString());
 }
 
 void MeterTextEdit::DeleteSelectionOr(bool forward)
@@ -1260,7 +1260,7 @@ void MeterTextEdit::DeleteSelectionOr(bool forward)
 		PushUndo(EditKind::Deleting);
 	}
 
-	ReplaceSelection(std::wstring());
+	ReplaceSelection(UString());
 }
 
 bool MeterTextEdit::HandleChar(WCHAR ch)
@@ -1277,7 +1277,7 @@ bool MeterTextEdit::HandleChar(WCHAR ch)
 	// Asked before the undo stack is touched: a refused keystroke is not an edit and must leave
 	// nothing behind, not even a step that undoes to itself, and it must not reach
 	// ReplaceSelection() to delete the selection in place of the character that was refused.
-	const std::wstring insert(1U, ch);
+	const UString insert(1U, ch);
 	if (!AcceptsReplacement(insert)) return false;
 
 	// Replacing a selection is a distinct step from the typing that follows it, so it does not
@@ -1421,7 +1421,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		// HandleChar drops, so the newline is inserted from here instead. A line feed rather than
 		// a CRLF keeps it one unit for the caret to step over.
 		PushUndo(EditKind::None);
-		ReplaceSelection(std::wstring(1U, L'\n'));
+		ReplaceSelection(UString(1U, L'\n'));
 		return true;
 
 	case VK_BACK:

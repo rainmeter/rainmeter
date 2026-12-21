@@ -5,7 +5,7 @@
 #include "../Common/Gfx/Types.h"
 #include "../Common/Gfx/Bitmap.h"
 #include "../Common/Gfx/Util/EffectStream.h"
-#include <string>
+#include "../Common/String.h"
 #include "Skin.h"
 #include "ImageCache.h"
 #include "ImageOptions.h"
@@ -61,7 +61,7 @@ public:
 	Gfx::Bitmap* GetImage();
 
 	void ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader, const WCHAR* imagePath = L"");
-	bool LoadImage(const std::wstring& imageName, bool createAlphaMask = false);
+	bool LoadImage(const UString& imageName, bool createAlphaMask = false);
 
 private:
 	Gfx::Size ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* bitmap) const;
@@ -78,8 +78,8 @@ private:
 
 	ImageOptions m_Options;
 
-	std::wstring m_Path;
-	std::wstring m_ImageName;
+	UString m_Path;
+	UString m_ImageName;
 
 	static const Gfx::ColorMatrix c_GreyScaleMatrix;
 	static const Gfx::ColorMatrix c_IdentityMatrix;

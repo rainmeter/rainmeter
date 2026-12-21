@@ -3,7 +3,7 @@
 #pragma once
 
 #include <windows.h>
-#include <string>
+#include "../Common/String.h"
 #include <vector>
 
 struct MonitorInfo
@@ -17,8 +17,8 @@ struct MonitorInfo
 	RECT logicalScreen = {};
 	RECT work = {};
 	RECT logicalWork = {};
-	std::wstring deviceName;				// Device name (E.g. "\\.\DISPLAY1")
-	std::wstring monitorName;				// Monitor name (E.g. "Generic Non-PnP Monitor")
+	UString deviceName;				// Device name (E.g. "\\.\DISPLAY1")
+	UString monitorName;				// Monitor name (E.g. "Generic Non-PnP Monitor")
 };
 
 struct MultiMonitorInfo

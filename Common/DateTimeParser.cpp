@@ -149,12 +149,12 @@ bool SetField(std::optional<T>& field, T value)
 class LocaleData
 {
 public:
-	LocaleData(std::wstring_view name, bool userDefault) :
+	LocaleData(UStringView name, bool userDefault) :
 		m_Locale(nullptr),
-		m_Name(userDefault ? std::wstring() : std::wstring(name)),
+		m_Name(userDefault ? UString() : UString(name)),
 		m_IsCLocale(!userDefault && StringUtil::EqualsIgnoreCase(name, L"C"))
 	{
-		const std::wstring localeName = userDefault ? L"" : std::wstring(name);
+		const UString localeName = userDefault ? L"" : UString(name);
 		m_Locale = _wcreate_locale(LC_ALL, localeName.c_str());
 		if (!m_Locale) return;
 
@@ -172,22 +172,22 @@ public:
 	bool IsValid() const { return m_Locale != nullptr; }
 	_locale_t GetLocale() const { return m_Locale; }
 
-	std::span<const std::wstring> GetWeekdays(bool abbreviated) const { return abbreviated ? m_AbbreviatedWeekdays : m_Weekdays; }
-	std::span<const std::wstring> GetMonths(bool abbreviated) const { return abbreviated ? m_AbbreviatedMonths : m_Months; }
-	std::span<const std::wstring> GetAmPm() const { return m_AmPm; }
+	std::span<const UString> GetWeekdays(bool abbreviated) const { return abbreviated ? m_AbbreviatedWeekdays : m_Weekdays; }
+	std::span<const UString> GetMonths(bool abbreviated) const { return abbreviated ? m_AbbreviatedMonths : m_Months; }
+	std::span<const UString> GetAmPm() const { return m_AmPm; }
 
-	std::wstring GetCompositeFormat(WCHAR directive, WCHAR modifier) const;
+	UString GetCompositeFormat(WCHAR directive, WCHAR modifier) const;
 
 	bool IsCLocale() const { return m_IsCLocale; }
 
 	bool IsSpace(WCHAR character) const { return _iswspace_l(character, m_Locale) != 0; }
 
 private:
-	std::wstring Format(const WCHAR* format, const tm& value) const
+	UString Format(const WCHAR* format, const tm& value) const
 	{
 		WCHAR buffer[128] = {};
 		const size_t length = _wcsftime_l(buffer, _countof(buffer), format, &value, m_Locale);
-		return std::wstring(buffer, length);
+		return UString(buffer, length);
 	}
 
 	void LoadNames()
@@ -222,24 +222,24 @@ private:
 	}
 
 	_locale_t m_Locale;
-	std::wstring m_Name;
+	UString m_Name;
 	bool m_IsCLocale;
-	std::array<std::wstring, 7> m_Weekdays;
-	std::array<std::wstring, 7> m_AbbreviatedWeekdays;
-	std::array<std::wstring, 12> m_Months;
-	std::array<std::wstring, 12> m_AbbreviatedMonths;
-	std::array<std::wstring, 2> m_AmPm;
+	std::array<UString, 7> m_Weekdays;
+	std::array<UString, 7> m_AbbreviatedWeekdays;
+	std::array<UString, 12> m_Months;
+	std::array<UString, 12> m_AbbreviatedMonths;
+	std::array<UString, 2> m_AmPm;
 };
 
-void AppendFormatLiteral(std::wstring& result, WCHAR character)
+void AppendFormatLiteral(UString& result, WCHAR character)
 {
 	if (character == L'%') result += L"%%";
 	else result += character;
 }
 
-std::wstring ConvertWindowsFormatToCrtFormat(std::wstring_view format)
+UString ConvertWindowsFormatToCrtFormat(UStringView format)
 {
-	std::wstring result;
+	UString result;
 	bool quoted = false;
 	for (size_t index = 0; index < format.size(); ++index)
 	{
@@ -326,7 +326,7 @@ std::wstring ConvertWindowsFormatToCrtFormat(std::wstring_view format)
 	return result;
 }
 
-std::wstring LocaleData::GetCompositeFormat(WCHAR directive, WCHAR modifier) const
+UString LocaleData::GetCompositeFormat(WCHAR directive, WCHAR modifier) const
 {
 	if (directive == L'r') return L"%I:%M:%S %p";
 
@@ -356,7 +356,7 @@ std::wstring LocaleData::GetCompositeFormat(WCHAR directive, WCHAR modifier) con
 		return L"%H:%M:%S";
 	}
 
-	std::wstring format = ConvertWindowsFormatToCrtFormat(buffer);
+	UString format = ConvertWindowsFormatToCrtFormat(buffer);
 	if (directive == L'c')
 	{
 		WCHAR timeBuffer[128] = {};
@@ -409,7 +409,7 @@ struct Date
 class Parser
 {
 public:
-	Parser(std::wstring_view value, LocaleData& locale, LocaleData& systemLocale) :
+	Parser(UStringView value, LocaleData& locale, LocaleData& systemLocale) :
 		m_Value(value),
 		m_Locale(locale),
 		m_SystemLocale(systemLocale)
@@ -417,7 +417,7 @@ public:
 		EnsureNativeDigitsLoaded();
 	}
 
-	DateTimeParser::ParseResult Run(std::wstring_view format, DateTimeParser::MatchMode matchMode)
+	DateTimeParser::ParseResult Run(UStringView format, DateTimeParser::MatchMode matchMode)
 	{
 		if (!ParseFormat(format, 0)) return Fail(m_Error);
 
@@ -452,7 +452,7 @@ private:
 		while (m_Position < m_Value.size() && m_Locale.IsSpace(m_Value[m_Position])) ++m_Position;
 	}
 
-	bool ParseFormat(std::wstring_view format, int depth)
+	bool ParseFormat(UStringView format, int depth)
 	{
 		if (depth > 8)
 		{
@@ -557,15 +557,15 @@ private:
 		return ConsumeNumber(minimum, maximum, maxDigits, value, alternative) && (SetField(field, value) || Mismatch());
 	}
 
-	bool MatchNames(std::span<const std::wstring> primary, std::span<const std::wstring> secondary, int& result)
+	bool MatchNames(std::span<const UString> primary, std::span<const UString> secondary, int& result)
 	{
 		size_t bestLength = 0;
 		int bestIndex = -1;
-		auto consider = [&](std::span<const std::wstring> names)
+		auto consider = [&](std::span<const UString> names)
 		{
 			for (size_t index = 0; index < names.size(); ++index)
 			{
-				const std::wstring& name = names[index];
+				const UString& name = names[index];
 				if (name.size() <= bestLength || name.size() > m_Value.size() - m_Position) continue;
 
 				if (_wcsnicmp_l(m_Value.data() + m_Position, name.c_str(), name.size(), m_Locale.GetLocale()) == 0)
@@ -588,10 +588,10 @@ private:
 	bool ParseComposite(WCHAR directive, WCHAR modifier, int depth)
 	{
 		LocaleData& locale = modifier == L'E' ? m_SystemLocale : m_Locale;
-		const std::wstring format = locale.GetCompositeFormat(directive, modifier);
+		const UString format = locale.GetCompositeFormat(directive, modifier);
 		if (format.empty()) return false;
 
-		std::array<std::wstring, 4> formats = { format, {}, {}, {} };
+		std::array<UString, 4> formats = { format, {}, {}, {} };
 		if (directive == L'c' && modifier == L'#' && locale.IsCLocale())
 		{
 			formats[1] = L"%A, %B %d, %Y %H:%M:%S";
@@ -601,7 +601,7 @@ private:
 
 		const size_t startPosition = m_Position;
 		const Fields startFields = m_Fields;
-		for (const std::wstring& candidate : formats)
+		for (const UString& candidate : formats)
 		{
 			if (candidate.empty()) continue;
 			m_Position = startPosition;
@@ -1031,7 +1031,7 @@ private:
 		return ApplyUtcOffset(timestamp);
 	}
 
-	std::wstring_view m_Value;
+	UStringView m_Value;
 	LocaleData& m_Locale;
 	LocaleData& m_SystemLocale;
 	size_t m_Position = 0;
@@ -1048,10 +1048,10 @@ void RefreshNativeDigits()
 	g_RefreshNativeDigits = true;
 }
 
-ParseResult Parse(std::wstring_view value, std::wstring_view format, std::wstring_view locale, MatchMode matchMode)
+ParseResult Parse(UStringView value, UStringView format, UStringView locale, MatchMode matchMode)
 {
 	const bool userDefault = StringUtil::EqualsIgnoreCase(locale, L"local");
-	LocaleData selectedLocale(userDefault ? std::wstring_view() : locale, userDefault);
+	LocaleData selectedLocale(userDefault ? UStringView() : locale, userDefault);
 	if (!selectedLocale.IsValid())
 	{
 		ParseResult result;

@@ -223,7 +223,7 @@ void MeasureFolderInfo::ReadOptions(ConfigParser::OptionReader& reader)
 	};
 	m_Type = reader.ReadEnum<"InfoType">(Type::FileCount, s_InfoTypes);
 
-	const std::wstring_view folder = reader.ReadString<"Folder">(L"", { .sectionVariables = false });
+	const UStringView folder = reader.ReadString<"Folder">(L"", { .sectionVariables = false });
 	if (folder.starts_with(L'['))
 	{
 		if (m_Parent)
@@ -234,7 +234,7 @@ void MeasureFolderInfo::ReadOptions(ConfigParser::OptionReader& reader)
 		// Folder starts with [ so use the ParentMeasure of the referenced section
 		if (m_Skin && folder.length() >= 3 && folder.ends_with(L']'))
 		{
-			const std::wstring_view name = folder.substr(1, folder.length() - 2);
+			const UStringView name = folder.substr(1, folder.length() - 2);
 			Measure* measure = m_Skin->GetMeasure(name);
 			if (measure && measure->GetTypeID() == TypeID<MeasureFolderInfo>())
 			{
@@ -264,7 +264,7 @@ void MeasureFolderInfo::ReadOptions(ConfigParser::OptionReader& reader)
 		m_Parent = new FolderInfoParentMeasure(this);
 	}
 
-	std::wstring path = reader.ReadString<"Folder">(L"");
+	UString path = reader.ReadString<"Folder">(L"");
 	GetSkin()->MakePathAbsolute(path);
 	m_Parent->folder.SetPath(path.c_str());
 

@@ -77,7 +77,7 @@ void CopyListViewRows(HWND list, bool selectedOnly)
 {
 	HWND header = ListView_GetHeader(list);
 	const int columnCount = Header_GetItemCount(header);
-	std::wstring text;
+	UString text;
 	WCHAR buffer[MAX_LINE_LENGTH];
 	buffer[0] = L'\0';
 	bool copiedRow = false;
@@ -362,7 +362,7 @@ INT_PTR DialogDebug::OnCommand(WPARAM wParam, LPARAM lParam)
 	{
 	case Id_HelpButton:
 		{
-			std::wstring url = L"https://docs.rainmeter.net/manual/user-interface/about/#";
+			UString url = L"https://docs.rainmeter.net/manual/user-interface/about/#";
 
 			Tab& tab = GetActiveTab();
 			if (&tab == &m_TabLog)
@@ -601,7 +601,7 @@ void DialogDebug::TabLog::AddItem(Logger::Level level, LPCWSTR time, LPCWSTR sou
 
 	// ListView controls do not display the tab (\t) character,
 	// so replace any tab characters with 4 spaces.
-	std::wstring msg = message;
+	UString msg = message;
 	size_t pos = 0;
 	while ((pos = msg.find(L'\t', pos)) != std::string::npos)
 	{
@@ -828,7 +828,7 @@ public:
 		UpdateResult();
 	}
 
-	void Edit(HWND parent, size_t index, const std::wstring& text, bool formula)
+	void Edit(HWND parent, size_t index, const UString& text, bool formula)
 	{
 		m_EditIndex = index;
 
@@ -847,11 +847,11 @@ public:
 		UpdateResult();
 	}
 
-	bool AppendExpression(const std::wstring& name, bool measure)
+	bool AppendExpression(const UString& name, bool measure)
 	{
 		if (!m_Window || !IsWindowVisible(m_Window)) return false;
 
-		std::wstring text;
+		UString text;
 		if (measure)
 		{
 			text = IsFormula() ? name : L"[" + name + L"]";
@@ -873,10 +873,10 @@ public:
 		if (!item) return;
 
 		const int length = GetWindowTextLength(item);
-		std::wstring text(length + 1, L'\0');
+		UString text(length + 1, L'\0');
 		GetWindowText(item, &text[0], length + 1);
 		text.resize(length);
-		const std::wstring result = Evaluate(text, IsFormula());
+		const UString result = Evaluate(text, IsFormula());
 
 		HWND resultItem = GetControl(Id_Result);
 		const auto firstVisibleLine = SendMessage(resultItem, EM_GETFIRSTVISIBLELINE, 0, 0);
@@ -891,7 +891,7 @@ public:
 		EnableWindow(GetControl(Id_ExecuteButton), m_Owner.m_SkinWindow && result.starts_with(L"[!"));
 	}
 
-	std::wstring Evaluate(std::wstring text, bool formula)
+	UString Evaluate(UString text, bool formula)
 	{
 		Skin* skin = m_Owner.m_SkinWindow;
 		if (skin && !text.empty())
@@ -1019,7 +1019,7 @@ private:
 				const int length = GetWindowTextLength(result);
 				if (length > 0)
 				{
-					std::wstring text(length + 1, L'\0');
+					UString text(length + 1, L'\0');
 					GetWindowText(result, &text[0], length + 1);
 					text.resize(length);
 					System::SetClipboardText(text);
@@ -1034,7 +1034,7 @@ private:
 				const int length = GetWindowTextLength(result);
 				if (length > 0)
 				{
-					std::wstring command(length + 1, L'\0');
+					UString command(length + 1, L'\0');
 					GetWindowText(result, &command[0], length + 1);
 					command.resize(length);
 					if (command.starts_with(L"[!"))
@@ -1052,7 +1052,7 @@ private:
 				const int length = GetWindowTextLength(edit);
 				if (length > 0)
 				{
-					std::wstring text(length + 1, L'\0');
+					UString text(length + 1, L'\0');
 					GetWindowText(edit, &text[0], length + 1);
 					text.resize(length);
 					if (m_EditIndex == (size_t)-1)
@@ -1255,7 +1255,7 @@ void DialogDebug::TabSkins::UpdateSkinList()
 	Button_Enable(GetControl(Id_SelectSkinButton), !GetRainmeter().GetAllSkins().empty());
 
 	bool found = false;
-	std::wstring skinName;
+	UString skinName;
 	for (const auto& iter : GetRainmeter().GetAllSkins())
 	{
 		if (!found && m_SkinWindow == iter.second)
@@ -1301,7 +1301,7 @@ void DialogDebug::TabSkins::UpdateDirectoryWatcher()
 	{
 		if (measure->GetTypeID() == TypeID<MeasureScript>())
 		{
-			const std::wstring& file = static_cast<MeasureScript*>(measure)->GetScriptFile();
+			const UString& file = static_cast<MeasureScript*>(measure)->GetScriptFile();
 			if (!file.empty()) m_AutoRefreshFiles.push_back(file);
 		}
 	}
@@ -1334,14 +1334,14 @@ void DialogDebug::TabSkins::OnDirectoryChange(const WCHAR* path, DWORD action, D
 {
 	TabSkins* tab = static_cast<TabSkins*>(context);
 	const auto& files = tab->m_AutoRefreshFiles;
-	if (std::find_if(files.begin(), files.end(), [&](const std::wstring& file)
+	if (std::find_if(files.begin(), files.end(), [&](const UString& file)
 		{ return _wcsicmp(file.c_str(), path) == 0; }) != files.end())
 	{
 		PostMessage(tab->m_Window, WM_AUTOREFRESH_CHANGE, 0, 0);
 	}
 }
 
-void DialogDebug::TabSkins::AddWatch(const std::wstring& text, bool formula)
+void DialogDebug::TabSkins::AddWatch(const UString& text, bool formula)
 {
 	m_Watches.push_back({ text, formula });
 	UpdateMeasureList(m_SkinWindow);
@@ -1357,7 +1357,7 @@ void DialogDebug::TabSkins::EditWatch(size_t index)
 	}
 }
 
-void DialogDebug::TabSkins::SaveWatch(size_t index, const std::wstring& text, bool formula)
+void DialogDebug::TabSkins::SaveWatch(size_t index, const UString& text, bool formula)
 {
 	if (index < m_Watches.size())
 	{
@@ -1446,15 +1446,15 @@ void DialogDebug::TabSkins::UpdateMeasureList(Skin* skin)
 	SendMessage(item, WM_SETREDRAW, FALSE, 0);
 	int count = ListView_GetItemCount(item);
 	const int filterLength = GetWindowTextLength(GetControl(Id_FilterEdit));
-	std::wstring filter(filterLength + 1, L'\0');
+	UString filter(filterLength + 1, L'\0');
 	if (filterLength > 0)
 	{
 		GetWindowText(GetControl(Id_FilterEdit), &filter[0], filterLength + 1);
 	}
 	filter.resize(filterLength);
-	const auto isVisible = [&filter](const std::wstring& name)
+	const auto isVisible = [&filter](const UString& name)
 	{
-		return filter.empty() || StringUtil::CaseInsensitiveFind(name, filter) != std::wstring::npos;
+		return filter.empty() || StringUtil::CaseInsensitiveFind(name, filter) != UString::npos;
 	};
 
 	LVITEM lvi = { 0 };
@@ -1483,9 +1483,9 @@ void DialogDebug::TabSkins::UpdateMeasureList(Skin* skin)
 		WCHAR buffer[256];
 		int bufferLen = _snwprintf_s(buffer, _TRUNCATE, L"%.5f", (*j)->GetValue());
 		Measure::RemoveTrailingZero(buffer, bufferLen);
-		std::wstring numValue = buffer;
+		UString numValue = buffer;
 
-		const std::wstring_view strValue = (*j)->GetStringOrFormattedValue(AUTOSCALE_OFF, 1.0, -1, false);
+		const UStringView strValue = (*j)->GetStringOrFormattedValue(AUTOSCALE_OFF, 1.0, -1, false);
 		auto truncatedValue = StringUtil::TruncateWithEllipsis(strValue, 256);
 		ListView_SetItemText(item, lvi.iItem, 1, (WCHAR*)numValue.c_str());
 		ListView_SetItemText(item, lvi.iItem, 2, (WCHAR*)truncatedValue.c_str());
@@ -1505,7 +1505,7 @@ void DialogDebug::TabSkins::UpdateMeasureList(Skin* skin)
 			continue;
 		}
 
-		const std::wstring* tmpStr = m_SkinWindow->GetParser().GetVariableOriginalName((*iter).first);
+		const UString* tmpStr = m_SkinWindow->GetParser().GetVariableOriginalName((*iter).first);
 		if (!tmpStr) continue;  // Variable name does not exist
 		if (!isVisible(*tmpStr)) continue;
 
@@ -1609,7 +1609,7 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 		{
 			WCHAR buffer[512] = { 0 };
 			ListView_GetItemText(hwnd, sel, 0, buffer, _countof(buffer));
-			std::wstring temp = buffer;
+			UString temp = buffer;
 			Measure* measure = m_SkinWindow->GetMeasure(temp);
 			if (measure)
 			{
@@ -1792,11 +1792,11 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 
 				if (lvi.iGroupId == 0)
 				{
-					AddWatch(L"[" + std::wstring(buffer) + L"]", false);
+					AddWatch(L"[" + UString(buffer) + L"]", false);
 				}
 				else if (lvi.iGroupId == 1)
 				{
-					AddWatch(L"#" + std::wstring(buffer) + L"#", false);
+					AddWatch(L"#" + UString(buffer) + L"#", false);
 				}
 			}
 		}
@@ -1820,7 +1820,7 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 				WCHAR buffer[256];
 				int bufferLen = _snwprintf_s(buffer, _TRUNCATE, L"%.5f", measure->GetValue());
 				Measure::RemoveTrailingZero(buffer, bufferLen);
-				std::wstring numValue = buffer;
+				UString numValue = buffer;
 				System::SetClipboardText(numValue);
 			}
 		}
@@ -1831,7 +1831,7 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 			Measure* measure = getMeasure();
 			if (measure)
 			{
-				const std::wstring strValue(measure->GetStringOrFormattedValue(AUTOSCALE_OFF, 1.0, -1, false));
+				const UString strValue(measure->GetStringOrFormattedValue(AUTOSCALE_OFF, 1.0, -1, false));
 				System::SetClipboardText(strValue);
 			}
 		}
@@ -1846,8 +1846,8 @@ INT_PTR DialogDebug::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 			{
 				WCHAR buffer[512] = { 0 };
 				ListView_GetItemText(hwnd, sel, 0, buffer, _countof(buffer));
-				std::wstring var = buffer;
-				std::wstring variable;
+				UString var = buffer;
+				UString variable;
 				if (m_SkinWindow->GetParser().GetVariable(var, variable))
 				{
 					System::SetClipboardText(variable);
@@ -1909,11 +1909,11 @@ void DialogDebug::TabSkins::UpdateRangeToolTip(HWND list, POINT point)
 	if (!measure) return;
 	m_RangeToolTipItem = hit.iItem;
 
-	auto getRangeValue = [](double value) -> std::wstring
+	auto getRangeValue = [](double value) -> UString
 	{
 		WCHAR buffer[256];
 		Measure::GetScaledValue(AUTOSCALE_ON, 1, value, buffer, _countof(buffer));
-		std::wstring text = buffer;
+		UString text = buffer;
 		if (!text.empty() && text.back() == L' ') text.pop_back();
 		return text;
 	};
@@ -1979,7 +1979,7 @@ INT_PTR DialogDebug::TabSkins::OnNotify(WPARAM wParam, LPARAM lParam)
 				{
 					WCHAR buffer[512] = { 0 };
 					ListView_GetItemText(hwnd, sel, 0, buffer, _countof(buffer));
-					std::wstring temp = buffer;
+					UString temp = buffer;
 
 					LVITEM lvi = { 0 };
 					lvi.mask = LVIF_GROUPID;
@@ -1992,13 +1992,13 @@ INT_PTR DialogDebug::TabSkins::OnNotify(WPARAM wParam, LPARAM lParam)
 						Measure* measure = m_SkinWindow->GetMeasure(temp);
 						if (measure)
 						{
-							const std::wstring strValue(measure->GetStringOrFormattedValue(AUTOSCALE_OFF, 1.0, -1, false));
+							const UString strValue(measure->GetStringOrFormattedValue(AUTOSCALE_OFF, 1.0, -1, false));
 							System::SetClipboardText(strValue);
 						}
 					}
 					else if (lvi.iGroupId == 1)  // It's a Variable
 					{
-						std::wstring variable;
+						UString variable;
 						if (m_SkinWindow->GetParser().GetVariable(temp, variable))
 						{
 							System::SetClipboardText(variable);
@@ -2068,7 +2068,7 @@ INT_PTR DialogDebug::TabSkins::OnNotify(WPARAM wParam, LPARAM lParam)
 					{
 						auto setMenuItem = [&](const UINT id, const UINT cmd) -> void
 						{
-							std::wstring name = GetString(IDS_Copy);
+							UString name = GetString(IDS_Copy);
 							name += L": ";
 							name += GetString(id);
 							ModifyMenu(menu, cmd, MF_BYCOMMAND, cmd, name.c_str());
@@ -2172,7 +2172,7 @@ INT_PTR DialogDebug::TabSkins::OnCustomDraw(WPARAM wParam, LPARAM lParam)
 			ListView_GetItem(hwnd, &lvi);
 			if (lvi.iGroupId != 0) return FALSE;
 
-			std::wstring name = buffer;
+			UString name = buffer;
 			Measure* measure = m_SkinWindow->GetMeasure(name);
 			if (!measure) return FALSE;
 
@@ -2245,7 +2245,7 @@ void DialogDebug::TabDisplay::UpdateDisplayList()
 	ListView_RemoveAllGroups(item);
 
 	int groupId = 0;
-	auto addGroup = [&](const std::wstring& name)
+	auto addGroup = [&](const UString& name)
 	{
 		LVGROUP lvg = { 0 };
 		lvg.cbSize = sizeof(LVGROUP);
@@ -2257,7 +2257,7 @@ void DialogDebug::TabDisplay::UpdateDisplayList()
 	};
 
 	int index = 0;
-	auto addRow = [&](int group, const WCHAR* name, const std::wstring& value)
+	auto addRow = [&](int group, const WCHAR* name, const UString& value)
 	{
 		LVITEM vitem = { 0 };
 		vitem.mask = LVIF_TEXT | LVIF_GROUPID;
@@ -2273,14 +2273,14 @@ void DialogDebug::TabDisplay::UpdateDisplayList()
 	{
 		WCHAR buffer[32];
 		_snwprintf_s(buffer, _TRUNCATE, L"%i", value);
-		return std::wstring(buffer);
+		return UString(buffer);
 	};
 
 	auto formatRect = [](const RECT& rect)
 	{
 		WCHAR buffer[128];
 		_snwprintf_s(buffer, _TRUNCATE, L"X=%i, Y=%i, W=%i, H=%i", rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
-		return std::wstring(buffer);
+		return UString(buffer);
 	};
 
 	const MultiMonitorInfo& monitorsInfo = MonitorUtil::GetMultiMonitorInfo();
@@ -2422,7 +2422,7 @@ void DialogDebug::TabNetwork::UpdateInterfaceList()
 	ListView_RemoveAllGroups(item);
 
 	int groupId = 0;
-	auto addGroup = [&](const std::wstring& name)
+	auto addGroup = [&](const UString& name)
 	{
 		LVGROUP lvg = { 0 };
 		lvg.cbSize = sizeof(LVGROUP);
@@ -2434,7 +2434,7 @@ void DialogDebug::TabNetwork::UpdateInterfaceList()
 	};
 
 	int index = 0;
-	auto addRow = [&](int group, const WCHAR* name, const std::wstring& value)
+	auto addRow = [&](int group, const WCHAR* name, const UString& value)
 	{
 		LVITEM vitem = { 0 };
 		vitem.mask = LVIF_TEXT | LVIF_GROUPID;
@@ -2450,12 +2450,12 @@ void DialogDebug::TabNetwork::UpdateInterfaceList()
 	{
 		WCHAR buffer[32];
 		_snwprintf_s(buffer, _TRUNCATE, L"%u", value);
-		return std::wstring(buffer);
+		return UString(buffer);
 	};
 
 	auto formatType = [](const MIB_IF_ROW2& networkInterface)
 	{
-		std::wstring value = NetworkUtil::GetInterfaceTypeString(networkInterface.Type);
+		UString value = NetworkUtil::GetInterfaceTypeString(networkInterface.Type);
 		const bool isVirtual = networkInterface.InterfaceAndOperStatusFlags.HardwareInterface != 1;
 		const bool isFilter = networkInterface.InterfaceAndOperStatusFlags.FilterInterface == 1;
 		if (isVirtual || isFilter)
@@ -2633,14 +2633,14 @@ void DialogDebug::TabPlugins::Initialize()
 	StringSet listedPlugins;
 	for (const auto oldDefaultPlugin : GetRainmeter().GetOldDefaultPlugins())
 	{
-		std::wstring name(oldDefaultPlugin);
+		UString name(oldDefaultPlugin);
 		StringUtil::ToLowerCase(name);
 		listedPlugins.insert(std::move(name));
 	}
 
-	auto findPlugins = [&](const std::wstring& pluginPath) -> void
+	auto findPlugins = [&](const UString& pluginPath) -> void
 	{
-		std::wstring filter = pluginPath + L"*.dll";
+		UString filter = pluginPath + L"*.dll";
 
 		WIN32_FIND_DATA fd;
 		HANDLE hSearch = FindFirstFile(filter.c_str(), &fd);
@@ -2652,12 +2652,12 @@ void DialogDebug::TabPlugins::Initialize()
 		do
 		{
 			// Built-in measures override DLLs in both plugin folders.
-			std::wstring name(fd.cFileName, PathFindExtension(fd.cFileName));
+			UString name(fd.cFileName, PathFindExtension(fd.cFileName));
 			StringUtil::ToLowerCase(name);
 			if (listedPlugins.contains(name)) continue;
 
 			// Try to get the version and author
-			std::wstring tmpSz = pluginPath + fd.cFileName;
+			UString tmpSz = pluginPath + fd.cFileName;
 			const WCHAR* path = tmpSz.c_str();
 
 			WORD imageBitness = 0;

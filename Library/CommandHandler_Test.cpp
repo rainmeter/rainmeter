@@ -57,22 +57,22 @@ public:
 		CommandHandler handler;
 		for (const auto* bang : { L"Skin:Move", L"skin:move", L"SKIN:MOVE", L"sKiN:Move" })
 		{
-			std::vector<std::wstring> args = { L"Group=BangTest", L"10", L"20" };
+			std::vector<UString> args = { L"Group=BangTest", L"10", L"20" };
 			handler.ExecuteBang(bang, args, nullptr);
 			// Target-first dispatch consumes only the selector, even with no matching skins.
-			Assert::IsTrue(args == std::vector<std::wstring>{ L"10", L"20" });
+			Assert::IsTrue(args == std::vector<UString>{ L"10", L"20" });
 		}
 	}
 
 	TEST_METHOD(TestGroupSelectorCase)
 	{
-		for (std::wstring_view selector : { L"Group=A|b", L"group=A|b", L"GROUP=A|b", L"gRoUp=A|b" })
+		for (UStringView selector : { L"Group=A|b", L"group=A|b", L"GROUP=A|b", L"gRoUp=A|b" })
 		{
 			Assert::IsTrue(ConsumeGroupSelector(selector));
 			Assert::IsTrue(selector == L"A|b");
 		}
 
-		for (std::wstring_view selector : { L"Gro", L"Group", L"Group =A", L"Groups=A", L"MyGroup=A" })
+		for (UStringView selector : { L"Gro", L"Group", L"Group =A", L"Groups=A", L"MyGroup=A" })
 		{
 			const auto original = selector;
 			Assert::IsFalse(ConsumeGroupSelector(selector));
@@ -90,7 +90,7 @@ public:
 		CommandHandler::RegisterMeasureBang<BangTestMeasure, &BangTestMeasure::Run>(measure.GetTypeID(), L"BangTest:Run");
 		CommandHandler handler;
 
-		std::vector<std::wstring> args = { L"(2 + 3)", L"-2.5", L"-(7 / 2)", L"+(3 / 2)", L"(unparsed text)" };
+		std::vector<UString> args = { L"(2 + 3)", L"-2.5", L"-(7 / 2)", L"+(3 / 2)", L"(unparsed text)" };
 		handler.ExecuteBang(L"BangTest:Values", args, &skin);
 		Assert::AreEqual(1, measure.calls);
 
@@ -115,7 +115,7 @@ public:
 		CurrentSectionScope currentSection(&skin, &meter);
 		CommandHandler::RegisterMeterBang<BangTestMeter, &BangTestMeter::SetValues>(meter.GetTypeID(), L"BangTest:Select");
 		CommandHandler handler;
-		std::vector<std::wstring> args = { L"(6 / 2)", L"-1" };
+		std::vector<UString> args = { L"(6 / 2)", L"-1" };
 		handler.ExecuteBang(L"BangTest:Select", args, &skin);
 		Assert::AreEqual(1, meter.calls);
 
@@ -138,8 +138,8 @@ public:
 		Assert::IsTrue(nested.has_value());
 		Assert::AreEqual(10.0, nested->value);
 
-		const std::wstring bounded = L"(2 + 3)tail";
-		const auto value = CommandHandler::ParseBangNumber(parser, std::wstring_view(bounded).substr(0, 7));
+		const UString bounded = L"(2 + 3)tail";
+		const auto value = CommandHandler::ParseBangNumber(parser, UStringView(bounded).substr(0, 7));
 		Assert::IsTrue(value.has_value());
 		Assert::AreEqual(5.0, value->value);
 	}

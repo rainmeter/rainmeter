@@ -1,5 +1,6 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
+#include "String.h"
 #include "IniFile.h"
 #include "UnitTest.h"
 
@@ -29,7 +30,7 @@ public:
 		DeleteFile(m_Path.c_str());
 	}
 
-	const std::wstring& GetPath() const { return m_Path; }
+	const UString& GetPath() const { return m_Path; }
 
 	void Remove() const
 	{
@@ -60,10 +61,10 @@ public:
 	}
 
 private:
-	std::wstring m_Path;
+	UString m_Path;
 };
 
-std::string ToBytes(const std::wstring& text)
+std::string ToBytes(const UString& text)
 {
 	return std::string((const char*)text.data(), text.length() * sizeof(WCHAR));
 }
@@ -249,7 +250,7 @@ public:
 
 		Writer ini(file.GetPath());
 		ini.WriteKey(L"Alpha", L"One", L"changed");
-		ini.WriteKey(L"Alpha", L"Two", std::wstring(L"bad\0value", 9));
+		ini.WriteKey(L"Alpha", L"Two", UString(L"bad\0value", 9));
 
 		Assert::IsFalse(ini.IsValid());
 		Assert::IsFalse(ini.Save());

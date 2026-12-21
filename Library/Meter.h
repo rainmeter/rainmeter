@@ -5,7 +5,7 @@
 #include "../Common/Gfx/Types.h"
 #include <windows.h>
 #include <vector>
-#include <string>
+#include "../Common/String.h"
 #include <memory>
 #include "ConfigParser.h"
 #include "Skin.h"
@@ -69,10 +69,10 @@ public:
 
 	const Mouse& GetMouse() { return m_Mouse; }
 	bool HasMouseAction() { return m_Mouse.HasButtonAction() || m_Mouse.HasScrollAction(); }
-	void DisableMouseAction(const std::wstring& options) { m_Mouse.DisableMouseAction(options); }
-	void ClearMouseAction(const std::wstring& options) { m_Mouse.ClearMouseAction(options); }
-	void EnableMouseAction(const std::wstring& options) { m_Mouse.EnableMouseAction(options); }
-	void ToggleMouseAction(const std::wstring& options) { m_Mouse.ToggleMouseAction(options); }
+	void DisableMouseAction(const UString& options) { m_Mouse.DisableMouseAction(options); }
+	void ClearMouseAction(const UString& options) { m_Mouse.ClearMouseAction(options); }
+	void EnableMouseAction(const UString& options) { m_Mouse.EnableMouseAction(options); }
+	void ToggleMouseAction(const UString& options) { m_Mouse.ToggleMouseAction(options); }
 
 	void UpdateToolTip();
 	void DisableToolTip() { m_ToolTipDisabled = true; UpdateToolTip(); }
@@ -117,9 +117,9 @@ protected:
 
 	struct ToolTipData
 	{
-		std::wstring text;
-		std::wstring title;
-		std::wstring icon;
+		UString text;
+		UString title;
+		UString icon;
 		unsigned int width = 0;
 		bool type = false;
 		bool hidden = false;
@@ -140,7 +140,7 @@ protected:
 	HWND GetToolTipWindow() { return m_ToolTip ? m_ToolTip->handle : nullptr; }
 	void CreateToolTip();
 
-	bool ReplaceMeasures(std::wstring& str, AUTOSCALE autoScale = AUTOSCALE_ON, double scale = 1.0, int decimals = 0, bool percentual = false);
+	bool ReplaceMeasures(UString& str, AUTOSCALE autoScale = AUTOSCALE_ON, double scale = 1.0, int decimals = 0, bool percentual = false);
 
 	std::vector<Measure*> m_Measures;
 	int m_X;

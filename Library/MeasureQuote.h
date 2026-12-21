@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureQuote : public Measure
@@ -15,19 +16,19 @@ public:
 
 	virtual UINT GetTypeID() { return TypeID<MeasureQuote>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	virtual void UpdateValue();
 
 private:
-	static void ScanFolder(std::vector<std::wstring>& files, std::vector<std::wstring>& filters, bool subfolders, const std::wstring& path);
+	static void ScanFolder(std::vector<UString>& files, std::vector<UString>& filters, bool subfolders, const UString& path);
 
-	std::wstring m_PathName;
-	std::wstring m_Separator;
-	std::vector<std::wstring> m_Files;
-	std::optional<std::wstring> m_FileText;
+	UString m_PathName;
+	UString m_Separator;
+	std::vector<UString> m_Files;
+	std::optional<UString> m_FileText;
 	WIN32_FILE_ATTRIBUTE_DATA m_FileData;
-	std::wstring m_StringValue;
+	UString m_StringValue;
 };

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../../Common/String.h"
 #include "Player.h"
 #include "iTunes/iTunesCOMInterface.h"
 
@@ -31,7 +32,7 @@ public:
 	virtual void SetShuffle(bool state);
 	virtual void SetRepeat(bool state);
 	virtual void ClosePlayer();
-	virtual void OpenPlayer(std::wstring& path);
+	virtual void OpenPlayer(UString& path);
 
 protected:
 	PlayerITunes();

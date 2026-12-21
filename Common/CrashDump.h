@@ -2,11 +2,11 @@
 
 #pragma once
 
-#include <string>
+#include "String.h"
 
 namespace CrashDump {
 
-void Initialize(std::wstring dumpFolderPath, std::wstring comment);
+void Initialize(UString dumpFolderPath, UString comment);
 bool DidFindRepeatedCrashes();
 
 }  // namespace CrashDump

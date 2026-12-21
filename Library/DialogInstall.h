@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <string>
+#include "../Common/String.h"
 #include "unzip.h"
 #include "../Common/Dialog.h"
 
@@ -88,12 +88,12 @@ private:
 	bool InstallPackage();
 	void BeginInstall();
 	static UINT __stdcall InstallThread(void* pParam);
-	bool ExtractCurrentFile(const std::wstring& fileName);
-	int IsPluginNewer(const std::wstring& item, const std::wstring& itemPath);
+	bool ExtractCurrentFile(const UString& fileName);
+	int IsPluginNewer(const UString& item, const UString& itemPath);
 
 	void LaunchRainmeter();
 	void KeepVariables();
-	void ArchivePlugin(const std::wstring& folder, const std::wstring& name);
+	void ArchivePlugin(const UString& folder, const UString& name);
 	void UpdateHeaderBitmap();
 
 	static void CleanLayoutFile(const WCHAR* file);
@@ -103,11 +103,11 @@ private:
 	static bool IsIgnoredAddon(const WCHAR* name);
 	static bool IsIgnoredPlugin(const WCHAR* name);
 
-	static int CompareVersions(const std::wstring& strA, const std::wstring& strB);
-	static std::vector<std::wstring> Tokenize(const std::wstring& str, const std::wstring& delimiters);
-	static bool CreateDirectoryRecursive(const std::wstring& path);
-	static std::wstring GetFileVersionString(const WCHAR* fileName);
-	static std::wstring GetWindowsVersionString();
+	static int CompareVersions(const UString& strA, const UString& strB);
+	static std::vector<UString> Tokenize(const UString& str, const UString& delimiters);
+	static bool CreateDirectoryRecursive(const UString& path);
+	static UString GetFileVersionString(const WCHAR* fileName);
+	static UString GetWindowsVersionString();
 
 	TabInstall m_TabInstall;
 
@@ -116,27 +116,27 @@ private:
 
 	HANDLE m_InstallThread;
 
-	std::wstring m_ErrorMessage;
-	std::wstring m_Name;
-	std::wstring m_Author;
-	std::wstring m_Version;
+	UString m_ErrorMessage;
+	UString m_Name;
+	UString m_Author;
+	UString m_Version;
 
 	unzFile m_PackageUnzFile;
-	std::wstring m_PackageFileName;
-	std::wstring m_PackageRoot;
+	UString m_PackageFileName;
+	UString m_PackageRoot;
 	PackageFormat m_PackageFormat;
-	std::set<std::wstring> m_PackageSkins;
-	std::set<std::wstring> m_PackageLayouts;
-	std::set<std::wstring> m_PackageAddons;
-	std::set<std::wstring> m_PackageFonts;
-	std::set<std::wstring> m_PackagePlugins;
+	std::set<UString> m_PackageSkins;
+	std::set<UString> m_PackageLayouts;
+	std::set<UString> m_PackageAddons;
+	std::set<UString> m_PackageFonts;
+	std::set<UString> m_PackagePlugins;
 
 	bool m_BackupPackage;
 	bool m_BackupSkins;
 	bool m_MergeSkins;
 	bool m_SystemFonts;
 	bool m_ArchivePlugins;
-	std::vector<std::wstring> m_VariablesFiles;
-	std::vector<std::wstring> m_LoadSkins;
-	std::wstring m_LoadLayout;
+	std::vector<UString> m_VariablesFiles;
+	std::vector<UString> m_LoadSkins;
+	UString m_LoadLayout;
 };

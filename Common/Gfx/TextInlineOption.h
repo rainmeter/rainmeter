@@ -5,7 +5,7 @@
 #include "GradientStopCollection.h"
 #include "Types.h"
 #include <Windows.h>
-#include <string>
+#include "../String.h"
 #include <variant>
 #include <dwrite_1.h>
 
@@ -48,7 +48,7 @@ struct Color
 
 struct Face
 {
-	std::wstring face;
+	UString face;
 	bool operator==(const Face& other) const = default;
 };
 
@@ -146,7 +146,7 @@ using TextInlineSetting = std::variant<
 struct TextInlineOption
 {
 	// The text the setting applies to. Never empty - ".*" is the pattern that matches everything.
-	std::wstring pattern;
+	UString pattern;
 	TextInlineSetting setting;
 
 	bool operator==(const TextInlineOption& other) const = default;

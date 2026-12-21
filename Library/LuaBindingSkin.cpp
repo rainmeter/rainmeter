@@ -19,7 +19,7 @@ static int Bang(lua_State* L)
 	DECLARE_SELF(L)
 	ConfigParser& parser = self->GetParser();
 
-	std::wstring bang = LuaHelper::ToWideString(2);
+	UString bang = LuaHelper::ToWideString(2);
 
 	int top = lua_gettop(L);
 	if (top == 2)	// 1 argument
@@ -29,14 +29,14 @@ static int Bang(lua_State* L)
 	}
 	else
 	{
-		std::wstring_view bangSz = bang;
+		UStringView bangSz = bang;
 		if (bangSz.starts_with(L'!'))
 		{
 			bangSz.remove_prefix(1);
-			std::vector<std::wstring> args;
+			std::vector<UString> args;
 			for (int i = 3; i <= top; ++i)
 			{
-				std::wstring tmpSz = LuaHelper::ToWideString(i);
+				UString tmpSz = LuaHelper::ToWideString(i);
 				parser.ReplaceVariables(tmpSz);
 				args.push_back(tmpSz);
 			}
@@ -107,7 +107,7 @@ static int GetVariable(lua_State* L)
 	DECLARE_SELF(L)
 
 	const auto name = LuaHelper::ToWide(2);
-	std::wstring value;
+	UString value;
 	if (self->GetParser().GetVariable(name, value))
 	{
 		LuaHelper::PushWide(value);
@@ -162,7 +162,7 @@ static int SetVariable(lua_State* L)
 static int ReplaceVariables(lua_State* L)
 {
 	DECLARE_SELF(L)
-	std::wstring strTmp = LuaHelper::ToWideString(2);
+	UString strTmp = LuaHelper::ToWideString(2);
 
 	self->GetParser().ReplaceVariables(strTmp);
 	self->GetParser().ReplaceMeasures(strTmp);
@@ -242,7 +242,7 @@ static int GetY(lua_State* L)
 static int MakePathAbsolute(lua_State* L)
 {
 	DECLARE_SELF(L)
-	std::wstring path = LuaHelper::ToWideString(2);
+	UString path = LuaHelper::ToWideString(2);
 	self->MakePathAbsolute(path);
 	LuaHelper::PushWide(path);
 
@@ -252,10 +252,10 @@ static int MakePathAbsolute(lua_State* L)
 static int ReadTextFile(lua_State* L)
 {
 	DECLARE_SELF(L)
-	std::wstring path = LuaHelper::ToWideString(2);
+	UString path = LuaHelper::ToWideString(2);
 	self->MakePathAbsolute(path);
 
-	std::wstring text;
+	UString text;
 	if (!FileUtil::ReadTextFile(path, text))
 	{
 		lua_pushnil(L);
@@ -271,7 +271,7 @@ static int ReadTextFile(lua_State* L)
 static int WriteTextFile(lua_State* L)
 {
 	DECLARE_SELF(L)
-	std::wstring path = LuaHelper::ToWideString(2);
+	UString path = LuaHelper::ToWideString(2);
 	self->MakePathAbsolute(path);
 
 	const auto text = LuaHelper::ToWide(3);
@@ -291,7 +291,7 @@ static int WriteTextFile(lua_State* L)
 		else if (_wcsicmp(name.c_str(), L"UTF-16") != 0)
 		{
 			lua_pushboolean(L, 0);
-			LuaHelper::PushWide(fmt::format(L"Unknown encoding: {}", std::wstring_view(name)));
+			LuaHelper::PushWide(fmt::format(L"Unknown encoding: {}", UStringView(name)));
 			return 2;
 		}
 	}
