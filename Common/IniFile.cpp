@@ -133,7 +133,7 @@ struct SectionRange
 
 bool ContainsNull(UStringView value)
 {
-	return value.find(L'\0') != UStringView::npos;
+	return value.find(USTR('\0')) != UStringView::npos;
 }
 
 UStringView TrimRequest(UStringView value)
@@ -141,10 +141,10 @@ UStringView TrimRequest(UStringView value)
 	// The profile APIs trim only spaces from names supplied by the caller, even though names in
 	// the file are trimmed of every character at or below 0x20.
 	size_t begin = 0;
-	while (begin < value.length() && value[begin] == L' ') ++begin;
+	while (begin < value.length() && value[begin] == USTR(' ')) ++begin;
 
 	size_t end = value.length();
-	while (end > begin && value[end - 1] == L' ') --end;
+	while (end > begin && value[end - 1] == USTR(' ')) --end;
 
 	return value.substr(begin, end - begin);
 }
@@ -165,14 +165,14 @@ std::vector<Line> ParseLines(const UString& text)
 	size_t pos = 0;
 	while (pos < text.length())
 	{
-		size_t lineEnd = text.find_first_of(L"\r\n", pos);
+		size_t lineEnd = text.find_first_of(USTR("\r\n"), pos);
 		if (lineEnd == UString::npos) lineEnd = text.length();
 
 		size_t next = lineEnd;
 		if (next < text.length())
 		{
 			++next;
-			if (text[lineEnd] == L'\r' && next < text.length() && text[next] == L'\n') ++next;
+			if (text[lineEnd] == USTR('\r') && next < text.length() && text[next] == USTR('\n')) ++next;
 		}
 
 		lines.push_back({ pos, lineEnd, next });
@@ -221,7 +221,7 @@ std::optional<size_t> FindKey(const UString& text, const std::vector<Line>& line
 	for (size_t i = section.header + 1; i < section.end; ++i)
 	{
 		const UStringView line = IniFile::Trim(GetLine(text, lines[i]));
-		if (line.empty() || line[0] == L';') continue;
+		if (line.empty() || line[0] == USTR(';')) continue;
 
 		UStringView key;
 		UStringView value;
@@ -390,9 +390,9 @@ bool SaveDocument(const UString& path, const Document& document)
 void AppendLine(UString& text, size_t offset, UStringView line)
 {
 	UString inserted;
-	if (offset > 0 && text[offset - 1] != L'\r' && text[offset - 1] != L'\n') inserted = L"\r\n";
+	if (offset > 0 && text[offset - 1] != USTR('\r') && text[offset - 1] != USTR('\n')) inserted = USTR("\r\n");
 	inserted.append(line);
-	inserted += L"\r\n";
+	inserted += USTR("\r\n");
 	text.insert(offset, inserted);
 }
 
@@ -400,25 +400,25 @@ void AppendSection(UString& text, UStringView section, const std::vector<UString
 {
 	if (!text.empty())
 	{
-		if (text.back() != L'\r' && text.back() != L'\n')
+		if (text.back() != USTR('\r') && text.back() != USTR('\n'))
 		{
-			text += L"\r\n\r\n";
+			text += USTR("\r\n\r\n");
 		}
 		else
 		{
 			size_t previous = text.length() - 1;
-			if (text[previous] == L'\n' && previous > 0 && text[previous - 1] == L'\r') --previous;
-			if (previous == 0 || (text[previous - 1] != L'\r' && text[previous - 1] != L'\n')) text += L"\r\n";
+			if (text[previous] == USTR('\n') && previous > 0 && text[previous - 1] == USTR('\r')) --previous;
+			if (previous == 0 || (text[previous - 1] != USTR('\r') && text[previous - 1] != USTR('\n'))) text += USTR("\r\n");
 		}
 	}
 
-	text += L'[';
+	text += USTR('[');
 	text.append(section);
-	text += L"]\r\n";
+	text += USTR("]\r\n");
 	for (UStringView line : lines)
 	{
 		text.append(line);
-		text += L"\r\n";
+		text += USTR("\r\n");
 	}
 }
 
@@ -434,7 +434,7 @@ bool ApplyWriteKey(Document& document, UStringView section, UStringView key, USt
 	if (!foundSection)
 	{
 		UString entry(key);
-		entry += L'=';
+		entry += USTR('=');
 		entry.append(value);
 		AppendSection(document.text, section, { UStringView(entry) });
 		return true;
@@ -444,9 +444,9 @@ bool ApplyWriteKey(Document& document, UStringView section, UStringView key, USt
 	if (foundKey)
 	{
 		const Line& line = lines[*foundKey];
-		const size_t equals = GetLine(document.text, line).find(L'=');
+		const size_t equals = GetLine(document.text, line).find(USTR('='));
 		UString replacement(value);
-		replacement += L"\r\n";
+		replacement += USTR("\r\n");
 
 		// Replacing through the old terminator discards everything after '=' and gives the edited
 		// line a CRLF, even when the rest of the file uses another line ending.
@@ -456,7 +456,7 @@ bool ApplyWriteKey(Document& document, UStringView section, UStringView key, USt
 	{
 		const size_t offset = foundSection->separator < lines.size() ? lines[foundSection->separator].begin : document.text.length();
 		UString entry(key);
-		entry += L'=';
+		entry += USTR('=');
 		entry.append(value);
 		AppendLine(document.text, offset, entry);
 	}
@@ -507,11 +507,11 @@ bool ApplyWriteSection(Document& document, UStringView section, const std::vecto
 	const Line& header = lines[foundSection->header];
 	const size_t end = foundSection->separator < lines.size() ? lines[foundSection->separator].begin : document.text.length();
 	UString replacement;
-	if (header.end == header.contentEnd) replacement = L"\r\n";
+	if (header.end == header.contentEnd) replacement = USTR("\r\n");
 	for (UStringView entry : entryViews)
 	{
 		replacement.append(entry);
-		replacement += L"\r\n";
+		replacement += USTR("\r\n");
 	}
 	document.text.replace(header.end, end - header.end, replacement);
 	return true;
@@ -683,10 +683,10 @@ int ReadIntKey(const UString& path, UStringView section, UStringView key, int de
 UStringView Trim(UStringView str)
 {
 	size_t begin = 0;
-	while (begin < str.length() && str[begin] <= L' ') ++begin;
+	while (begin < str.length() && str[begin] <= USTR(' ')) ++begin;
 
 	size_t end = str.length();
-	while (end > begin && str[end - 1] <= L' ') --end;
+	while (end > begin && str[end - 1] <= USTR(' ')) --end;
 
 	return str.substr(begin, end - begin);
 }
@@ -694,10 +694,10 @@ UStringView Trim(UStringView str)
 bool ParseSection(UStringView line, UStringView& name)
 {
 	line = Trim(line);
-	if (line.empty() || line[0] != L'[') return false;
+	if (line.empty() || line[0] != USTR('[')) return false;
 
 	name = line.substr(1);
-	const size_t close = name.find(L']');
+	const size_t close = name.find(USTR(']'));
 	if (close != UStringView::npos) name = name.substr(0, close);
 	name = Trim(name);
 	return true;
@@ -706,7 +706,7 @@ bool ParseSection(UStringView line, UStringView& name)
 bool ParseKeyValue(UStringView line, UStringView& key, UStringView& value)
 {
 	line = Trim(line);
-	const size_t equals = line.find(L'=');
+	const size_t equals = line.find(USTR('='));
 	if (equals == UStringView::npos) return false;
 
 	key = Trim(line.substr(0, equals));

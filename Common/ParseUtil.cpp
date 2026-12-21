@@ -21,7 +21,7 @@ T ParseNumber(UStringView str, T defValue, const MathParser& mathParser, ParseUt
 	StringParser parser(str);
 	parser.ConsumeWhitespace();
 
-	if (parser.Remaining().starts_with(L'('))
+	if (parser.Remaining().starts_with(USTR('(')))
 	{
 		const UString formula(parser.Remaining());
 		double value = 0.0;
@@ -41,7 +41,7 @@ T ParseNumber(UStringView str, T defValue, const MathParser& mathParser, ParseUt
 template <typename T>
 bool ParseInt4(UStringView str, T& v1, T& v2, T& v3, T& v4, const MathParser& mathParser, ParseUtil::FormulaErrorCallback errorCallback)
 {
-	if (str.find(L',') == UStringView::npos) return false;
+	if (str.find(USTR(',')) == UStringView::npos) return false;
 
 	T* const values[] = { &v1, &v2, &v3, &v4 };
 	size_t index = 0;
@@ -54,7 +54,7 @@ bool ParseInt4(UStringView str, T& v1, T& v2, T& v3, T& v4, const MathParser& ma
 		parser.ConsumeWhitespace();
 		if (parser.IsConsumed()) break;
 
-		const auto value = parser.ConsumeUntilOrRest(L',', StringParser::SkipNestedParentheses);
+		const auto value = parser.ConsumeUntilOrRest(USTR(','), StringParser::SkipNestedParentheses);
 		*values[index++] = (T)ParseUtil::ParseInt(value, 0, mathParser, errorCallback);
 	}
 
@@ -70,7 +70,7 @@ double ParseDouble(LPCTSTR str, double defValue, const MathParser& mathParser, F
 	assert(str);
 
 	double value = 0.0;
-	if (*str == L'(')
+	if (*str == USTR('('))
 	{
 		const WCHAR* errMsg = mathParser.CheckedParse(str, &value);
 		if (!errMsg)
@@ -97,7 +97,7 @@ int ParseInt(LPCTSTR str, int defValue, const MathParser& mathParser, FormulaErr
 {
 	assert(str);
 
-	if (*str == L'(')
+	if (*str == USTR('('))
 	{
 		double value = 0.0;
 		const WCHAR* errMsg = mathParser.CheckedParse(str, &value);
@@ -141,7 +141,7 @@ uint32_t ParseUInt(LPCTSTR str, uint32_t defValue, const MathParser& mathParser,
 {
 	assert(str);
 
-	if (*str == L'(')
+	if (*str == USTR('('))
 	{
 		double value = 0.0;
 		const WCHAR* errMsg = mathParser.CheckedParse(str, &value);
@@ -169,7 +169,7 @@ uint64_t ParseUInt64(LPCTSTR str, uint64_t defValue, const MathParser& mathParse
 {
 	assert(str);
 
-	if (*str == L'(')
+	if (*str == USTR('('))
 	{
 		double value = 0.0;
 		const WCHAR* errMsg = mathParser.CheckedParse(str, &value);
@@ -206,7 +206,7 @@ Gfx::Color ParseColor(UStringView str, const MathParser& mathParser, FormulaErro
 	if (!ParseInt4(str, R, G, B, A, mathParser, errorCallback))
 	{
 		StringParser parser(str);
-		parser.Consume(L"0x", StringParser::MatchCase);  // Skip the optional prefix
+		parser.Consume(USTR("0x"), StringParser::MatchCase);  // Skip the optional prefix
 
 		// The alpha component is only read if it is not separated from the others by whitespace.
 		const auto value = parser.Remaining();

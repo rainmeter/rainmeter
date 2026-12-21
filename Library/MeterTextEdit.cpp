@@ -32,7 +32,7 @@ CharClass ClassifyChar(WCHAR ch)
 	// Underscore counts as part of a word, as it does in most editors. Lone surrogates are alpha
 	// in neither half, so a pair classifies as punctuation in both halves and stays in one run,
 	// which keeps a word boundary from landing inside it.
-	if ((type & (C1_ALPHA | C1_DIGIT)) != 0 || ch == L'_') return CharClass::Word;
+	if ((type & (C1_ALPHA | C1_DIGIT)) != 0 || ch == USTR('_')) return CharClass::Word;
 	return CharClass::Punctuation;
 }
 
@@ -89,7 +89,7 @@ void MeterTextEdit::FocusBang()
 {
 	if (!AcceptsInput())
 	{
-		LogWarningF(m_Skin, L"!TextEdit:Focus: [%s] does not accept input", GetName());
+		LogWarningF(m_Skin, USTR("!TextEdit:Focus: [%s] does not accept input"), GetName());
 		return;
 	}
 
@@ -162,16 +162,16 @@ MeterTextEdit::MeterTextEdit(Skin* skin, const WCHAR* name) : MeterStringBase(sk
 {
 	static const bool s_BangsRegistered = []()
 	{
-		REGISTER_METER_BANG(MeterTextEdit, FocusBang, L"TextEdit:Focus");
-		REGISTER_SKIN_BANG(DismissInputFocus, L"TextEdit:Dismiss");
-		REGISTER_METER_BANG(MeterTextEdit, Submit, L"TextEdit:Submit");
-		REGISTER_METER_BANG(MeterTextEdit, SelectBang, L"TextEdit:Select");
-		REGISTER_METER_BANG(MeterTextEdit, SelectAllBang, L"TextEdit:SelectAll");
-		REGISTER_METER_BANG(MeterTextEdit, SetTextBang, L"TextEdit:SetText");
-		REGISTER_METER_BANG(MeterTextEdit, ScrollByLineBang, L"TextEdit:ScrollByLine");
-		REGISTER_METER_BANG(MeterTextEdit, ResetScroll, L"TextEdit:ResetScroll");
-		REGISTER_METER_BANG(MeterTextEdit, ClearBang, L"TextEdit:Clear");
-		REGISTER_METER_BANG(MeterTextEdit, ResetBang, L"TextEdit:Reset");
+		REGISTER_METER_BANG(MeterTextEdit, FocusBang, USTR("TextEdit:Focus"));
+		REGISTER_SKIN_BANG(DismissInputFocus, USTR("TextEdit:Dismiss"));
+		REGISTER_METER_BANG(MeterTextEdit, Submit, USTR("TextEdit:Submit"));
+		REGISTER_METER_BANG(MeterTextEdit, SelectBang, USTR("TextEdit:Select"));
+		REGISTER_METER_BANG(MeterTextEdit, SelectAllBang, USTR("TextEdit:SelectAll"));
+		REGISTER_METER_BANG(MeterTextEdit, SetTextBang, USTR("TextEdit:SetText"));
+		REGISTER_METER_BANG(MeterTextEdit, ScrollByLineBang, USTR("TextEdit:ScrollByLine"));
+		REGISTER_METER_BANG(MeterTextEdit, ResetScroll, USTR("TextEdit:ResetScroll"));
+		REGISTER_METER_BANG(MeterTextEdit, ClearBang, USTR("TextEdit:Clear"));
+		REGISTER_METER_BANG(MeterTextEdit, ResetBang, USTR("TextEdit:Reset"));
 		return true;
 	} ();
 }
@@ -232,7 +232,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 
 	if (m_TrackInitialText)
 	{
-		reader.ReadString<"InitialText">(m_Text, L"");
+		reader.ReadString<"InitialText">(m_Text, USTR(""));
 
 		// The caret, the scroll and the undo history all point into the text this replaced. Put
 		// back to where a new field has them, rather than clamped: nothing here is the user's.
@@ -262,41 +262,41 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	// [0-9] and not \d, which would also take the digits of other scripts, and those are not what
 	// a skin reading the field back as a number can parse. No pattern needs ^ or $, since
 	// AcceptsReplacement() anchors both ends itself.
-	const UString& filterOption = reader.ReadString<"InputFilter">(L"NONE");
+	const UString& filterOption = reader.ReadString<"InputFilter">(USTR("NONE"));
 	const WCHAR* filter = filterOption.c_str();
-	if (_wcsicmp(filter, L"NONE") == 0)
+	if (_wcsicmp(filter, USTR("NONE")) == 0)
 	{
-		SetInputRegExp(L"");
+		SetInputRegExp(USTR(""));
 	}
-	else if (_wcsicmp(filter, L"NUMERIC") == 0)
+	else if (_wcsicmp(filter, USTR("NUMERIC")) == 0)
 	{
-		SetInputRegExp(L"[0-9]*");
+		SetInputRegExp(USTR("[0-9]*"));
 	}
-	else if (_wcsicmp(filter, L"INTEGER") == 0)
+	else if (_wcsicmp(filter, USTR("INTEGER")) == 0)
 	{
-		SetInputRegExp(L"-?[0-9]*");
+		SetInputRegExp(USTR("-?[0-9]*"));
 	}
-	else if (_wcsicmp(filter, L"DECIMAL") == 0)
+	else if (_wcsicmp(filter, USTR("DECIMAL")) == 0)
 	{
-		SetInputRegExp(L"-?[0-9]*\\.?[0-9]*");
+		SetInputRegExp(USTR("-?[0-9]*\\.?[0-9]*"));
 	}
-	else if (_wcsicmp(filter, L"REGEXP") == 0)
+	else if (_wcsicmp(filter, USTR("REGEXP")) == 0)
 	{
-		SetInputRegExp(reader.ReadString<"InputRegExp">(L".*"));
+		SetInputRegExp(reader.ReadString<"InputRegExp">(USTR(".*")));
 	}
 	else
 	{
-		LogErrorF(this, L"InputFilter=%s is not valid", filter);
-		SetInputRegExp(L"");
+		LogErrorF(this, USTR("InputFilter=%s is not valid"), filter);
+		SetInputRegExp(USTR(""));
 	}
 
 	// PROPER is not offered here: it is a property of whole words, and the text is converted a
 	// keystroke at a time, with no way to know whether more of the word is still coming. StringCase
 	// converts the whole text and does support it.
-	m_InputCase = ReadStringCase(reader, L"InputCase", TEXTCASE_NONE);
+	m_InputCase = ReadStringCase(reader, USTR("InputCase"), TEXTCASE_NONE);
 	if (m_InputCase == TEXTCASE_PROPER)
 	{
-		LogErrorF(this, L"InputCase=PROPER is not valid");
+		LogErrorF(this, USTR("InputCase=PROPER is not valid"));
 		m_InputCase = TEXTCASE_NONE;
 	}
 
@@ -319,7 +319,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	const FLOAT oldPlaceholderFontSize = m_PlaceholderFontSize;
 	const TEXTSTYLE oldPlaceholderStyle = m_PlaceholderStyle;
 
-	reader.ReadString<"PlaceholderText">(m_PlaceholderText, L"");
+	reader.ReadString<"PlaceholderText">(m_PlaceholderText, USTR(""));
 	if (!m_PlaceholderText.empty())
 	{
 		// Only read once there is a placeholder to draw, so a meter without one pays nothing here.
@@ -334,7 +334,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 		if (m_PlaceholderFontSize < 0.0f) m_PlaceholderFontSize = m_FontSize;
 
 		// Unset inherits the meter's own style.
-		m_PlaceholderStyle = ReadStringStyle(reader, L"PlaceholderStringStyle", m_Style);
+		m_PlaceholderStyle = ReadStringStyle(reader, USTR("PlaceholderStringStyle"), m_Style);
 	}
 
 	if (m_PlaceholderFontFace != oldPlaceholderFontFace ||
@@ -376,7 +376,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	m_AcceptsInput = true;
 	if (!m_Skin->GetCanvas().IsAccurateText())
 	{
-		LogWarningF(this, L"Meter=TextEdit requires AccurateText=1");
+		LogWarningF(this, USTR("Meter=TextEdit requires AccurateText=1"));
 		m_AcceptsInput = false;
 	}
 
@@ -395,7 +395,7 @@ void MeterTextEdit::ApplyTextTransformations(UString& text) const
 {
 	if (!m_Multiline)
 	{
-		text.erase(std::remove(text.begin(), text.end(), L'\n'), text.end());
+		text.erase(std::remove(text.begin(), text.end(), USTR('\n')), text.end());
 	}
 
 	if (m_MaxLength > 0 && text.length() > (size_t)m_MaxLength)
@@ -413,9 +413,9 @@ void MeterTextEdit::UpdatePasswordChar()
 {
 	if (!m_Password) return;
 
-	const WCHAR blackCircle = L'\u25cf';
-	const WCHAR bullet = L'\u2022';
-	const WCHAR asterisk = L'*';
+	const WCHAR blackCircle = USTR('\u25cf');
+	const WCHAR bullet = USTR('\u2022');
+	const WCHAR asterisk = USTR('*');
 
 	// A Win32 edit control masks with the black circle and nothing else, but the masked string is
 	// nothing but the mask character, so a font without it is not a run that falls back but a whole
@@ -516,9 +516,9 @@ void MeterTextEdit::UpdateAutoSizeForText()
 	{
 		str = &m_PlaceholderText;
 	}
-	else if (m_String.empty() || m_String.back() == L'\n')
+	else if (m_String.empty() || m_String.back() == USTR('\n'))
 	{
-		padded = m_String + L".";
+		padded = m_String + USTR(".");
 		str = &padded;
 	}
 
@@ -1067,7 +1067,7 @@ void MeterTextEdit::CompileInputRegExp()
 	m_RegExp = std::make_unique<Pcre>(m_InputRegExpPattern.c_str(), &error);
 	if (*m_RegExp) return;
 
-	LogErrorF(this, L"Error: \"%S\" in InputRegExp=%s", error, m_InputRegExpPattern.c_str());
+	LogErrorF(this, USTR("Error: \"%S\" in InputRegExp=%s"), error, m_InputRegExpPattern.c_str());
 
 	// Fail open: a pattern that does not compile cannot say what is allowed, and refusing
 	// everything would leave the field impossible to type into. No pattern is no filter, so
@@ -1191,15 +1191,15 @@ bool MeterTextEdit::Paste()
 	// Normalise line endings so that a pasted CRLF does not become a two unit break the caret has
 	// to step over, and so that a lone CR cannot end up in the drawn string.
 	size_t pos = 0U;
-	while ((pos = text.find(L'\r', pos)) != UString::npos)
+	while ((pos = text.find(USTR('\r'), pos)) != UString::npos)
 	{
-		if (pos + 1U < text.length() && text[pos + 1U] == L'\n')
+		if (pos + 1U < text.length() && text[pos + 1U] == USTR('\n'))
 		{
 			text.erase(pos, 1U);
 		}
 		else
 		{
-			text[pos] = L'\n';
+			text[pos] = USTR('\n');
 			++pos;
 		}
 	}
@@ -1208,7 +1208,7 @@ bool MeterTextEdit::Paste()
 	// ES_MULTILINE does, rather than refusing the paste or keeping a line it cannot show.
 	if (!m_Multiline)
 	{
-		text.erase(std::remove(text.begin(), text.end(), L'\n'), text.end());
+		text.erase(std::remove(text.begin(), text.end(), USTR('\n')), text.end());
 	}
 
 	// An empty paste is not an edit, and must not swallow the selection. Neither must one the
@@ -1269,7 +1269,7 @@ bool MeterTextEdit::HandleChar(WCHAR ch)
 
 	// Control characters arrive here too (Ctrl+A as 0x01, Escape as 0x1B, and so on). They are
 	// either handled as key presses or not at all, so none of them belong in the text.
-	if (ch < L' ' || ch == 0x7F) return false;
+	if (ch < USTR(' ') || ch == 0x7F) return false;
 
 	// A full field still accepts typing that replaces a selection.
 	if (IsFull() && !HasSelection()) return false;
@@ -1421,7 +1421,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		// HandleChar drops, so the newline is inserted from here instead. A line feed rather than
 		// a CRLF keeps it one unit for the caret to step over.
 		PushUndo(EditKind::None);
-		ReplaceSelection(UString(1U, L'\n'));
+		ReplaceSelection(UString(1U, USTR('\n')));
 		return true;
 
 	case VK_BACK:

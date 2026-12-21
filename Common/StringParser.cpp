@@ -12,7 +12,7 @@ bool IsWhitespace(const WCHAR* current, const WCHAR* end)
 	if (current >= end) return false;
 
 	const auto ch = *current;
-	return ch == L' ' || ch == L'\t' || ch == L'\r' || ch == L'\n';
+	return ch == USTR(' ') || ch == USTR('\t') || ch == USTR('\r') || ch == USTR('\n');
 }
 
 bool HasOption(StringParser::Option option, StringParser::Option flag)
@@ -96,7 +96,7 @@ std::optional<T> ConsumeNumberOrFormula(
 		}
 	}
 
-	if (current < end && *current == L'(')
+	if (current < end && *current == USTR('('))
 	{
 		const WCHAR* parseEnd = nullptr;
 		double value = 0.0;
@@ -157,7 +157,7 @@ StringParser::StringParser(UStringView str) :
 }
 
 StringParser::StringParser(const WCHAR* str, int length) :
-	m_Current(str ? str : L""),
+	m_Current(str ? str : USTR("")),
 	m_End(m_Current + ((length >= 0) ? length : (int)wcslen(m_Current)))
 {
 }
@@ -286,14 +286,14 @@ const WCHAR* StringParser::ScanToDelimiter(UStringView delimiters, Option option
 	const bool skipNested = HasOption(option, SkipNestedParentheses);
 	const bool skipQuoted = HasOption(option, SkipQuoted);
 	int depth = 0;
-	WCHAR quote = L'\0';
+	WCHAR quote = USTR('\0');
 	while (m_Current < m_End)
 	{
 		const WCHAR ch = *m_Current;
-		if (quote) { if (ch == quote) quote = L'\0'; }
-		else if (skipQuoted && (ch == L'"' || ch == L'\'')) quote = ch;
-		else if (skipNested && ch == L'(') ++depth;
-		else if (skipNested && ch == L')') --depth;
+		if (quote) { if (ch == quote) quote = USTR('\0'); }
+		else if (skipQuoted && (ch == USTR('"') || ch == USTR('\''))) quote = ch;
+		else if (skipNested && ch == USTR('(')) ++depth;
+		else if (skipNested && ch == USTR(')')) --depth;
 		else if (depth == 0 && delimiters.find(ch) != UStringView::npos) break;
 
 		++m_Current;
@@ -310,7 +310,7 @@ UStringView StringParser::ConsumeUntil(WCHAR delimiter, Option option)
 UStringView StringParser::ConsumeUntil(UStringView delimiters, Option option, WCHAR* matchedDelimiter)
 {
 	const WCHAR* start = ScanToDelimiter(delimiters, option);
-	if (matchedDelimiter) *matchedDelimiter = m_Current < m_End ? *m_Current : L'\0';
+	if (matchedDelimiter) *matchedDelimiter = m_Current < m_End ? *m_Current : USTR('\0');
 	if (m_Current == m_End) return {};
 
 	return TrimValue(start, m_Current++, option);
@@ -340,7 +340,7 @@ UStringView StringParser::ConsumeUntilOrRest(UStringView delimiters, Option opti
 {
 	const WCHAR* start = ScanToDelimiter(delimiters, option);
 	const WCHAR* valueEnd = m_Current;
-	if (matchedDelimiter) *matchedDelimiter = m_Current < m_End ? *m_Current : L'\0';
+	if (matchedDelimiter) *matchedDelimiter = m_Current < m_End ? *m_Current : USTR('\0');
 	if (m_Current < m_End)
 	{
 		++m_Current;  // Skip the delimiter
@@ -430,9 +430,9 @@ std::optional<UINT> StringParser::ConsumeHexByte(Option option)
 	{
 		const WCHAR ch = *m_Current;
 		UINT digit = 0;
-		if (ch >= L'0' && ch <= L'9') digit = ch - L'0';
-		else if (ch >= L'a' && ch <= L'f') digit = ch - L'a' + 10;
-		else if (ch >= L'A' && ch <= L'F') digit = ch - L'A' + 10;
+		if (ch >= USTR('0') && ch <= USTR('9')) digit = ch - USTR('0');
+		else if (ch >= USTR('a') && ch <= USTR('f')) digit = ch - USTR('a') + 10;
+		else if (ch >= USTR('A') && ch <= USTR('F')) digit = ch - USTR('A') + 10;
 		else break;
 
 		value = (value * 16) + digit;

@@ -122,52 +122,52 @@ void MeterLine::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<bool> s_GraphStarts[] =
 	{
-		{ L"RIGHT", false },
-		{ L"LEFT", true },
+		{ USTR("RIGHT"), false },
+		{ USTR("LEFT"), true },
 	};
 	m_GraphStartLeft = reader.ReadEnum<"GraphStart">(false, s_GraphStarts);
 
 	static constexpr ConfigParser::EnumOption<bool> s_GraphOrientations[] =
 	{
-		{ L"VERTICAL", false },
-		{ L"HORIZONTAL", true },
+		{ USTR("VERTICAL"), false },
+		{ USTR("HORIZONTAL"), true },
 	};
 	m_GraphHorizontalOrientation = reader.ReadEnum<"GraphOrientation">(false, s_GraphOrientations);
 
-	const UString& join = reader.ReadString<"LineJoin">(L"MITER");
-	if (_wcsicmp(join.c_str(), L"MITER") == 0)
+	const UString& join = reader.ReadString<"LineJoin">(USTR("MITER"));
+	if (_wcsicmp(join.c_str(), USTR("MITER")) == 0)
 	{
 		m_LineJoin = Gfx::LineJoin::Miter;
 	}
-	else if (_wcsicmp(join.c_str(), L"BEVEL") == 0)
+	else if (_wcsicmp(join.c_str(), USTR("BEVEL")) == 0)
 	{
 		m_LineJoin = Gfx::LineJoin::Bevel;
 	}
-	else if (_wcsicmp(join.c_str(), L"ROUND") == 0)
+	else if (_wcsicmp(join.c_str(), USTR("ROUND")) == 0)
 	{
 		m_LineJoin = Gfx::LineJoin::Round;
 	}
-	else if (_wcsicmp(join.c_str(), L"MITERORBEVEL") == 0)
+	else if (_wcsicmp(join.c_str(), USTR("MITERORBEVEL")) == 0)
 	{
 		m_LineJoin = Gfx::LineJoin::MiterOrBevel;
 	}
 	else
 	{
 		m_LineJoin = Gfx::LineJoin::Miter;
-		LogErrorF(this, L"LineJoin=%s is not valid", join.c_str());
+		LogErrorF(this, USTR("LineJoin=%s is not valid"), join.c_str());
 	}
 
 	m_MiterLimit = (FLOAT)reader.ReadFloat<"MiterLimit">(10.0);
 	if (m_MiterLimit <= 0.0f)
 	{
-		LogErrorF(this, L"MiterLimit must be positive");
+		LogErrorF(this, USTR("MiterLimit must be positive"));
 		m_MiterLimit = 10.0f;
 	}
 
 	static constexpr ConfigParser::EnumOption<Gfx::StrokeTransform> s_StrokeTypes[] =
 	{
-		{ L"NORMAL", Gfx::StrokeTransform::Normal },
-		{ L"FIXED", Gfx::StrokeTransform::Fixed },
+		{ USTR("NORMAL"), Gfx::StrokeTransform::Normal },
+		{ USTR("FIXED"), Gfx::StrokeTransform::Fixed },
 	};
 	m_StrokeType = reader.ReadEnum<"TransformStroke">(Gfx::StrokeTransform::Normal, s_StrokeTypes);
 

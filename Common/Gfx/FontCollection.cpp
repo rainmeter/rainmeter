@@ -248,7 +248,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 		for (size_t i = 0, size = familyList.size(); i < size; ++i)
 		{
 			families += familyList[i];
-			if (i < (size - 1)) families += L", ";
+			if (i < (size - 1)) families += USTR(", ");
 		}
 
 		return true;

@@ -35,17 +35,17 @@ enum class VariableType : BYTE
 
 std::optional<VariableType> VariableTypeForKey(WCHAR key)
 {
-	if (key == L'&') return VariableType::Ampersand;
-	if (key == L'#') return VariableType::Hash;
-	if (key == L'%') return VariableType::Percent;
-	if (key == L'$') return VariableType::Dollar;
-	if (key == L'\\') return VariableType::Backslash;
+	if (key == USTR('&')) return VariableType::Ampersand;
+	if (key == USTR('#')) return VariableType::Hash;
+	if (key == USTR('%')) return VariableType::Percent;
+	if (key == USTR('$')) return VariableType::Dollar;
+	if (key == USTR('\\')) return VariableType::Backslash;
 	return std::nullopt;
 }
 
 void LogFormulaError(const WCHAR* error, const WCHAR* formula)
 {
-	LogErrorF(L"Formula: %s: %s", error, formula);
+	LogErrorF(USTR("Formula: %s: %s"), error, formula);
 }
 
 void LogFormulaKeyError(Skin* skin, const WCHAR* error, UStringView section, UStringView key)
@@ -55,10 +55,10 @@ void LogFormulaKeyError(Skin* skin, const WCHAR* error, UStringView section, USt
 
 std::optional<UString> GetRectComponent(StringParser& strParser, const RECT& rect)
 {
-	if (strParser.ConsumeRest(L"X")) return fmt::to_wstring(rect.left);
-	if (strParser.ConsumeRest(L"Y")) return fmt::to_wstring(rect.top);
-	if (strParser.ConsumeRest(L"W")) return fmt::to_wstring(rect.right - rect.left);
-	if (strParser.ConsumeRest(L"H")) return fmt::to_wstring(rect.bottom - rect.top);
+	if (strParser.ConsumeRest(USTR("X"))) return fmt::to_wstring(rect.left);
+	if (strParser.ConsumeRest(USTR("Y"))) return fmt::to_wstring(rect.top);
+	if (strParser.ConsumeRest(USTR("W"))) return fmt::to_wstring(rect.right - rect.left);
+	if (strParser.ConsumeRest(USTR("H"))) return fmt::to_wstring(rect.bottom - rect.top);
 
 	return std::nullopt;
 }
@@ -88,7 +88,7 @@ ConfigParser::OptionReader::OptionReader(ConfigParser& parser, Section* section,
 			inherit = parser.ReadString(*this, IniNameRegistry::InternOption<"MeterStyle">());
 		}
 
-		StringParser::ForEachToken(inherit, L'|', [&](UStringView name)
+		StringParser::ForEachToken(inherit, USTR('|'), [&](UStringView name)
 		{
 			const auto id = IniNameRegistry::FindSection(name);
 			if (id) m_InheritChain.push_back(*id);
@@ -151,11 +151,11 @@ void ConfigParser::Initialize(const UString& filename, Skin* skin, LPCTSTR skinS
 
 void ConfigParser::ReadVariables()
 {
-	auto reader = GetOptionReader(L"Variables", IniNameRegistry::InternSection<"Variables">());
+	auto reader = GetOptionReader(USTR("Variables"), IniNameRegistry::InternSection<"Variables">());
 	std::list<UString>::const_iterator iter = m_ListVariables.begin();
 	for ( ; iter != m_ListVariables.end(); ++iter)
 	{
-		SetVariable((*iter), reader.ReadString(FindOptionID(*iter), L"", { .sectionVariables = false }));
+		SetVariable((*iter), reader.ReadString(FindOptionID(*iter), USTR(""), { .sectionVariables = false }));
 	}
 }
 
@@ -216,32 +216,32 @@ std::optional<UString> ConfigParser::GetBuiltInVariable(UStringView variableStr,
 {
 	auto strParser = StringParser(variableStr);
 
-	if (strParser.ConsumeRest(L'@') && m_Skin) return m_Skin->GetResourcesPath();
+	if (strParser.ConsumeRest(USTR('@')) && m_Skin) return m_Skin->GetResourcesPath();
 
-	if (strParser.ConsumeSuffix(L"Path"))
+	if (strParser.ConsumeSuffix(USTR("Path")))
 	{
-		if (strParser.ConsumeRest(L"Program")) return GetRainmeter().GetPath();
-		if (strParser.ConsumeRest(L"Settings")) return GetRainmeter().GetSettingsPath();
-		if (strParser.ConsumeRest(L"Skins")) return GetRainmeter().GetSkinPath();
-		if (strParser.ConsumeRest(L"Plugins")) return GetRainmeter().GetPluginPath();
-		if (strParser.ConsumeRest(L"Current")) return m_CurrentPath;
-		if (strParser.ConsumeRest(L"Addons")) return GetRainmeter().GetAddonPath();
-		if (strParser.ConsumeRest(L"RootConfig") && m_Skin) return m_Skin->GetRootPath();
+		if (strParser.ConsumeRest(USTR("Program"))) return GetRainmeter().GetPath();
+		if (strParser.ConsumeRest(USTR("Settings"))) return GetRainmeter().GetSettingsPath();
+		if (strParser.ConsumeRest(USTR("Skins"))) return GetRainmeter().GetSkinPath();
+		if (strParser.ConsumeRest(USTR("Plugins"))) return GetRainmeter().GetPluginPath();
+		if (strParser.ConsumeRest(USTR("Current"))) return m_CurrentPath;
+		if (strParser.ConsumeRest(USTR("Addons"))) return GetRainmeter().GetAddonPath();
+		if (strParser.ConsumeRest(USTR("RootConfig")) && m_Skin) return m_Skin->GetRootPath();
 		return std::nullopt;
 	}
 
-	if (strParser.Consume(L"Current"))
+	if (strParser.Consume(USTR("Current")))
 	{
-		if (strParser.ConsumeRest(L"Section")) return currentSection ? currentSection->GetOriginalName() : L"";
-		if (strParser.ConsumeRest(L"File") && m_Skin) return m_Skin->GetFileName();
-		if (strParser.ConsumeRest(L"Config") && m_Skin) return m_Skin->GetFolderPath();
+		if (strParser.ConsumeRest(USTR("Section"))) return currentSection ? currentSection->GetOriginalName() : USTR("");
+		if (strParser.ConsumeRest(USTR("File")) && m_Skin) return m_Skin->GetFileName();
+		if (strParser.ConsumeRest(USTR("Config")) && m_Skin) return m_Skin->GetFolderPath();
 		return std::nullopt;
 	}
 
-	if (strParser.ConsumeRest(L"ConfigEditor")) return GetRainmeter().GetSkinEditor();
-	if (strParser.ConsumeRest(L"CRLF")) return L"\n";
-	if (strParser.ConsumeRest(L"ProgramDrive")) return GetRainmeter().GetDrive();
-	if (strParser.ConsumeRest(L"RootConfig") && m_Skin) return m_Skin->GetRootName();
+	if (strParser.ConsumeRest(USTR("ConfigEditor"))) return GetRainmeter().GetSkinEditor();
+	if (strParser.ConsumeRest(USTR("CRLF"))) return USTR("\n");
+	if (strParser.ConsumeRest(USTR("ProgramDrive"))) return GetRainmeter().GetDrive();
+	if (strParser.ConsumeRest(USTR("RootConfig")) && m_Skin) return m_Skin->GetRootName();
 
 	return std::nullopt;
 }
@@ -265,7 +265,7 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 	if (!m_Skin) return std::nullopt;
 
 	StringParser strParser(variableStr);
-	UStringView section = strParser.ConsumeUntilLast(L':', L'(');
+	UStringView section = strParser.ConsumeUntilLast(USTR(':'), USTR('('));
 	if (section.empty()) return std::nullopt;
 
 	const UStringView selector = strParser.Remaining();
@@ -277,12 +277,12 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 		Meter* meter = m_Skin->GetMeter(section);
 		if (meter)
 		{
-			if (strParser.ConsumeRest(L"X")) return fmt::to_wstring(meter->GetX());
-			if (strParser.ConsumeRest(L"Y")) return fmt::to_wstring(meter->GetY());
-			if (strParser.ConsumeRest(L"W")) return fmt::to_wstring(meter->GetW());
-			if (strParser.ConsumeRest(L"H")) return fmt::to_wstring(meter->GetH());
-			if (strParser.ConsumeRest(L"XW")) return fmt::to_wstring(meter->GetX() + meter->GetW());
-			if (strParser.ConsumeRest(L"YH")) return fmt::to_wstring(meter->GetY() + meter->GetH());
+			if (strParser.ConsumeRest(USTR("X"))) return fmt::to_wstring(meter->GetX());
+			if (strParser.ConsumeRest(USTR("Y"))) return fmt::to_wstring(meter->GetY());
+			if (strParser.ConsumeRest(USTR("W"))) return fmt::to_wstring(meter->GetW());
+			if (strParser.ConsumeRest(USTR("H"))) return fmt::to_wstring(meter->GetH());
+			if (strParser.ConsumeRest(USTR("XW"))) return fmt::to_wstring(meter->GetX() + meter->GetW());
+			if (strParser.ConsumeRest(USTR("YH"))) return fmt::to_wstring(meter->GetY() + meter->GetH());
 			return std::nullopt;
 		}
 	}
@@ -311,23 +311,23 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 
 	if (isKeySelector)
 	{
-		if (strParser.ConsumeRest(L"MaxValue"))
+		if (strParser.ConsumeRest(USTR("MaxValue")))
 		{
 			valueType = ValueType::Max;
 		}
-		else if (strParser.ConsumeRest(L"MinValue"))
+		else if (strParser.ConsumeRest(USTR("MinValue")))
 		{
 			valueType = ValueType::Min;
 		}
-		else if (strParser.ConsumeRest(L"EscapeRegExp"))
+		else if (strParser.ConsumeRest(USTR("EscapeRegExp")))
 		{
 			valueType = ValueType::EscapeRegExp;
 		}
-		else if (strParser.ConsumeRest(L"EncodeUrl"))
+		else if (strParser.ConsumeRest(USTR("EncodeUrl")))
 		{
 			valueType = ValueType::EncodeUrl;
 		}
-		else if (strParser.ConsumeRest(L"TimeStamp"))
+		else if (strParser.ConsumeRest(USTR("TimeStamp")))
 		{
 			valueType = ValueType::TimeStamp;
 		}
@@ -362,16 +362,16 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 	}
 	else
 	{
-		const size_t keyColonPos = section.find_last_of(L':');
+		const size_t keyColonPos = section.find_last_of(USTR(':'));
 		if (keyColonPos != UStringView::npos)
 		{
 			const UStringView keySelector = section.substr(keyColonPos + 1);
-			if (StringUtil::EqualsIgnoreCase(keySelector, L"MaxValue"))
+			if (StringUtil::EqualsIgnoreCase(keySelector, USTR("MaxValue")))
 			{
 				valueType = ValueType::Max;
 				section = section.substr(0, keyColonPos);
 			}
-			else if (StringUtil::EqualsIgnoreCase(keySelector, L"MinValue"))
+			else if (StringUtil::EqualsIgnoreCase(keySelector, USTR("MinValue")))
 			{
 				valueType = ValueType::Min;
 				section = section.substr(0, keyColonPos);
@@ -384,13 +384,13 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 	{
 		if (valueType == ValueType::EscapeRegExp)
 		{
-			UString value(measure->GetStringValue().value_or(L""));
+			UString value(measure->GetStringValue().value_or(USTR("")));
 			StringUtil::EscapeRegExp(value);
 			return value;
 		}
 		else if (valueType == ValueType::EncodeUrl)
 		{
-			UString value(measure->GetStringValue().value_or(L""));
+			UString value(measure->GetStringValue().value_or(USTR("")));
 			StringUtil::EncodeUrl(value);
 			return value;
 		}
@@ -401,9 +401,9 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 		}
 
 		int scale = 1;
-		const bool hasDecimals = strParser.Remaining().find(L',') != UStringView::npos;
+		const bool hasDecimals = strParser.Remaining().find(USTR(',')) != UStringView::npos;
 		bool parseDecimals = false;
-		if (strParser.Consume(L'%'))  // Percentual
+		if (strParser.Consume(USTR('%')))  // Percentual
 		{
 			if (valueType == ValueType::Max || valueType == ValueType::Min)
 			{
@@ -413,7 +413,7 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 
 			valueType = ValueType::Percentual;
 		}
-		else if (strParser.Consume(L'/'))  // Scale
+		else if (strParser.Consume(USTR('/')))  // Scale
 		{
 			scale = strParser.ConsumeInt(StringParser::SkipWhitespace).value_or(0);
 			if (scale == 0)
@@ -437,7 +437,7 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 		bool decimalsSpecified = false;
 		if (hasDecimals)
 		{
-			strParser.ConsumeUntil(L',');
+			strParser.ConsumeUntil(USTR(','));
 			strParser.ConsumeWhitespace();
 			decimalsSpecified = !strParser.IsConsumed();
 			if (decimalsSpecified) decimals = strParser.ConsumeInt().value_or(0);
@@ -473,12 +473,12 @@ std::optional<UString> ConfigParser::GetCurrentConfigVariable(UStringView variab
 	if (!m_Skin) return std::nullopt;
 
 	auto strParser = StringParser(variableStr);
-	if (!strParser.Consume(L"CURRENTCONFIG")) return std::nullopt;
-	if (strParser.ConsumeRest(L"X")) return fmt::to_wstring(m_Skin->GetPositionAsVirtualized().x);
-	if (strParser.ConsumeRest(L"Y")) return fmt::to_wstring(m_Skin->GetPositionAsVirtualized().y);
-	if (strParser.ConsumeRest(L"WIDTH")) return fmt::to_wstring(m_Skin->GetCurrentConfigW());
-	if (strParser.ConsumeRest(L"HEIGHT")) return fmt::to_wstring(m_Skin->GetCurrentConfigH());
-	if (strParser.ConsumeRest(L"ZPOS")) return fmt::to_wstring((int)m_Skin->GetWindowZPosition());
+	if (!strParser.Consume(USTR("CURRENTCONFIG"))) return std::nullopt;
+	if (strParser.ConsumeRest(USTR("X"))) return fmt::to_wstring(m_Skin->GetPositionAsVirtualized().x);
+	if (strParser.ConsumeRest(USTR("Y"))) return fmt::to_wstring(m_Skin->GetPositionAsVirtualized().y);
+	if (strParser.ConsumeRest(USTR("WIDTH"))) return fmt::to_wstring(m_Skin->GetCurrentConfigW());
+	if (strParser.ConsumeRest(USTR("HEIGHT"))) return fmt::to_wstring(m_Skin->GetCurrentConfigH());
+	if (strParser.ConsumeRest(USTR("ZPOS"))) return fmt::to_wstring((int)m_Skin->GetWindowZPosition());
 
 	return std::nullopt;
 }
@@ -489,33 +489,33 @@ std::optional<UString> ConfigParser::GetDollarSkinVariable(UStringView variableS
 	if (!m_Skin) return std::nullopt;
 
 	auto strParser = StringParser(variableStr);
-	if (!strParser.Consume(L"Skin")) return std::nullopt;
+	if (!strParser.Consume(USTR("Skin"))) return std::nullopt;
 
-	if (strParser.ConsumeRest(L"X")) return fmt::to_wstring(m_Skin->GetPositionAsVirtualized().x);
-	if (strParser.ConsumeRest(L"Y")) return fmt::to_wstring(m_Skin->GetPositionAsVirtualized().y);
-	if (strParser.ConsumeRest(L"W")) return fmt::to_wstring(m_Skin->GetCurrentConfigW());
-	if (strParser.ConsumeRest(L"H")) return fmt::to_wstring(m_Skin->GetCurrentConfigH());
+	if (strParser.ConsumeRest(USTR("X"))) return fmt::to_wstring(m_Skin->GetPositionAsVirtualized().x);
+	if (strParser.ConsumeRest(USTR("Y"))) return fmt::to_wstring(m_Skin->GetPositionAsVirtualized().y);
+	if (strParser.ConsumeRest(USTR("W"))) return fmt::to_wstring(m_Skin->GetCurrentConfigW());
+	if (strParser.ConsumeRest(USTR("H"))) return fmt::to_wstring(m_Skin->GetCurrentConfigH());
 
-	if (strParser.Consume(L"Physical"))
+	if (strParser.Consume(USTR("Physical")))
 	{
-		if (strParser.ConsumeRest(L"X")) return fmt::to_wstring(m_Skin->GetPositionAsPhysical().x);
-		if (strParser.ConsumeRest(L"Y")) return fmt::to_wstring(m_Skin->GetPositionAsPhysical().y);
-		if (strParser.ConsumeRest(L"W")) return fmt::to_wstring(m_Skin->GetPhysicalWindowW());
-		if (strParser.ConsumeRest(L"H")) return fmt::to_wstring(m_Skin->GetPhysicalWindowH());
+		if (strParser.ConsumeRest(USTR("X"))) return fmt::to_wstring(m_Skin->GetPositionAsPhysical().x);
+		if (strParser.ConsumeRest(USTR("Y"))) return fmt::to_wstring(m_Skin->GetPositionAsPhysical().y);
+		if (strParser.ConsumeRest(USTR("W"))) return fmt::to_wstring(m_Skin->GetPhysicalWindowW());
+		if (strParser.ConsumeRest(USTR("H"))) return fmt::to_wstring(m_Skin->GetPhysicalWindowH());
 		return std::nullopt;
 	}
 
-	if (strParser.Consume(L"Zoomed"))
+	if (strParser.Consume(USTR("Zoomed")))
 	{
-		if (strParser.ConsumeRest(L"W")) return fmt::to_wstring(m_Skin->GetZoomedWindowW());
-		if (strParser.ConsumeRest(L"H")) return fmt::to_wstring(m_Skin->GetZoomedWindowH());
+		if (strParser.ConsumeRest(USTR("W"))) return fmt::to_wstring(m_Skin->GetZoomedWindowW());
+		if (strParser.ConsumeRest(USTR("H"))) return fmt::to_wstring(m_Skin->GetZoomedWindowH());
 		return std::nullopt;
 	}
 
-	if (strParser.ConsumeRest(L"ZPos")) return fmt::to_wstring((int)m_Skin->GetWindowZPosition());
-	if (strParser.ConsumeRest(L"DpiFactor")) return fmt::format(L"{0:.5g}", m_Skin->GetDpiScale());
-	if (strParser.ConsumeRest(L"ZoomFactor")) return fmt::format(L"{0:.5g}", m_Skin->GetZoomScale());
-	if (strParser.ConsumeRest(L"Visible")) return m_Skin->IsWindowUnoccluded() ? L"1" : L"0";
+	if (strParser.ConsumeRest(USTR("ZPos"))) return fmt::to_wstring((int)m_Skin->GetWindowZPosition());
+	if (strParser.ConsumeRest(USTR("DpiFactor"))) return fmt::format(USTR("{0:.5g}"), m_Skin->GetDpiScale());
+	if (strParser.ConsumeRest(USTR("ZoomFactor"))) return fmt::format(USTR("{0:.5g}"), m_Skin->GetZoomScale());
+	if (strParser.ConsumeRest(USTR("Visible"))) return m_Skin->IsWindowUnoccluded() ? USTR("1") : USTR("0");
 
 	return std::nullopt;
 }
@@ -528,21 +528,21 @@ std::optional<UString> ConfigParser::GetDollarDisplayVariable(UStringView variab
 	if (monitors.empty()) return std::nullopt;
 
 	auto strParser = StringParser(variableStr);
-	if (!strParser.Consume(L"Display")) return std::nullopt;
+	if (!strParser.Consume(USTR("Display"))) return std::nullopt;
 	auto index = strParser.ConsumeInt();
 
-	const bool device = !index && strParser.Consume(L"Device");
+	const bool device = !index && strParser.Consume(USTR("Device"));
 	if (device) index = strParser.ConsumeInt();
 
-	if (!index && strParser.ConsumeRest(L"Count"))
+	if (!index && strParser.ConsumeRest(USTR("Count")))
 	{
 		return fmt::to_wstring(device ? monitorsInfo.GetDeviceCount() : monitorsInfo.GetDisplayCount());
 	}
 
 	// The virtual screen spans every display, so it takes no index and has no work area.
-	if (!index && !device && strParser.Consume(L"VirtualScreen"))
+	if (!index && !device && strParser.Consume(USTR("VirtualScreen")))
 	{
-		const bool physical = strParser.Consume(L"Physical");
+		const bool physical = strParser.Consume(USTR("Physical"));
 		return GetRectComponent(strParser, physical ? monitorsInfo.virtualScreen : monitorsInfo.logicalVirtualScreen);
 	}
 
@@ -552,12 +552,12 @@ std::optional<UString> ConfigParser::GetDollarDisplayVariable(UStringView variab
 		m_Skin ? monitorsInfo.GetForWindow(m_Skin->GetWindow()) : monitorsInfo.GetByDeviceNumber(monitorsInfo.primary);
 	if (!monitor) monitor = &s_EmptyMonitor;
 
-	if (strParser.ConsumeRest(L"Name")) return device ? monitor->deviceName : monitor->monitorName;
-	if (strParser.ConsumeRest(L"Number")) return fmt::to_wstring(device ? monitor->deviceNumber : monitor->displayNumber);
-	if (strParser.ConsumeRest(L"DpiFactor")) return fmt::format(L"{0:.5g}", (double)monitor->dpi / USER_DEFAULT_SCREEN_DPI);
+	if (strParser.ConsumeRest(USTR("Name"))) return device ? monitor->deviceName : monitor->monitorName;
+	if (strParser.ConsumeRest(USTR("Number"))) return fmt::to_wstring(device ? monitor->deviceNumber : monitor->displayNumber);
+	if (strParser.ConsumeRest(USTR("DpiFactor"))) return fmt::format(USTR("{0:.5g}"), (double)monitor->dpi / USER_DEFAULT_SCREEN_DPI);
 
-	const bool work = strParser.Consume(L"WorkArea");
-	const bool physical = strParser.Consume(L"Physical");
+	const bool work = strParser.Consume(USTR("WorkArea"));
+	const bool physical = strParser.Consume(USTR("Physical"));
 	const auto& rect =
 		work ?
 		(physical ? monitor->work : monitor->logicalWork) :
@@ -590,14 +590,14 @@ std::optional<UString> ConfigParser::GetMonitorVariable(UStringView variableStr,
 	MonitorArea area = MonitorArea::Screen;
 	MonitorComponent component = MonitorComponent::X;
 
-	if (strParser.Consume(L'P'))
+	if (strParser.Consume(USTR('P')))
 	{
-		if (strParser.Consume(L"WORKAREA"))
+		if (strParser.Consume(USTR("WORKAREA")))
 		{
 			primary = true;
 			area = MonitorArea::Work;
 		}
-		else if (strParser.Consume(L"SCREENAREA"))
+		else if (strParser.Consume(USTR("SCREENAREA")))
 		{
 			primary = true;
 			area = MonitorArea::Screen;
@@ -607,15 +607,15 @@ std::optional<UString> ConfigParser::GetMonitorVariable(UStringView variableStr,
 			return std::nullopt;
 		}
 	}
-	else if (strParser.Consume(L"VSCREENAREA"))
+	else if (strParser.Consume(USTR("VSCREENAREA")))
 	{
 		area = MonitorArea::VirtualScreen;
 	}
-	else if (strParser.Consume(L"WORKAREA"))
+	else if (strParser.Consume(USTR("WORKAREA")))
 	{
 		area = MonitorArea::Work;
 	}
-	else if (strParser.Consume(L"SCREENAREA"))
+	else if (strParser.Consume(USTR("SCREENAREA")))
 	{
 		area = MonitorArea::Screen;
 	}
@@ -624,19 +624,19 @@ std::optional<UString> ConfigParser::GetMonitorVariable(UStringView variableStr,
 		return std::nullopt;
 	}
 
-	if (strParser.Consume(L"X"))
+	if (strParser.Consume(USTR("X")))
 	{
 		component = MonitorComponent::X;
 	}
-	else if (strParser.Consume(L"Y"))
+	else if (strParser.Consume(USTR("Y")))
 	{
 		component = MonitorComponent::Y;
 	}
-	else if (strParser.Consume(L"WIDTH"))
+	else if (strParser.Consume(USTR("WIDTH")))
 	{
 		component = MonitorComponent::Width;
 	}
-	else if (strParser.Consume(L"HEIGHT"))
+	else if (strParser.Consume(USTR("HEIGHT")))
 	{
 		component = MonitorComponent::Height;
 	}
@@ -645,7 +645,7 @@ std::optional<UString> ConfigParser::GetMonitorVariable(UStringView variableStr,
 		return std::nullopt;
 	}
 
-	if (strParser.Consume(L'@'))
+	if (strParser.Consume(USTR('@')))
 	{
 		if (primary || area == MonitorArea::VirtualScreen) return std::nullopt;
 
@@ -746,7 +746,7 @@ std::optional<UString> ConfigParser::GetMonitorVariable(UStringView variableStr,
 
 const WCHAR* ConfigParser::GetVariableSpecialChars(bool withBracket) const
 {
-	const WCHAR* specialChars = m_SyntaxVersion < 2 ? L"[%#" : L"[#";
+	const WCHAR* specialChars = m_SyntaxVersion < 2 ? USTR("[%#") : USTR("[#");
 	if (!withBracket) ++specialChars;
 	return specialChars;
 }
@@ -775,10 +775,10 @@ bool ConfigParser::ReplaceVariables(UString& result, Section* currentSection, Mo
 	}
 
 	// Check for old-style variables (#VAR#)
-	constexpr UStringView currentSectionVariable = L"[#CURRENTSECTION]";
+	constexpr UStringView currentSectionVariable = USTR("[#CURRENTSECTION]");
 	size_t start = specialPos;
 	size_t end = 0;
-	while ((start = result.find(L'#', start)) != UString::npos)
+	while ((start = result.find(USTR('#'), start)) != UString::npos)
 	{
 		// This is a backward-compatibility hack for actions, which need [#CURRENTSECTION] even when
 		// section-variable replacement is disabled. The token has only one '#', so handle it before
@@ -799,11 +799,11 @@ bool ConfigParser::ReplaceVariables(UString& result, Section* currentSection, Mo
 		}
 
 		size_t si = start + 1;
-		end = result.find(L'#', si);
+		end = result.find(USTR('#'), si);
 		if (end == UString::npos) break;
 
 		size_t ei = end - 1;
-		if (si != ei && result[si] == L'*' && result[ei] == L'*')
+		if (si != ei && result[si] == USTR('*') && result[ei] == USTR('*'))
 		{
 			result.erase(ei, 1);
 			result.erase(si, 1);
@@ -835,7 +835,7 @@ bool ConfigParser::ReplaceMeasures(UString& result)
 
 bool ConfigParser::ReplaceMeasures(UString& result, Section* currentSection, MonitorVariableMode monitorVariableMode)
 {
-	size_t start = result.find(L'[');
+	size_t start = result.find(USTR('['));
 	if (start == UString::npos) return false;
 
 	// Check for new-style measures (and section variables) [&Measure], [&Meter]
@@ -843,20 +843,20 @@ bool ConfigParser::ReplaceMeasures(UString& result, Section* currentSection, Mon
 	bool replaced = ExpandSectionVariables(result, currentSection, monitorVariableMode, VariableExpandMode::AllKeys, nullptr, 0, start);
 
 	// Check for old-style measures and section variables. [Measure], [Meter:X], etc.
-	while ((start = result.find(L'[', start)) != UString::npos)
+	while ((start = result.find(USTR('['), start)) != UString::npos)
 	{
 		size_t si = start + 1;
-		size_t end = result.find(L']', si);
+		size_t end = result.find(USTR(']'), si);
 		if (end == UString::npos)
 		{
 			break;
 		}
 
-		size_t next = result.find(L'[', si);
+		size_t next = result.find(USTR('['), si);
 		if (next == UString::npos || end < next)
 		{
 			size_t ei = end - 1;
-			if (si != ei && result[si] == L'*' && result[ei] == L'*')
+			if (si != ei && result[si] == USTR('*') && result[ei] == USTR('*'))
 			{
 				result.erase(ei, 1);
 				result.erase(si, 1);
@@ -918,23 +918,23 @@ bool ConfigParser::ExpandSectionVariables(UString& str, Section* currentSection,
 
 	bool replaced = false;
 
-	Logger::Entry delayedLogEntry = { Logger::Level::Debug, L"", L"", L"" };
+	Logger::Entry delayedLogEntry = { Logger::Level::Debug, USTR(""), USTR(""), USTR("") };
 
 	// Find the innermost section variable(s) first, then move outward (working left to right)
 	size_t end = start;
-	while ((end = str.find(L']', end)) != UString::npos)
+	while ((end = str.find(USTR(']'), end)) != UString::npos)
 	{
 		bool found = false;
 
 		const size_t ei = end - 1;
 		size_t start = end;
-		while (start != 0 && (start = str.rfind(L'[', start - 1)) != UString::npos)
+		while (start != 0 && (start = str.rfind(USTR('['), start - 1)) != UString::npos)
 		{
 			found = false;
 			size_t si = start + 2;  // Start index where escaped variable "should" be: [ *   *]
 
 			// Check for escaped variables first, if found, skip to the next variable
-			if (si != ei && str[si] == L'*' && str[ei] == L'*')
+			if (si != ei && str[si] == USTR('*') && str[ei] == USTR('*'))
 			{
 				// Normally we remove the *'s for escaped variable names here, however mouse actions
 				// are parsed before being sent to the command handler where the rest of the
@@ -973,9 +973,9 @@ bool ConfigParser::ExpandSectionVariables(UString& str, Section* currentSection,
 					}
 					else if (ContainsKeyedSectionVariable(value))
 					{
-						const WCHAR* sectionName = currentSection ? currentSection->GetOriginalName().c_str() : L"";
+						const WCHAR* sectionName = currentSection ? currentSection->GetOriginalName().c_str() : USTR("");
 						LogErrorSF(m_Skin, sectionName,
-							L"Parsing Error: Maximum variable recursion depth reached (%i) in string: %s", maxRecursionDepth, value.c_str());
+							USTR("Parsing Error: Maximum variable recursion depth reached (%i) in string: %s"), maxRecursionDepth, value.c_str());
 					}
 				}
 
@@ -1068,7 +1068,7 @@ bool ConfigParser::ExpandSectionVariables(UString& str, Section* currentSection,
 			else if (keyType == VariableType::Backslash)
 			{
 				int base = 10;
-				if (variable[0] == L'x' || variable[0] == L'X')
+				if (variable[0] == USTR('x') || variable[0] == USTR('X'))
 				{
 					base = 16;
 					variable.remove_prefix(1);
@@ -1079,7 +1079,7 @@ bool ConfigParser::ExpandSectionVariables(UString& str, Section* currentSection,
 				WCHAR* pch = nullptr;
 				errno = 0;
 				long ch = wcstol(variableStr.c_str(), &pch, base);
-				if (pch == nullptr || *pch != L'\0' || errno == ERANGE || ch <= 0L || ch >= 0xFFFE)
+				if (pch == nullptr || *pch != USTR('\0') || errno == ERANGE || ch <= 0L || ch >= 0xFFFE)
 				{
 					// Invalid character
 					break;
@@ -1095,7 +1095,7 @@ bool ConfigParser::ExpandSectionVariables(UString& str, Section* currentSection,
 			// Since custom script/plugin functions can accept single brackets as parameters, it is possible that
 			// the nested variable parser can produce errors when determining function names. Reset any delayed
 			// messages if the variable at the starting position was found.
-			delayedLogEntry = { Logger::Level::Debug, L"", L"", L"" };
+			delayedLogEntry = { Logger::Level::Debug, USTR(""), USTR(""), USTR("") };
 		}
 
 		++end;	// Check for the next "end" bracket after the current ending bracket
@@ -1112,7 +1112,7 @@ bool ConfigParser::ExpandSectionVariables(UString& str, Section* currentSection,
 bool ConfigParser::ContainsKeyedSectionVariable(const UString& str)
 {
 	size_t pos = 0;
-	while ((pos = str.find(L'[', pos)) != UString::npos)
+	while ((pos = str.find(USTR('['), pos)) != UString::npos)
 	{
 		++pos;
 		if (pos >= str.length()) break;
@@ -1135,13 +1135,13 @@ std::optional<UString> ConfigParser::GetDollarInputVariable(UStringView variable
 	if (!section || section->GetTypeID() != TypeID<MeterTextEdit>()) return std::nullopt;
 
 	StringParser strParser(variable);
-	if (!strParser.Consume(L"Input")) return std::nullopt;
+	if (!strParser.Consume(USTR("Input"))) return std::nullopt;
 
 	// An optional ":MatchN" selects a group of the InputFilter pattern.
 	int group = 0;
 	if (!strParser.IsConsumed())
 	{
-		if (!strParser.Consume(L':') || !strParser.Consume(L"Match")) return std::nullopt;
+		if (!strParser.Consume(USTR(':')) || !strParser.Consume(USTR("Match"))) return std::nullopt;
 
 		const auto index = strParser.ConsumeRestInt();
 		if (!index.has_value() || *index < 0) return std::nullopt;
@@ -1158,7 +1158,7 @@ UString ConfigParser::GetDollarMouseVariable(UStringView variable, Meter* meter)
 {
 	UString result;
 	StringParser strParser(variable);
-	if (!strParser.Consume(L"Mouse")) return result;
+	if (!strParser.Consume(USTR("Mouse"))) return result;
 
 	WCHAR buffer[16] = { 0 };
 	POINT pt = { 0 };
@@ -1168,10 +1168,10 @@ UString ConfigParser::GetDollarMouseVariable(UStringView variable, Meter* meter)
 		pt = m_Skin->PhysicalToRelativeLogical(pt);
 	}
 
-	if (strParser.Consume(L"X"))
+	if (strParser.Consume(USTR("X")))
 	{
 		int xOffset = meter ? meter->GetX() : 0;
-		if (strParser.ConsumeRest(L":%"))
+		if (strParser.ConsumeRest(USTR(":%")))
 		{
 			double width = (meter ? meter->GetW() : m_Skin->GetW());
 			xOffset = (int)(((pt.x - xOffset + 1) / width) * 100.0);
@@ -1184,10 +1184,10 @@ UString ConfigParser::GetDollarMouseVariable(UStringView variable, Meter* meter)
 			result = buffer;
 		}
 	}
-	else if (strParser.Consume(L"Y"))
+	else if (strParser.Consume(USTR("Y")))
 	{
 		int yOffset = meter ? meter->GetY() : 0;
-		if (strParser.ConsumeRest(L":%"))
+		if (strParser.ConsumeRest(USTR(":%")))
 		{
 			double width = (meter ? meter->GetH() : m_Skin->GetH());
 			yOffset = (int)(((pt.y - yOffset + 1) / width) * 100.0);
@@ -1314,7 +1314,7 @@ const UString& ConfigParser::ReadStringInternal(OptionReader& reader, IniOptionI
 
 size_t ConfigParser::MatchEnumOption(OptionReader& reader, IniOptionID option, const WCHAR* const* names, size_t count, size_t stride, UStringView optionName)
 {
-	const auto* value = ReadString(reader, option, L"").c_str();
+	const auto* value = ReadString(reader, option, USTR("")).c_str();
 	if (!*value) return count;
 
 	for (size_t i = 0; i < count; ++i)
@@ -1384,12 +1384,12 @@ Meter* ConfigParser::GetMeter(UStringView name)
 
 int ConfigParser::ReadInt(OptionReader& reader, IniOptionID option, int defValue, UStringView optionName)
 {
-	const UString& result = ReadString(reader, option, L"");
+	const UString& result = ReadString(reader, option, USTR(""));
 
 	if (!reader.GetLastDefaultUsed())
 	{
 		const WCHAR* str = result.c_str();
-		if (*str == L'(')
+		if (*str == USTR('('))
 		{
 			double dblValue = 0.0;
 			const WCHAR* errMsg = GetMathParser().CheckedParse(str, &dblValue);
@@ -1416,12 +1416,12 @@ int ConfigParser::ReadInt(OptionReader& reader, IniOptionID option, int defValue
 
 uint32_t ConfigParser::ReadUInt(OptionReader& reader, IniOptionID option, uint32_t defValue, UStringView optionName)
 {
-	const UString& result = ReadString(reader, option, L"");
+	const UString& result = ReadString(reader, option, USTR(""));
 
 	if (!reader.GetLastDefaultUsed())
 	{
 		const WCHAR* str = result.c_str();
-		if (*str == L'(')
+		if (*str == USTR('('))
 		{
 			double dblValue = 0.0;
 			const WCHAR* errMsg = GetMathParser().CheckedParse(str, &dblValue);
@@ -1448,12 +1448,12 @@ uint32_t ConfigParser::ReadUInt(OptionReader& reader, IniOptionID option, uint32
 
 uint64_t ConfigParser::ReadUInt64(OptionReader& reader, IniOptionID option, uint64_t defValue, UStringView optionName)
 {
-	const UString& result = ReadString(reader, option, L"");
+	const UString& result = ReadString(reader, option, USTR(""));
 
 	if (!reader.GetLastDefaultUsed())
 	{
 		const WCHAR* str = result.c_str();
-		if (*str == L'(')
+		if (*str == USTR('('))
 		{
 			double dblValue = 0.0;
 			const WCHAR* errMsg = GetMathParser().CheckedParse(str, &dblValue);
@@ -1480,13 +1480,13 @@ uint64_t ConfigParser::ReadUInt64(OptionReader& reader, IniOptionID option, uint
 
 double ConfigParser::ReadFloat(OptionReader& reader, IniOptionID option, double defValue, UStringView optionName)
 {
-	const UString& result = ReadString(reader, option, L"");
+	const UString& result = ReadString(reader, option, USTR(""));
 
 	if (!reader.GetLastDefaultUsed())
 	{
 		double value = 0.0;
 		const WCHAR* str = result.c_str();
-		if (*str == L'(')
+		if (*str == USTR('('))
 		{
 			const WCHAR* errMsg = GetMathParser().CheckedParse(str, &value);
 			if (!errMsg)
@@ -1514,7 +1514,7 @@ double ConfigParser::ReadFloat(OptionReader& reader, IniOptionID option, double 
 bool ConfigParser::ParseFormula(UStringView formula, double* resultValue)
 {
 	// Formulas must be surrounded by parenthesis
-	if (!formula.empty() && formula.front() == L'(' && formula.back() == L')')
+	if (!formula.empty() && formula.front() == USTR('(') && formula.back() == USTR(')'))
 	{
 		const WCHAR* errMsg = GetMathParser().CheckedParse(formula, resultValue);
 		if (errMsg != nullptr)
@@ -1536,7 +1536,7 @@ UString ConfigParser::ParseFormulaWithModifiers(const UString& formula)
 	UString modifiers;
 	double value = 0.0;
 
-	const size_t pos = formula.find_last_of(L')');
+	const size_t pos = formula.find_last_of(USTR(')'));
 	if (pos != UString::npos)
 	{
 		modifiers = formula.substr(pos + 1);  // can be empty!
@@ -1555,21 +1555,21 @@ UString ConfigParser::ParseFormulaWithModifiers(const UString& formula)
 
 Gfx::Color ConfigParser::ReadColor(OptionReader& reader, IniOptionID option, const Gfx::Color& defValue)
 {
-	const UString& result = ReadString(reader, option, L"");
+	const UString& result = ReadString(reader, option, USTR(""));
 
 	return (reader.GetLastDefaultUsed() || result.empty()) ? defValue : ParseColor(result.c_str());
 }
 
 Gfx::Rect ConfigParser::ReadRect(OptionReader& reader, IniOptionID option, const Gfx::Rect& defValue)
 {
-	const UString& result = ReadString(reader, option, L"");
+	const UString& result = ReadString(reader, option, USTR(""));
 
 	return reader.GetLastDefaultUsed() ? defValue : ParseRect(result.c_str());
 }
 
 RECT ConfigParser::ReadRECT(OptionReader& reader, IniOptionID option, const RECT& defValue)
 {
-	const UString& result = ReadString(reader, option, L"");
+	const UString& result = ReadString(reader, option, USTR(""));
 
 	RECT r = { 0 };
 	if (reader.GetLastDefaultUsed())
@@ -1650,7 +1650,7 @@ void ConfigParser::ReadIniFile(const UString& iniFile, LPCTSTR skinSection, int 
 	const auto text = IniFile::ReadFileText(iniFile);
 	if (!text)
 	{
-		LogErrorF(m_Skin, L"Unable to read file: %s", iniFile.c_str());
+		LogErrorF(m_Skin, USTR("Unable to read file: %s"), iniFile.c_str());
 		return;
 	}
 
@@ -1660,7 +1660,7 @@ void ConfigParser::ReadIniFile(const UString& iniFile, LPCTSTR skinSection, int 
 		m_IniFiles.push_back(iniFile);
 	}
 
-	if (GetRainmeter().GetDebug()) LogDebugF(m_Skin, L"Reading file: %s", iniFile.c_str());
+	if (GetRainmeter().GetDebug()) LogDebugF(m_Skin, USTR("Reading file: %s"), iniFile.c_str());
 
 	// Walked twice, because every section has to be registered before any key is read, and an
 	// @Include is a key. That is what puts an included file's sections between the section holding
@@ -1674,7 +1674,7 @@ void ConfigParser::ReadIniFile(const UString& iniFile, LPCTSTR skinSection, int 
 		sectionCount = 2;
 		if (depth == 0)
 		{
-			m_SectionNames.push_back(L"Rainmeter");
+			m_SectionNames.push_back(USTR("Rainmeter"));
 			m_SectionNames.push_back(skinSection);
 		}
 	}
@@ -1758,7 +1758,7 @@ void ConfigParser::ReadIniFile(const UString& iniFile, LPCTSTR skinSection, int 
 			// Only the first of duplicate options can be read.
 			if (!sectionOptions.insert(optionID).second) return;
 
-			if (option.length() >= 8 && _wcsnicmp(option.data(), L"@Include", 8) == 0)
+			if (option.length() >= 8 && _wcsnicmp(option.data(), USTR("@Include"), 8) == 0)
 			{
 				if (value.empty()) return;
 

@@ -116,7 +116,7 @@ public:
 		size_t pos = 0;
 		while (pos < text.length())
 		{
-			size_t lineEnd = text.find_first_of(L"\r\n", pos);
+			size_t lineEnd = text.find_first_of(USTR("\r\n"), pos);
 			if (lineEnd == UStringView::npos) lineEnd = text.length();
 
 			UStringView line = Trim(text.substr(pos, lineEnd - pos));
@@ -124,10 +124,10 @@ public:
 			// CR, LF and CRLF all end a line and can be mixed freely within one file. 0x1A is not
 			// an end of file marker, and U+2028 and U+0085 are not line breaks.
 			pos = lineEnd + 1;
-			if (pos < text.length() && text[lineEnd] == L'\r' && text[pos] == L'\n') ++pos;
+			if (pos < text.length() && text[lineEnd] == USTR('\r') && text[pos] == USTR('\n')) ++pos;
 
 			// A ';' comment line is dropped completely, and '#' is not a comment character at all.
-			if (line.empty() || line[0] == L';') continue;
+			if (line.empty() || line[0] == USTR(';')) continue;
 
 			UStringView section;
 			if (ParseSection(line, section))

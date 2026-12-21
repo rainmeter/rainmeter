@@ -116,19 +116,19 @@ void Logger::WriteToLogFile(const Entry& entry)
 #endif
 
 	const WCHAR* levelSz =
-		(entry.level == Level::Error) ? L"ERRO" :
-		(entry.level == Level::Warning) ? L"WARN" :
-		(entry.level == Level::Notice) ? L"NOTE" :
-		L"DBUG";
+		(entry.level == Level::Error) ? USTR("ERRO") :
+		(entry.level == Level::Warning) ? USTR("WARN") :
+		(entry.level == Level::Notice) ? USTR("NOTE") :
+		USTR("DBUG");
 
 	UString message = levelSz;
-	message += L" (";
+	message += USTR(" (");
 	message.append(entry.timestamp);
-	message += L") ";
+	message += USTR(") ");
 	message += entry.source;
-	message += L": ";
+	message += USTR(": ");
 	message += entry.message;
-	message += L'\n';
+	message += USTR('\n');
 
 #ifdef _DEBUG
 	_RPTW0(_CRT_WARN, message.c_str());
@@ -250,12 +250,12 @@ UString GetSectionSourceString(Section* section)
 		if (skin)
 		{
 			source = skin->GetSkinPath();
-			source += L" - ";
+			source += USTR(" - ");
 		}
 
-		source += L'[';
+		source += USTR('[');
 		source += section->GetOriginalName();
-		source += L']';
+		source += USTR(']');
 	}
 	return source;
 }
@@ -290,9 +290,9 @@ void Logger::LogSkinSVF(Logger::Level level, Skin* skin, const WCHAR* section, c
 		source = skin->GetSkinPath();
 		if (section)
 		{
-			source += L" - [";
+			source += USTR(" - [");
 			source += section;
-			source += L']';
+			source += USTR(']');
 		}
 	}
 	GetLogger().LogVF(level, source.c_str(), format, args);

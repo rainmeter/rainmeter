@@ -13,21 +13,21 @@ namespace {
 
 constexpr ConfigParser::EnumOption<MOUSECURSOR> g_Cursors[] =
 {
-	{ L"ARROW", MOUSECURSOR_ARROW },
-	{ L"HAND", MOUSECURSOR_HAND },
-	{ L"TEXT", MOUSECURSOR_TEXT },
-	{ L"HELP", MOUSECURSOR_HELP },
-	{ L"BUSY", MOUSECURSOR_BUSY },
-	{ L"CROSS", MOUSECURSOR_CROSS },
-	{ L"PEN", MOUSECURSOR_PEN },
-	{ L"NO", MOUSECURSOR_NO },
-	{ L"SIZE_ALL", MOUSECURSOR_SIZE_ALL },
-	{ L"SIZE_NESW", MOUSECURSOR_SIZE_NESW },
-	{ L"SIZE_NS", MOUSECURSOR_SIZE_NS },
-	{ L"SIZE_NWSE", MOUSECURSOR_SIZE_NWSE },
-	{ L"SIZE_WE", MOUSECURSOR_SIZE_WE },
-	{ L"UPARROW", MOUSECURSOR_UPARROW },
-	{ L"WAIT", MOUSECURSOR_WAIT },
+	{ USTR("ARROW"), MOUSECURSOR_ARROW },
+	{ USTR("HAND"), MOUSECURSOR_HAND },
+	{ USTR("TEXT"), MOUSECURSOR_TEXT },
+	{ USTR("HELP"), MOUSECURSOR_HELP },
+	{ USTR("BUSY"), MOUSECURSOR_BUSY },
+	{ USTR("CROSS"), MOUSECURSOR_CROSS },
+	{ USTR("PEN"), MOUSECURSOR_PEN },
+	{ USTR("NO"), MOUSECURSOR_NO },
+	{ USTR("SIZE_ALL"), MOUSECURSOR_SIZE_ALL },
+	{ USTR("SIZE_NESW"), MOUSECURSOR_SIZE_NESW },
+	{ USTR("SIZE_NS"), MOUSECURSOR_SIZE_NS },
+	{ USTR("SIZE_NWSE"), MOUSECURSOR_SIZE_NWSE },
+	{ USTR("SIZE_WE"), MOUSECURSOR_SIZE_WE },
+	{ USTR("UPARROW"), MOUSECURSOR_UPARROW },
+	{ USTR("WAIT"), MOUSECURSOR_WAIT },
 };
 
 HCURSOR GetCursorHandle(MOUSECURSOR cursorType, HCURSOR customCursor)
@@ -185,7 +185,7 @@ void Mouse::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader
 	const bool defaultState = isSkinLevel ? true : m_Skin->GetMouse().GetCursorState();
 	m_CursorState = reader.ReadBool<"MouseActionCursor">(defaultState);
 
-	const WCHAR* defaultMouseCursor = isSkinLevel ? L"HAND" : L"";
+	const WCHAR* defaultMouseCursor = isSkinLevel ? USTR("HAND") : USTR("");
 	const WCHAR* mouseCursor = reader.ReadString<"MouseActionCursorName">(defaultMouseCursor).c_str();
 
 	auto inheritSkinDefault = [&]()
@@ -195,12 +195,12 @@ void Mouse::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader
 		if (m_CursorType == MOUSECURSOR_CUSTOM)
 		{
 			const auto rainmeterID = IniNameRegistry::InternSection<"Rainmeter">();
-			auto rainmeterScope = parser.GetOptionReader(L"Rainmeter", rainmeterID);
-			mouseCursor = rainmeterScope.ReadString<"MouseActionCursorName">(L"").c_str();
+			auto rainmeterScope = parser.GetOptionReader(USTR("Rainmeter"), rainmeterID);
+			mouseCursor = rainmeterScope.ReadString<"MouseActionCursorName">(USTR("")).c_str();
 		}
 	};
 
-	if (wcschr(mouseCursor, L'.'))
+	if (wcschr(mouseCursor, USTR('.')))
 	{
 		m_CursorType = MOUSECURSOR_CUSTOM;
 	}
@@ -223,13 +223,13 @@ void Mouse::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader
 	if (m_CursorType == MOUSECURSOR_CUSTOM)
 	{
 		UString cursorPath = m_Skin->GetResourcesPath();
-		cursorPath += L"Cursors\\";
+		cursorPath += USTR("Cursors\\");
 		cursorPath += mouseCursor;
 		m_CustomCursor = LoadCursorFromFile(cursorPath.c_str());
 		if (!m_CustomCursor)
 		{
 			m_CursorType = MOUSECURSOR_ARROW;
-			LogErrorF(m_Skin, L"Invalid cursor: %s", cursorPath.c_str());
+			LogErrorF(m_Skin, USTR("Invalid cursor: %s"), cursorPath.c_str());
 		}
 	}
 }
@@ -281,15 +281,15 @@ void Mouse::ReplaceMouseVariables(UString& result) const
 
 	do
 	{
-		start = result.find(L'$', start);
+		start = result.find(USTR('$'), start);
 		if (start != UString::npos)
 		{
 			size_t si = start + 1;
-			end = result.find(L'$', si);
+			end = result.find(USTR('$'), si);
 			if (end != UString::npos)
 			{
 				size_t ei = end - 1;
-				if (si != ei && result[si] == L'*' && result[ei] == L'*')
+				if (si != ei && result[si] == USTR('*') && result[ei] == USTR('*'))
 				{
 					result.erase(ei, 1);
 					result.erase(si, 1);
@@ -403,8 +403,8 @@ bool Mouse::HasAction(uint32_t types, bool enabledOnly) const
 
 const UString& Mouse::GetAction(MOUSEACTION action) const
 {
-	static const UString disabled = L"[]";
-	static const UString empty = L"";
+	static const UString disabled = USTR("[]");
+	static const UString empty = USTR("");
 
 	const auto* mouseAction = GetMouseActionForType(action);
 	if (!mouseAction) return empty;
@@ -429,11 +429,11 @@ const MouseAction* Mouse::GetMouseActionForType(MOUSEACTION type) const
 
 MOUSEACTION Mouse::OptionStringToMouseActions(const UString& options) const
 {
-	if (options == L"*") return MOUSEACTION_ALL;
+	if (options == USTR("*")) return MOUSEACTION_ALL;
 
 	uint32_t result = 0;
 	bool invalid = false;
-	StringParser::ForEachToken(options, L'|', [&](UStringView action)
+	StringParser::ForEachToken(options, USTR('|'), [&](UStringView action)
 	{
 		if (invalid) return;
 

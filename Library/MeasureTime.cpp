@@ -330,32 +330,32 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"Format">(m_Format, L"");
+	reader.ReadString<"Format">(m_Format, USTR(""));
 
-	UString timeStamp = reader.ReadString<"TimeStamp">(L"-1");
-	if (wcsncmp(timeStamp.c_str(), L"DSTStart", 8) == 0)
+	UString timeStamp = reader.ReadString<"TimeStamp">(USTR("-1"));
+	if (wcsncmp(timeStamp.c_str(), USTR("DSTStart"), 8) == 0)
 	{
 		m_TimeStampType = DST_START;
 		ParseYear(timeStamp, 8);
 	}
-	else if (wcsncmp(timeStamp.c_str(), L"DSTEnd", 6) == 0)
+	else if (wcsncmp(timeStamp.c_str(), USTR("DSTEnd"), 6) == 0)
 	{
 		m_TimeStampType = DST_END;
 		ParseYear(timeStamp, 6);
 	}
-	else if (_wcsicmp(timeStamp.c_str(), L"DSTNextStart") == 0)
+	else if (_wcsicmp(timeStamp.c_str(), USTR("DSTNextStart")) == 0)
 	{
 		m_TimeStampType = DST_NEXT_START;
 		m_TimeStamp = DBL_MIN;
 	}
-	else if (_wcsicmp(timeStamp.c_str(), L"DSTNextEnd") == 0)
+	else if (_wcsicmp(timeStamp.c_str(), USTR("DSTNextEnd")) == 0)
 	{
 		m_TimeStampType = DST_NEXT_END;
 		m_TimeStamp = DBL_MIN;
 	}
 	else
 	{
-		UString tsformat = reader.ReadString<"TimeStampFormat">(L"");
+		UString tsformat = reader.ReadString<"TimeStampFormat">(USTR(""));
 		if (tsformat.empty())
 		{
 			m_TimeStamp = parser.ParseDouble(timeStamp.c_str(), -1.0);
@@ -364,8 +364,8 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 				// |TimeStamp| is invalid, measure returns the current time
 				m_TimeStampType = INVALID;
 
-				const WCHAR* timezone = reader.ReadString<"TimeZone">(L"local").c_str();
-				if (_wcsicmp(L"local", timezone) == 0)
+				const WCHAR* timezone = reader.ReadString<"TimeZone">(USTR("local")).c_str();
+				if (_wcsicmp(USTR("local"), timezone) == 0)
 				{
 					m_TimeZone = LOCAL_TIMEZONE;
 				}
@@ -389,35 +389,35 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 			m_TimeStampType = FIXED;
 
 			bool useSystemLocale = false;
-			if (StringUtil::EqualsIgnoreCase(tsformat, L"locale-date"))
+			if (StringUtil::EqualsIgnoreCase(tsformat, USTR("locale-date")))
 			{
-				tsformat = L"%x";
+				tsformat = USTR("%x");
 				useSystemLocale = true;
 			}
-			else if (StringUtil::EqualsIgnoreCase(tsformat, L"locale-time"))
+			else if (StringUtil::EqualsIgnoreCase(tsformat, USTR("locale-time")))
 			{
-				tsformat = L"%X";
+				tsformat = USTR("%X");
 				useSystemLocale = true;
 			}
 
-			const auto& configuredLocale = reader.ReadString<"TimeStampLocale">(L"C");
-			const UStringView locale = useSystemLocale ? L"local" : UStringView(configuredLocale);
+			const auto& configuredLocale = reader.ReadString<"TimeStampLocale">(USTR("C"));
+			const UStringView locale = useSystemLocale ? USTR("local") : UStringView(configuredLocale);
 			const auto result = DateTimeParser::Parse(timeStamp, tsformat, locale);
 			if (!result)
 			{
 				switch (result.error)
 				{
 				case DateTimeParser::ParseError::InvalidLocale:
-					LogErrorF(this, L"Invalid TimeStampLocale: %s", configuredLocale.c_str());
+					LogErrorF(this, USTR("Invalid TimeStampLocale: %s"), configuredLocale.c_str());
 					break;
 				case DateTimeParser::ParseError::InvalidTimeZone:
-					LogErrorF(this, L"Invalid time zone in TimeStamp: %s", timeStamp.c_str());
+					LogErrorF(this, USTR("Invalid time zone in TimeStamp: %s"), timeStamp.c_str());
 					break;
 				case DateTimeParser::ParseError::InvalidDate:
-					LogErrorF(this, L"Parsing error: %s", tsformat.c_str());
+					LogErrorF(this, USTR("Parsing error: %s"), tsformat.c_str());
 					break;
 				default:
-					LogErrorF(this, L"Invalid TimeStampFormat: %s", tsformat.c_str());
+					LogErrorF(this, USTR("Invalid TimeStampFormat: %s"), tsformat.c_str());
 					break;
 				}
 
@@ -435,13 +435,13 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 
 	// Format locale
 	FreeLocale();
-	const WCHAR* formatLocale = reader.ReadString<"FormatLocale">(L"").c_str();
+	const WCHAR* formatLocale = reader.ReadString<"FormatLocale">(USTR("")).c_str();
 	if (*formatLocale)
 	{
-		if (_wcsicmp(formatLocale, L"local") == 0)
+		if (_wcsicmp(formatLocale, USTR("local")) == 0)
 		{
 			// An empty string represents the user's locale, instead of the default "C" locale.
-			m_FormatLocale = _wcreate_locale(LC_TIME, L"");
+			m_FormatLocale = _wcreate_locale(LC_TIME, USTR(""));
 		}
 		else
 		{
@@ -450,7 +450,7 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 
 		if (!m_FormatLocale)
 		{
-			LogErrorF(this, L"Invalid FormatLocale: %s", formatLocale);
+			LogErrorF(this, USTR("Invalid FormatLocale: %s"), formatLocale);
 		}
 	}
 

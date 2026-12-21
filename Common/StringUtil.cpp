@@ -149,7 +149,7 @@ void EncodeUrl(UString& str, bool doReserved, size_t start, size_t length)
 		{
 			char buffer[3];
 			_snprintf_s(buffer, _countof(buffer), "%.2X", ch);
-			utf8[pos] = L'%';
+			utf8[pos] = USTR('%');
 			utf8.insert(pos + 1, buffer);
 			pos += 2;
 		}
@@ -169,7 +169,7 @@ UString TruncateWithEllipsis(UStringView str, size_t maxLength)
 	UString truncated;
 	truncated.reserve(maxLength);
 	truncated.assign(str.substr(0, maxLength - 1));
-	truncated += L"\u2026";
+	truncated += USTR("\u2026");
 	return truncated;
 }
 

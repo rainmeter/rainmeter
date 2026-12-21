@@ -7,7 +7,7 @@
 
 bool ConsumeGroupSelector(UStringView& name)
 {
-	return StringUtil::ConsumePrefixIgnoreCase(name, L"Group=");
+	return StringUtil::ConsumePrefixIgnoreCase(name, USTR("Group="));
 }
 
 void Group::InitializeGroup(const UString& groups)
@@ -19,7 +19,7 @@ void Group::InitializeGroup(const UString& groups)
 
 		if (!groups.empty())
 		{
-			StringParser::ForEachToken(groups, L'|', [&](UStringView token)
+			StringParser::ForEachToken(groups, USTR('|'), [&](UStringView token)
 			{
 				UString group(token);
 				m_Groups.insert(CreateGroup(group));
@@ -34,12 +34,12 @@ bool Group::AddToGroup(const UString& group)
 	{
 		if (!m_OldGroups.empty())
 		{
-			m_OldGroups.append(1, L'|');
+			m_OldGroups.append(1, USTR('|'));
 		}
 
 		m_OldGroups.append(group);
 
-		StringParser::ForEachToken(group, L'|', [&](UStringView token)
+		StringParser::ForEachToken(group, USTR('|'), [&](UStringView token)
 		{
 			UString newGroup(token);
 			m_Groups.insert(m_Groups.end(), CreateGroup(newGroup));
@@ -67,10 +67,10 @@ bool Group::BelongsToGroup(UStringView group) const
 	while (true)
 	{
 		WCHAR delimiter;
-		const auto token = parser.ConsumeUntilOrRest(L"&|", StringParser::SkipWhitespace, &delimiter);
+		const auto token = parser.ConsumeUntilOrRest(USTR("&|"), StringParser::SkipWhitespace, &delimiter);
 		if (delimiter)
 		{
-			const MatchMode nextMode = delimiter == L'&' ? MatchMode::All : MatchMode::Any;
+			const MatchMode nextMode = delimiter == USTR('&') ? MatchMode::All : MatchMode::Any;
 			if (mode != MatchMode::Single && mode != nextMode) return false;
 
 			mode = nextMode;
@@ -103,11 +103,11 @@ UString Group::VerifyGroup(UStringView str) const
 {
 	UString strTmp;
 
-	const auto pos = str.find_first_not_of(L" \t\r\n");
+	const auto pos = str.find_first_not_of(USTR(" \t\r\n"));
 	if (pos != UStringView::npos)
 	{
 		// Trim white-space
-		strTmp.assign(str, pos, str.find_last_not_of(L" \t\r\n") - pos + 1);
+		strTmp.assign(str, pos, str.find_last_not_of(USTR(" \t\r\n")) - pos + 1);
 
 		CreateGroup(strTmp);
 	}

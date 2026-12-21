@@ -41,7 +41,7 @@ void Section::ReadOptions(ConfigParser::OptionReader& reader)
 
 	reader.ReadActionString<"OnUpdateAction">(m_OnUpdateAction);
 
-	const UString& group = reader.ReadString<"Group">(L"");
+	const UString& group = reader.ReadString<"Group">(USTR(""));
 	InitializeGroup(group);
 }
 

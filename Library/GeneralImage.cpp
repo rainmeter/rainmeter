@@ -18,10 +18,10 @@ struct SystemImage
 std::optional<SystemImage> ParseSystemImage(const UString& imageName)
 {
 	StringParser parser(imageName);
-	if (!parser.Consume(L"SystemImage:")) return std::nullopt;
+	if (!parser.Consume(USTR("SystemImage:"))) return std::nullopt;
 
 	const auto index = parser.ConsumeInt();
-	if (!index || *index < 0 || !parser.Consume(L',')) return std::nullopt;
+	if (!index || *index < 0 || !parser.Consume(USTR(','))) return std::nullopt;
 
 	const auto list = parser.ConsumeRestInt();
 	if (!list || *list < SHIL_LARGE || *list > SHIL_JUMBO) return std::nullopt;
@@ -109,13 +109,13 @@ const Gfx::ColorMatrix GeneralImage::c_IdentityMatrix({
 	0.0f, 0.0f, 0.0f, 0.0f
 });
 
-GeneralImageHelper_DefineOptionArray(GeneralImage::c_DefaultOptionArray, L"");
+GeneralImageHelper_DefineOptionArray(GeneralImage::c_DefaultOptionArray, "");
 
 GeneralImage::GeneralImage(const WCHAR* name, const WCHAR** optionArray, bool disableTransform, Skin* skin) :
 	m_Bitmap(nullptr),
 	m_BitmapProcessed(nullptr),
 	m_Skin(skin),
-	m_Name(name ? name : L"ImageName"),
+	m_Name(name ? name : USTR("ImageName")),
 	m_OptionArray(optionArray ? optionArray : c_DefaultOptionArray),
 	m_DisableTransform(disableTransform),
 	m_Options()
@@ -176,7 +176,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 		m_Options.m_Crop.left = m_Options.m_Crop.top = m_Options.m_Crop.right = m_Options.m_Crop.bottom = -1;
 		m_Options.m_CropMode = ImageOptions::CROPMODE_TL;
 
-		const UString& crop = reader.ReadString(m_OptionArray[OptionIndexImageCrop], L"");
+		const UString& crop = reader.ReadString(m_OptionArray[OptionIndexImageCrop], USTR(""));
 		if (!crop.empty())
 		{
 			StringParser values(crop);
@@ -188,7 +188,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 				if (values.IsConsumed()) return std::nullopt;
 
 				return parser.ParseInt(values.ConsumeUntilOrRest(
-					L',', StringParser::SkipWhitespace | StringParser::SkipNestedParentheses), 0);
+					USTR(','), StringParser::SkipWhitespace | StringParser::SkipNestedParentheses), 0);
 			};
 
 			const auto x = readValue();
@@ -240,13 +240,13 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 	// Note: is this still relevant? Kept for BWC
 	auto readMatrixRow = [&](size_t optionIndex, int row) -> bool
 	{
-		StringParser values(reader.ReadString(m_OptionArray[optionIndex], L""));
+		StringParser values(reader.ReadString(m_OptionArray[optionIndex], USTR("")));
 		FLOAT parsed[5] = { 0 };
 		for (auto& value : parsed)
 		{
 			if (values.IsConsumed()) return false;
 
-			value = (FLOAT)parser.ParseDouble(values.ConsumeUntilOrRest(L';', StringParser::SkipWhitespace), 0.0);
+			value = (FLOAT)parser.ParseDouble(values.ConsumeUntilOrRest(USTR(';'), StringParser::SkipWhitespace), 0.0);
 		}
 
 		if (!values.IsConsumed()) return false;
@@ -266,10 +266,10 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 
 	static constexpr ConfigParser::EnumOption<Gfx::Util::FlipType> s_Flips[] =
 	{
-		{ L"NONE", Gfx::Util::FlipType::None },
-		{ L"HORIZONTAL", Gfx::Util::FlipType::Horizontal },
-		{ L"VERTICAL", Gfx::Util::FlipType::Vertical },
-		{ L"BOTH", Gfx::Util::FlipType::Both },
+		{ USTR("NONE"), Gfx::Util::FlipType::None },
+		{ USTR("HORIZONTAL"), Gfx::Util::FlipType::Horizontal },
+		{ USTR("VERTICAL"), Gfx::Util::FlipType::Vertical },
+		{ USTR("BOTH"), Gfx::Util::FlipType::Both },
 	};
 	m_Options.m_Flip = reader.ReadEnum(m_OptionArray[OptionIndexImageFlip], Gfx::Util::FlipType::None, s_Flips);
 
@@ -347,10 +347,10 @@ bool GeneralImage::LoadImage(const UString& imageName, bool createAlphaMask)
 	m_Skin->MakePathAbsolute(filename);
 
 	// Check extension and if it is missing, add .png
-	size_t pos = filename.rfind(L'\\');
-	if (filename.find(L'.', (pos == UString::npos) ? 0 : pos + 1) == UString::npos)
+	size_t pos = filename.rfind(USTR('\\'));
+	if (filename.find(USTR('.'), (pos == UString::npos) ? 0 : pos + 1) == UString::npos)
 	{
-		filename += L".png";
+		filename += USTR(".png");
 	}
 
 	if (hasImage && !m_Bitmap->GetBitmap()->HasFileChanged(filename))
@@ -364,7 +364,7 @@ bool GeneralImage::LoadImage(const UString& imageName, bool createAlphaMask)
 	info.m_CreateAlphaMask = createAlphaMask;
 	if (!info.isValid())
 	{
-		LogErrorF(m_Skin, L"%s: Unable to open: %s", m_Name, filename.c_str());
+		LogErrorF(m_Skin, USTR("%s: Unable to open: %s"), m_Name, filename.c_str());
 		DisposeImage();
 		return false;
 	}

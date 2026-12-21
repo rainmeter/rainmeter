@@ -6,9 +6,9 @@
 #include "Rainmeter.h"
 #include "../Common/Gfx/Canvas.h"
 
-GeneralImageHelper_DefineOptionArray(MeterHistogram::c_PrimaryOptionArray, L"Primary");
-GeneralImageHelper_DefineOptionArray(MeterHistogram::c_SecondaryOptionArray, L"Secondary");
-GeneralImageHelper_DefineOptionArray(MeterHistogram::c_BothOptionArray, L"Both");
+GeneralImageHelper_DefineOptionArray(MeterHistogram::c_PrimaryOptionArray, "Primary");
+GeneralImageHelper_DefineOptionArray(MeterHistogram::c_SecondaryOptionArray, "Secondary");
+GeneralImageHelper_DefineOptionArray(MeterHistogram::c_BothOptionArray, "Both");
 
 MeterHistogram::MeterHistogram(Skin* skin, const WCHAR* name) : Meter(skin, name),
 	m_PrimaryColor(Gfx::Color(Gfx::Color::Green)),
@@ -17,9 +17,9 @@ MeterHistogram::MeterHistogram(Skin* skin, const WCHAR* name) : Meter(skin, name
 	m_MeterPos(0),
 	m_Autoscale(false),
 	m_Flip(false),
-	m_PrimaryImage(L"PrimaryImage", c_PrimaryOptionArray, false, skin),
-	m_SecondaryImage(L"SecondaryImage", c_SecondaryOptionArray, false, skin),
-	m_OverlapImage(L"BothImage", c_BothOptionArray, false, skin),
+	m_PrimaryImage(USTR("PrimaryImage"), c_PrimaryOptionArray, false, skin),
+	m_SecondaryImage(USTR("SecondaryImage"), c_SecondaryOptionArray, false, skin),
+	m_OverlapImage(USTR("BothImage"), c_BothOptionArray, false, skin),
 	m_PrimaryValues(nullptr),
 	m_SecondaryValues(nullptr),
 	m_MaxPrimaryValue(1.0),
@@ -77,7 +77,7 @@ void MeterHistogram::Initialize()
 	// A sanity check
 	if (secondaryMeasure && !m_PrimaryImageName.empty() && (m_OverlapImageName.empty() || m_SecondaryImageName.empty()))
 	{
-		LogWarningF(this, L"Histogram: SecondaryImage and BothImage not defined");
+		LogWarningF(this, USTR("Histogram: SecondaryImage and BothImage not defined"));
 
 		m_PrimaryImage.DisposeImage();
 		m_SecondaryImage.DisposeImage();
@@ -169,21 +169,21 @@ void MeterHistogram::ReadOptions(ConfigParser::OptionReader& reader)
 	m_SecondaryColor = reader.ReadColor<"SecondaryColor">(Gfx::Color(Gfx::Color::Red));
 	m_OverlapColor = reader.ReadColor<"BothColor">(Gfx::Color(Gfx::Color::Yellow));
 
-	reader.ReadString<"PrimaryImage">(m_PrimaryImageName, L"");
+	reader.ReadString<"PrimaryImage">(m_PrimaryImageName, USTR(""));
 	if (!m_PrimaryImageName.empty())
 	{
 		// Read tinting options
 		m_PrimaryImage.ReadOptions(parser, reader);
 	}
 
-	reader.ReadString<"SecondaryImage">(m_SecondaryImageName, L"");
+	reader.ReadString<"SecondaryImage">(m_SecondaryImageName, USTR(""));
 	if (!m_SecondaryImageName.empty())
 	{
 		// Read tinting options
 		m_SecondaryImage.ReadOptions(parser, reader);
 	}
 
-	reader.ReadString<"BothImage">(m_OverlapImageName, L"");
+	reader.ReadString<"BothImage">(m_OverlapImageName, USTR(""));
 	if (!m_OverlapImageName.empty())
 	{
 		// Read tinting options
@@ -195,15 +195,15 @@ void MeterHistogram::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<bool> s_GraphStarts[] =
 	{
-		{ L"RIGHT", false },
-		{ L"LEFT", true },
+		{ USTR("RIGHT"), false },
+		{ USTR("LEFT"), true },
 	};
 	m_GraphStartLeft = reader.ReadEnum<"GraphStart">(false, s_GraphStarts);
 
 	static constexpr ConfigParser::EnumOption<bool> s_GraphOrientations[] =
 	{
-		{ L"VERTICAL", false },
-		{ L"HORIZONTAL", true },
+		{ USTR("VERTICAL"), false },
+		{ USTR("HORIZONTAL"), true },
 	};
 	m_GraphHorizontalOrientation = reader.ReadEnum<"GraphOrientation">(false, s_GraphOrientations);
 
@@ -526,11 +526,11 @@ void MeterHistogram::BindMeasures(ConfigParser::OptionReader& reader)
 {
 	if (BindPrimaryMeasure(reader, false))
 	{
-		const UString* secondaryMeasure = &reader.ReadString<"MeasureName2">(L"");
+		const UString* secondaryMeasure = &reader.ReadString<"MeasureName2">(USTR(""));
 		if (secondaryMeasure->empty())
 		{
 			// For backwards compatibility.
-			secondaryMeasure = &reader.ReadString<"SecondaryMeasureName">(L"");
+			secondaryMeasure = &reader.ReadString<"SecondaryMeasureName">(USTR(""));
 		}
 
 		Measure* measure = m_Skin->GetParser().GetMeasure(*secondaryMeasure);

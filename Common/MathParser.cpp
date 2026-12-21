@@ -124,32 +124,32 @@ enum {
 
 static Function g_Functions[NUM_FUNCS] =
 {
-	{ L"atan2", nullptr, &ATan2, 5 },              // FUNC_ATAN2
-	{ L"atan", &atan, nullptr, 4 },                // FUNC_ATAN
-	{ L"cos", &cos, nullptr, 3 },                  // FUNC_COS
-	{ L"sin", &sin, nullptr, 3 },                  // FUNC_SIN
-	{ L"tan", &tan, nullptr, 3 },                  // FUNC_TAN
-	{ L"abs", &fabs, nullptr, 3 },                 // FUNC_ABS
-	{ L"exp", &exp, nullptr, 3 },                  // FUNC_EXP
-	{ L"ln", &log, nullptr, 2 },                   // FUNC_LN
-	{ L"log", &log10, nullptr, 3 },                // FUNC_LOG
-	{ L"sqrt", &sqrt, nullptr, 4 },                // FUNC_SQRT
-	{ L"frac", &frac, nullptr, 4 },                // FUNC_FRAC
-	{ L"trunc", &trunc, nullptr, 5 },              // FUNC_TRUNC
-	{ L"floor", &floor, nullptr, 5 },              // FUNC_FLOOR
-	{ L"ceil", &ceil, nullptr, 4 },                // FUNC_CEIL
-	{ L"round", nullptr, &round, 5 },              // FUNC_ROUND
-	{ L"asin", &asin, nullptr, 4 },                // FUNC_ASIN
-	{ L"acos", &acos, nullptr, 4 },                // FUNC_ACOS
-	{ L"rad", &rad, nullptr, 3 },                  // FUNC_RAD
-	{ L"deg", &deg, nullptr, 3 },                  // FUNC_DEG
-	{ L"sgn", &sgn, nullptr, 3 },                  // FUNC_SGN
-	{ L"neg", &neg, nullptr, 3 },                  // FUNC_NEG
-	{ L"min", nullptr, &Min, 3 },                  // FUNC_MIN
-	{ L"max", nullptr, &Max, 3 },                  // FUNC_MAX
-	{ L"clamp", nullptr, &Clamp, 5 },              // FUNC_CLAMP
-	{ L"e", nullptr, nullptr, 1 },                 // FUNC_E
-	{ L"pi", nullptr, nullptr, 2 }                 // FUNC_PI
+	{ USTR("atan2"), nullptr, &ATan2, 5 },              // FUNC_ATAN2
+	{ USTR("atan"), &atan, nullptr, 4 },                // FUNC_ATAN
+	{ USTR("cos"), &cos, nullptr, 3 },                  // FUNC_COS
+	{ USTR("sin"), &sin, nullptr, 3 },                  // FUNC_SIN
+	{ USTR("tan"), &tan, nullptr, 3 },                  // FUNC_TAN
+	{ USTR("abs"), &fabs, nullptr, 3 },                 // FUNC_ABS
+	{ USTR("exp"), &exp, nullptr, 3 },                  // FUNC_EXP
+	{ USTR("ln"), &log, nullptr, 2 },                   // FUNC_LN
+	{ USTR("log"), &log10, nullptr, 3 },                // FUNC_LOG
+	{ USTR("sqrt"), &sqrt, nullptr, 4 },                // FUNC_SQRT
+	{ USTR("frac"), &frac, nullptr, 4 },                // FUNC_FRAC
+	{ USTR("trunc"), &trunc, nullptr, 5 },              // FUNC_TRUNC
+	{ USTR("floor"), &floor, nullptr, 5 },              // FUNC_FLOOR
+	{ USTR("ceil"), &ceil, nullptr, 4 },                // FUNC_CEIL
+	{ USTR("round"), nullptr, &round, 5 },              // FUNC_ROUND
+	{ USTR("asin"), &asin, nullptr, 4 },                // FUNC_ASIN
+	{ USTR("acos"), &acos, nullptr, 4 },                // FUNC_ACOS
+	{ USTR("rad"), &rad, nullptr, 3 },                  // FUNC_RAD
+	{ USTR("deg"), &deg, nullptr, 3 },                  // FUNC_DEG
+	{ USTR("sgn"), &sgn, nullptr, 3 },                  // FUNC_SGN
+	{ USTR("neg"), &neg, nullptr, 3 },                  // FUNC_NEG
+	{ USTR("min"), nullptr, &Min, 3 },                  // FUNC_MIN
+	{ USTR("max"), nullptr, &Max, 3 },                  // FUNC_MAX
+	{ USTR("clamp"), nullptr, &Clamp, 5 },              // FUNC_CLAMP
+	{ USTR("e"), nullptr, nullptr, 1 },                 // FUNC_E
+	{ USTR("pi"), nullptr, nullptr, 2 }                 // FUNC_PI
 };
 
 static const int FUNC_MAX_LEN = 5;
@@ -234,14 +234,14 @@ struct Lexer
 
 static Token GetNextToken(Lexer& lexer);
 
-const WCHAR* eBrackets = L"Unmatched brackets";
-const WCHAR* eSyntax = L"Syntax error";
-const WCHAR* eInternal = L"Internal error";
-const WCHAR* eExtraOp = L"Extra operation";
-const WCHAR* eInfinity = L"Division by 0";
+const WCHAR* eBrackets = USTR("Unmatched brackets");
+const WCHAR* eSyntax = USTR("Syntax error");
+const WCHAR* eInternal = USTR("Internal error");
+const WCHAR* eExtraOp = USTR("Extra operation");
+const WCHAR* eInfinity = USTR("Division by 0");
 const WCHAR* eUnknFunc = L"\"%s\" is unknown";
-const WCHAR* eLogicErr = L"Logical expression error";
-const WCHAR* eInvPrmCnt = L"Invalid function parameter count";
+const WCHAR* eLogicErr = USTR("Logical expression error");
+const WCHAR* eInvPrmCnt = USTR("Invalid function parameter count");
 
 MathParser::MathParser(GetValueFunc getValue, void* getValueContext) :
 	m_GetValue(getValue),
@@ -256,11 +256,11 @@ const WCHAR* MathParser::Check(UStringView formula) const
 	// Brackets Matching
 	for (WCHAR ch : formula)
 	{
-		if (ch == L'(')
+		if (ch == USTR('('))
 		{
 			++brackets;
 		}
-		else if (ch == L')')
+		else if (ch == USTR(')'))
 		{
 			--brackets;
 		}
@@ -287,8 +287,8 @@ const WCHAR* MathParser::Parse(UStringView formula, double* result, ParseMode mo
 	{
 		const WCHAR* current = formula.data();
 		const WCHAR* end = formula.data() + formula.size();
-		while (current != end && (*current == L' ' || *current == L'\t' || *current == L'\n')) ++current;
-		if (current == end || *current != L'(') return eSyntax;
+		while (current != end && (*current == USTR(' ') || *current == USTR('\t') || *current == USTR('\n'))) ++current;
+		if (current == end || *current != USTR('(')) return eSyntax;
 	}
 
 	if (formula.empty())
@@ -656,7 +656,7 @@ static T ParseBounded(const WCHAR* start, const WCHAR* end, WCHAR** outEnd, Pars
 	WCHAR buffer[64];
 	size_t len = std::min<size_t>(end - start, _countof(buffer) - 1);
 	wmemcpy(buffer, start, len);
-	buffer[len] = L'\0';
+	buffer[len] = USTR('\0');
 
 	WCHAR* boundedEnd = nullptr;
 	value = parseFunc(buffer, &boundedEnd);
@@ -712,23 +712,23 @@ Token GetNextToken(Lexer& lexer)
 			// the resulting value.
 			WCHAR* newString = nullptr;
 			const bool hasNextChar = (lexer.string + 1) < lexer.end;
-			if (lexer.string[0] == L'0' && hasNextChar)
+			if (lexer.string[0] == USTR('0') && hasNextChar)
 			{
 				bool valid = true;
 				long long num = 0;
 				switch (lexer.string[1])
 				{
-				case L'x':	// Hexadecimal
+				case USTR('x'):	// Hexadecimal
 					num = ParseBounded<long long>(lexer.string, lexer.end, &newString,
 						[](const WCHAR* s, WCHAR** e) { return wcstoll(s, e, 16); });
 					break;
 
-				case L'o':	// Octal
+				case USTR('o'):	// Octal
 					num = ParseBounded<long long>(lexer.string + 2, lexer.end, &newString,
 						[](const WCHAR* s, WCHAR** e) { return wcstoll(s, e, 8); });
 					break;
 
-				case L'b':	// Binary
+				case USTR('b'):	// Binary
 					num = ParseBounded<long long>(lexer.string + 2, lexer.end, &newString,
 						[](const WCHAR* s, WCHAR** e) { return wcstoll(s, e, 2); });
 					break;
@@ -789,33 +789,33 @@ CharType GetCharType(WCHAR ch)
 {
 	switch (ch)
 	{
-	case L'\0':
+	case USTR('\0'):
 		return CharType::Final;
 
-	case L' ':
-	case L'\t':
-	case L'\n':
+	case USTR(' '):
+	case USTR('\t'):
+	case USTR('\n'):
 		return CharType::Separator;
 
-	case L'-':
+	case USTR('-'):
 		return CharType::MinusSymbol;
 
-	case L'+':
-	case L'/':
-	case L'*':
-	case L'~':
-	case L'(':
-	case L')':
-	case L'<':
-	case L'>':
-	case L'%':
-	case L',':
-	case L'?':
-	case L':':
-	case L'=':
-	case L'&':
-	case L'|':
-	case L'^':
+	case USTR('+'):
+	case USTR('/'):
+	case USTR('*'):
+	case USTR('~'):
+	case USTR('('):
+	case USTR(')'):
+	case USTR('<'):
+	case USTR('>'):
+	case USTR('%'):
+	case USTR(','):
+	case USTR('?'):
+	case USTR(':'):
+	case USTR('='):
+	case USTR('&'):
+	case USTR('|'):
+	case USTR('^'):
 		return CharType::Symbol;
 	}
 
@@ -861,55 +861,55 @@ Operator GetOperator(const WCHAR* str, const WCHAR* end)
 
 	switch (str[0])
 	{
-	case L'(':
+	case USTR('('):
 		return Operator::OpeningBracket;
 
-	case L'+':
+	case USTR('+'):
 		return Operator::Addition;
 
-	case L'-':
+	case USTR('-'):
 		return Operator::Subtraction;
 
-	case L'*':
-		return (hasNext && str[1] == L'*') ? Operator::Power : Operator::Multiplication;
+	case USTR('*'):
+		return (hasNext && str[1] == USTR('*')) ? Operator::Power : Operator::Multiplication;
 
-	case L'/':
+	case USTR('/'):
 		return Operator::Division;
 
-	case L'%':
+	case USTR('%'):
 		return Operator::Modulo;
 
-	case L'^':
+	case USTR('^'):
 		return Operator::BitwiseXOR;
 
-	case L'~':
+	case USTR('~'):
 		return Operator::BitwiseNOT;
 
-	case L'&':
-		return (hasNext && str[1] == L'&') ? Operator::LogicalAND : Operator::BitwiseAND;
+	case USTR('&'):
+		return (hasNext && str[1] == USTR('&')) ? Operator::LogicalAND : Operator::BitwiseAND;
 
-	case L'|':
-		return (hasNext && str[1] == L'|') ? Operator::LogicalOR : Operator::BitwiseOR;
+	case USTR('|'):
+		return (hasNext && str[1] == USTR('|')) ? Operator::LogicalOR : Operator::BitwiseOR;
 
-	case L'=':
+	case USTR('='):
 		return Operator::Equal;
 
-	case L'>':
-		return (hasNext && str[1] == L'>') ? Operator::ShiftRight : (hasNext && str[1] == L'=') ? Operator::GreatorOrEqual : Operator::Greater;
+	case USTR('>'):
+		return (hasNext && str[1] == USTR('>')) ? Operator::ShiftRight : (hasNext && str[1] == USTR('=')) ? Operator::GreatorOrEqual : Operator::Greater;
 
-	case L'<':
-		return (hasNext && str[1] == L'>') ? Operator::NotEqual : (hasNext && str[1] == L'<') ? Operator::ShiftLeft : (hasNext && str[1] == L'=') ? Operator::LessOrEqual : Operator::Less;
+	case USTR('<'):
+		return (hasNext && str[1] == USTR('>')) ? Operator::NotEqual : (hasNext && str[1] == USTR('<')) ? Operator::ShiftLeft : (hasNext && str[1] == USTR('=')) ? Operator::LessOrEqual : Operator::Less;
 
-	case L'?':
+	case USTR('?'):
 		return Operator::Conditional;
 
-	case L':':
+	case USTR(':'):
 		return Operator::ConditionalSeparator;
 
-	case L')':
+	case USTR(')'):
 		return Operator::ClosingBracket;
 
-	case L',':
+	case USTR(','):
 		return Operator::Comma;
 	}
 
