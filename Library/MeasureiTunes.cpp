@@ -306,7 +306,7 @@ bool EnsureITunes(MeasureiTunes* measure)
 	return !g_iTunesAboutToPromptUserToQuit && CreateITunesInstance(measure, true);
 }
 
-bool UpdateCurrentTrack(const std::wstring& baseDir, const std::wstring& defaultArtworkPath, std::wstring& currentArtworkPath)
+bool UpdateCurrentTrack(const UString& baseDir, const UString& defaultArtworkPath, UString& currentArtworkPath)
 {
 	clock_t currentClock = clock();
 	if (g_LastTrackClock == 0 || currentClock - g_LastTrackClock > CLOCKS_PER_SEC)
@@ -335,7 +335,7 @@ bool UpdateCurrentTrack(const std::wstring& baseDir, const std::wstring& default
 				SUCCEEDED(artworkCollection->get_Item(1, &artwork)) &&
 				SUCCEEDED(artwork->get_Format(&artworkFormat)))
 			{
-				std::wstring artworkPath = baseDir + L"\\iTunesArtwork";
+				UString artworkPath = baseDir + L"\\iTunesArtwork";
 				CreateDirectory(artworkPath.c_str(), nullptr);
 
 				switch (artworkFormat)
@@ -532,9 +532,9 @@ void MeasureiTunes::ReadOptions(ConfigParser::OptionReader& reader)
 	Measure::ReadOptions(reader);
 
 	size_t pos = m_Skin->GetFilePath().find_last_of(L"\\/");
-	m_BaseDir = (pos != std::wstring::npos) ? m_Skin->GetFilePath().substr(0, pos + 1) : L"";
+	m_BaseDir = (pos != UString::npos) ? m_Skin->GetFilePath().substr(0, pos + 1) : L"";
 
-	const std::wstring& command = reader.ReadString<"Command">(L"");
+	const UString& command = reader.ReadString<"Command">(L"");
 	m_Command = ParseCommand(command.c_str());
 
 	if (m_Command == COMMAND_GETCURRENTTRACK_ARTWORK)
@@ -593,7 +593,7 @@ void MeasureiTunes::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureiTunes::GetStringValue()
+std::optional<UStringView> MeasureiTunes::GetStringValue()
 {
 	m_StringValue.clear();
 	if (!g_InstanceCreated)
@@ -740,7 +740,7 @@ std::optional<std::wstring_view> MeasureiTunes::GetStringValue()
 	return CheckSubstitute(m_StringValue);
 }
 
-void MeasureiTunes::Command(const std::wstring& command)
+void MeasureiTunes::Command(const UString& command)
 {
 	COMMAND_TYPE type = command.empty() ? m_Command : ParseBang(command.c_str());
 	if (type == COMMAND_COUNT)

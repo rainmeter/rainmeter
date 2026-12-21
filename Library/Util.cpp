@@ -41,7 +41,7 @@ const WCHAR* GetString(UINT id)
 	return GetLanguage().GetString(id);
 }
 
-std::wstring GetFormattedString(UINT id, ...)
+UString GetFormattedString(UINT id, ...)
 {
 	LPWSTR pBuffer = nullptr;
 	va_list args = nullptr;
@@ -57,7 +57,7 @@ std::wstring GetFormattedString(UINT id, ...)
 
 	va_end(args);
 
-	std::wstring tmpSz(len ? pBuffer : L"", len);
+	UString tmpSz(len ? pBuffer : L"", len);
 	if (pBuffer) LocalFree(pBuffer);
 	return tmpSz;
 }

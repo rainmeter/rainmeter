@@ -526,7 +526,7 @@ void MeterHistogram::BindMeasures(ConfigParser::OptionReader& reader)
 {
 	if (BindPrimaryMeasure(reader, false))
 	{
-		const std::wstring* secondaryMeasure = &reader.ReadString<"MeasureName2">(L"");
+		const UString* secondaryMeasure = &reader.ReadString<"MeasureName2">(L"");
 		if (secondaryMeasure->empty())
 		{
 			// For backwards compatibility.

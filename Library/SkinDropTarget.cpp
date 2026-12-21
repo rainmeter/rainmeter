@@ -84,7 +84,7 @@ HRESULT STDMETHODCALLTYPE SkinDropTarget::DragEnter(IDataObject* dataObject, DWO
 
 	m_DataObject = dataObject;
 	m_HasDropFiles = HasDropFiles(dataObject);
-	m_Files = m_HasDropFiles ? GetDroppedFiles(dataObject) : std::vector<std::wstring>();
+	m_Files = m_HasDropFiles ? GetDroppedFiles(dataObject) : std::vector<UString>();
 
 	// We only advertise a drop effect when at least one registered measure says the current
 	// pointer location is inside its active bounds.
@@ -154,7 +154,7 @@ HRESULT STDMETHODCALLTYPE SkinDropTarget::Drop(IDataObject* dataObject, DWORD ke
 		m_DropHelper->Drop(dataObject, &pt, *effect);
 	}
 
-	const auto files = HasDropFiles(dataObject) ? GetDroppedFiles(dataObject) : std::vector<std::wstring>();
+	const auto files = HasDropFiles(dataObject) ? GetDroppedFiles(dataObject) : std::vector<UString>();
 	const DWORD newEffect = files.empty() ? DROPEFFECT_NONE : GetEffectForPoint(point);
 	if (newEffect != DROPEFFECT_NONE)
 	{
@@ -179,9 +179,9 @@ bool SkinDropTarget::HasDropFiles(IDataObject* dataObject)
 	return dataObject->QueryGetData(&format) == S_OK;
 }
 
-std::vector<std::wstring> SkinDropTarget::GetDroppedFiles(IDataObject* dataObject)
+std::vector<UString> SkinDropTarget::GetDroppedFiles(IDataObject* dataObject)
 {
-	std::vector<std::wstring> files;
+	std::vector<UString> files;
 	if (!dataObject) return files;
 
 	FORMATETC format = { CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };

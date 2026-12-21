@@ -9,16 +9,16 @@ class SubstituteTestMeasure : public Measure
 public:
 	SubstituteTestMeasure() : Measure(nullptr, L"TestMeasure") {}
 
-	bool SetSubstitute(std::wstring_view value, bool regexp = false)
+	bool SetSubstitute(UStringView value, bool regexp = false)
 	{
 		m_Substitute.clear();
 		m_RegExpSubstitute = regexp;
 		return ParseSubstitute(value);
 	}
 
-	std::wstring ApplySubstitute(std::wstring_view value)
+	UString ApplySubstitute(UStringView value)
 	{
-		return std::wstring(CheckSubstitute(value));
+		return UString(CheckSubstitute(value));
 	}
 
 	UINT GetTypeID() override { return TypeID<SubstituteTestMeasure>(); }

@@ -15,7 +15,7 @@ struct SystemImage
 	int list;
 };
 
-std::optional<SystemImage> ParseSystemImage(const std::wstring& imageName)
+std::optional<SystemImage> ParseSystemImage(const UString& imageName)
 {
 	StringParser parser(imageName);
 	if (!parser.Consume(L"SystemImage:")) return std::nullopt;
@@ -176,7 +176,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 		m_Options.m_Crop.left = m_Options.m_Crop.top = m_Options.m_Crop.right = m_Options.m_Crop.bottom = -1;
 		m_Options.m_CropMode = ImageOptions::CROPMODE_TL;
 
-		const std::wstring& crop = reader.ReadString(m_OptionArray[OptionIndexImageCrop], L"");
+		const UString& crop = reader.ReadString(m_OptionArray[OptionIndexImageCrop], L"");
 		if (!crop.empty())
 		{
 			StringParser values(crop);
@@ -209,7 +209,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 			}
 			else
 			{
-				const std::wstring_view sectionName = reader.FindSectionName();
+				const UStringView sectionName = reader.FindSectionName();
 				LogErrorF(m_Skin, L"%s=%s is not valid in [%.*s]", m_OptionArray[OptionIndexImageCrop], crop.c_str(),
 					(int)sectionName.length(), sectionName.data());
 			}
@@ -217,7 +217,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 			if (m_Options.m_CropMode < ImageOptions::CROPMODE_TL || m_Options.m_CropMode > ImageOptions::CROPMODE_C)
 			{
 				m_Options.m_CropMode = ImageOptions::CROPMODE_TL;
-				const std::wstring_view sectionName = reader.FindSectionName();
+				const UStringView sectionName = reader.FindSectionName();
 				LogErrorF(m_Skin, L"%s=%s (origin) is not valid in [%.*s]", m_OptionArray[OptionIndexImageCrop], crop.c_str(),
 					(int)sectionName.length(), sectionName.data());
 			}
@@ -281,7 +281,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 	m_Options.m_UseExifOrientation = reader.ReadBool(m_OptionArray[OptionIndexUseExifOrientation], false);
 }
 
-bool GeneralImage::LoadImage(const std::wstring& imageName, bool createAlphaMask)
+bool GeneralImage::LoadImage(const UString& imageName, bool createAlphaMask)
 {
 	m_ImageName = imageName;
 
@@ -343,12 +343,12 @@ bool GeneralImage::LoadImage(const std::wstring& imageName, bool createAlphaMask
 		});
 	}
 
-	std::wstring filename = m_Path + imageName;
+	UString filename = m_Path + imageName;
 	m_Skin->MakePathAbsolute(filename);
 
 	// Check extension and if it is missing, add .png
 	size_t pos = filename.rfind(L'\\');
-	if (filename.find(L'.', (pos == std::wstring::npos) ? 0 : pos + 1) == std::wstring::npos)
+	if (filename.find(L'.', (pos == UString::npos) ? 0 : pos + 1) == UString::npos)
 	{
 		filename += L".png";
 	}

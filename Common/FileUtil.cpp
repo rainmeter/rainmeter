@@ -17,7 +17,7 @@ Encoding GetEncoding(const BYTE* buffer, const size_t& size)
 }
 
 // Reads and allocates memory for file in path. Returns unique_ptr containing address to allocated memory.
-std::unique_ptr<BYTE[]> ReadFullFile(const std::wstring& path, size_t* size)
+std::unique_ptr<BYTE[]> ReadFullFile(const UString& path, size_t* size)
 {
 	FILE* file;
 	if (_wfopen_s(&file, path.c_str(), L"rb") != 0)
@@ -49,7 +49,7 @@ std::unique_ptr<BYTE[]> ReadFullFile(const std::wstring& path, size_t* size)
 	return buffer;
 }
 
-bool ReadTextFile(const std::wstring& path, std::wstring& text)
+bool ReadTextFile(const UString& path, UString& text)
 {
 	// The BOM of an existing file overrides the encoding given here, so this is the encoding of a
 	// file which does not have one.
@@ -71,7 +71,7 @@ bool ReadTextFile(const std::wstring& path, std::wstring& text)
 	return result;
 }
 
-bool DecodeTextWithAnsiFallback(const BYTE* buffer, size_t size, std::wstring& text)
+bool DecodeTextWithAnsiFallback(const BYTE* buffer, size_t size, UString& text)
 {
 	if (size > INT_MAX) return false;
 
@@ -104,7 +104,7 @@ bool DecodeTextWithAnsiFallback(const BYTE* buffer, size_t size, std::wstring& t
 	return textLength == 0 || MultiByteToWideChar(codePage, flags, bytes, length, text.data(), textLength) == textLength;
 }
 
-bool ReadTextFileWithAnsiFallback(const std::wstring& path, std::wstring& text)
+bool ReadTextFileWithAnsiFallback(const UString& path, UString& text)
 {
 	size_t size;
 	std::unique_ptr<BYTE[]> buffer = ReadFullFile(path, &size);
@@ -113,9 +113,9 @@ bool ReadTextFileWithAnsiFallback(const std::wstring& path, std::wstring& text)
 
 // A text mode stream turns an LF into a CRLF, which would leave a CR of its own in front of any
 // CRLF the text already has. Reduce the line endings to LF so that each ends up as one CRLF.
-static std::wstring ToLineFeeds(std::wstring_view text)
+static UString ToLineFeeds(UStringView text)
 {
-	std::wstring result;
+	UString result;
 	result.reserve(text.length());
 
 	for (size_t i = 0, length = text.length(); i < length; ++i)
@@ -128,9 +128,9 @@ static std::wstring ToLineFeeds(std::wstring_view text)
 	return result;
 }
 
-bool WriteTextFile(const std::wstring& path, std::wstring_view text, Encoding encoding)
+bool WriteTextFile(const UString& path, UStringView text, Encoding encoding)
 {
-	std::wstring mode = L"w";
+	UString mode = L"w";
 	switch (encoding)
 	{
 	case Encoding::UTF8:
@@ -148,7 +148,7 @@ bool WriteTextFile(const std::wstring& path, std::wstring_view text, Encoding en
 		return false;
 	}
 
-	const std::wstring lines = ToLineFeeds(text);
+	const UString lines = ToLineFeeds(text);
 
 	// A stream without a ccs is byte oriented, and fputws() would convert the text through the
 	// locale of the CRT rather than the active code page, which is only set for LC_NUMERIC here.

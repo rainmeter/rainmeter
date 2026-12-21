@@ -38,7 +38,7 @@ void MeterString::ReadOptions(ConfigParser::OptionReader& reader)
 	m_Percentual = reader.ReadBool<"Percentual">(false);
 	m_NumOfDecimals = reader.ReadInt<"NumOfDecimals">(-1);
 
-	const std::wstring& autoscale = reader.ReadString<"AutoScale">(L"0");
+	const UString& autoscale = reader.ReadString<"AutoScale">(L"0");
 	int autoscaleValue = _wtoi(autoscale.c_str());
 	if (autoscaleValue == 0)
 	{
@@ -46,7 +46,7 @@ void MeterString::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 	else
 	{
-		if (autoscale.find_last_of(L"kK") == std::wstring::npos)
+		if (autoscale.find_last_of(L"kK") == UString::npos)
 		{
 			m_AutoScale = (autoscaleValue == 2) ? AUTOSCALE_1000 : AUTOSCALE_1024;
 		}
@@ -56,8 +56,8 @@ void MeterString::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 	}
 
-	const std::wstring& scale = reader.ReadString<"Scale">(L"1");
-	m_NoDecimals = (scale.find(L'.') == std::wstring::npos);
+	const UString& scale = reader.ReadString<"Scale">(L"1");
+	m_NoDecimals = (scale.find(L'.') == UString::npos);
 	m_Scale = parser.ParseDouble(scale.c_str(), 1);
 
 	m_TrailingSpaces = reader.ReadBool<"TrailingSpaces">(false);
@@ -81,7 +81,7 @@ bool MeterString::Update()
 			}
 			else
 			{
-				std::wstring tmpText = m_Text;
+				UString tmpText = m_Text;
 				ReplaceMeasures(tmpText, m_AutoScale, m_Scale, decimals, m_Percentual);
 				m_String += tmpText;
 			}

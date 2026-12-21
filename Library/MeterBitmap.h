@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Meter.h"
 #include "GeneralImage.h"
 
@@ -29,7 +30,7 @@ protected:
 
 private:
 	GeneralImage m_Image;
-	std::wstring m_ImageName;
+	UString m_ImageName;
 
 	bool m_ZeroFrame;			// If true, the first frame is only shown when the measured value is zero
 	int m_FrameCount;

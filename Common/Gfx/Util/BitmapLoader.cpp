@@ -12,7 +12,7 @@ HRESULT BitmapLoader::LoadBitmapFromFile(const Canvas& canvas, Bitmap* bitmap)
 {
 	if (!bitmap) return E_FAIL;
 
-	std::wstring& path = bitmap->GetPath();
+	UString& path = bitmap->GetPath();
 	if (path.empty()) return E_FAIL;
 
 	HANDLE fileHandle = CreateFile(
@@ -177,7 +177,7 @@ HRESULT BitmapLoader::LoadBitmapFromIcon(const Canvas& canvas, Bitmap* bitmap, H
 	return S_OK;
 }
 
-bool BitmapLoader::HasFileChanged(Bitmap* bitmap, const std::wstring& file)
+bool BitmapLoader::HasFileChanged(Bitmap* bitmap, const UString& file)
 {
 	if (file.empty() || file != bitmap->GetPath()) return true;
 
@@ -204,7 +204,7 @@ bool BitmapLoader::HasFileChanged(Bitmap* bitmap, const std::wstring& file)
 	return lastWrite ? (fileTime != bitmap->GetFileTime()) : true;
 }
 
-HRESULT BitmapLoader::GetFileInfo(const std::wstring& path, FileInfo* fileInfo)
+HRESULT BitmapLoader::GetFileInfo(const UString& path, FileInfo* fileInfo)
 {
 	if (path.empty()) return E_FAIL;
 

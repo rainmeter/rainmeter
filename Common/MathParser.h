@@ -5,7 +5,7 @@
 #pragma once
 
 #include <Windows.h>
-#include <string_view>
+#include "String.h"
 
 class MathParser
 {
@@ -14,8 +14,8 @@ public:
 
 	MathParser(GetValueFunc getValue = nullptr, void* getValueContext = nullptr);
 
-	const WCHAR* Check(std::wstring_view formula) const;
-	const WCHAR* CheckedParse(std::wstring_view formula, double* result) const;
+	const WCHAR* Check(UStringView formula) const;
+	const WCHAR* CheckedParse(UStringView formula, double* result) const;
 
 	enum class ParseMode
 	{
@@ -26,7 +26,7 @@ public:
 	};
 
 	// |parseEnd|, if given, points into |formula|'s underlying buffer.
-	const WCHAR* Parse(std::wstring_view formula, double* result, ParseMode mode = ParseMode::EntireString, const WCHAR** parseEnd = nullptr) const;
+	const WCHAR* Parse(UStringView formula, double* result, ParseMode mode = ParseMode::EntireString, const WCHAR** parseEnd = nullptr) const;
 
 	bool IsDelimiter(WCHAR ch) const;
 

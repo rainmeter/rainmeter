@@ -37,7 +37,7 @@ void MeterSvg::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Meter::ReadOptions(reader);
 
-	const std::wstring svgImage = reader.ReadString<"SvgImage">(L"");
+	const UString svgImage = reader.ReadString<"SvgImage">(L"");
 	const bool sourceChanged = svgImage != m_SvgImage;
 	m_SvgImage = svgImage;
 
@@ -46,20 +46,20 @@ void MeterSvg::ReadOptions(ConfigParser::OptionReader& reader)
 	{
 		WCHAR option[64];
 		_snwprintf_s(option, _TRUNCATE, i == 1 ? L"Attribute" : L"Attribute%zu", i);
-		const std::wstring& value = reader.ReadString(option, L"");
+		const UString& value = reader.ReadString(option, L"");
 		if (value.empty()) break;
 
 		StringParser stringParser(value);
-		const std::wstring_view selector = stringParser.ConsumeUntil(L'|', StringParser::SkipWhitespace);
-		const std::wstring_view attribute = stringParser.ConsumeUntil(L'|', StringParser::SkipWhitespace);
-		const std::wstring_view attributeValue = stringParser.ConsumeRest(StringParser::SkipWhitespace);
+		const UStringView selector = stringParser.ConsumeUntil(L'|', StringParser::SkipWhitespace);
+		const UStringView attribute = stringParser.ConsumeUntil(L'|', StringParser::SkipWhitespace);
+		const UStringView attributeValue = stringParser.ConsumeRest(StringParser::SkipWhitespace);
 		if (selector.empty() || attribute.empty())
 		{
 			LogErrorF(this, L"Invalid parameters: %s", option);
 			continue;
 		}
 
-		svgAttributes.push_back({ std::wstring(selector), std::wstring(attribute), std::wstring(attributeValue) });
+		svgAttributes.push_back({ UString(selector), UString(attribute), UString(attributeValue) });
 	}
 
 	bool attributesRequireReload = m_SvgAttributes.size() > svgAttributes.size();
@@ -107,7 +107,7 @@ bool MeterSvg::LoadSvg()
 
 	if (!m_Svg && !m_SvgImage.empty())
 	{
-		std::wstring source = m_SvgImage;
+		UString source = m_SvgImage;
 		if (!Gfx::Svg::IsInlineData(source))
 		{
 			m_Skin->MakePathAbsolute(source);

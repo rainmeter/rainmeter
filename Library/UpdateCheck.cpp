@@ -19,7 +19,7 @@
 namespace {
 
 // To test a local release.ini file, set to e.g. L"C:\\Rainmeter\\release.ini"
-std::wstring LOCAL_STATUS_FILE = L"";
+UString LOCAL_STATUS_FILE = L"";
 
 HINTERNET GetInternetHandle()
 {
@@ -72,8 +72,8 @@ void Updater::CheckForUpdates(bool download)
 bool Updater::InstallUpdate()
 {
 	auto& rainmeter = GetRainmeter();
-	const std::wstring& dataFile = rainmeter.GetDataFile();
-	const std::wstring path = rainmeter.GetSettingsPath() + L"Updates\\";
+	const UString& dataFile = rainmeter.GetDataFile();
+	const UString path = rainmeter.GetSettingsPath() + L"Updates\\";
 	const auto fileName = IniFile::ReadKey(dataFile, L"Rainmeter", L"InstallerName", L"");
 	bool runInstaller = false;
 
@@ -85,11 +85,11 @@ bool Updater::InstallUpdate()
 
 	if (runInstaller)
 	{
-		const std::wstring fullPath = path + fileName;
-		const std::wstring& installPath = rainmeter.GetPath();
-		const std::wstring isPortable = _wcsicmp(installPath.c_str(), rainmeter.GetSettingsPath().c_str()) == 0 ? L"1" : L"0";
-		const std::wstring is64Bit = wcscmp(APPBITS, L"64-bit") == 0 ? L"64" : L"32";
-		const std::wstring args = fmt::format(L"/S /RESTART=1 /PORTABLE={} /VERSION={} /D={}", isPortable, is64Bit, installPath);
+		const UString fullPath = path + fileName;
+		const UString& installPath = rainmeter.GetPath();
+		const UString isPortable = _wcsicmp(installPath.c_str(), rainmeter.GetSettingsPath().c_str()) == 0 ? L"1" : L"0";
+		const UString is64Bit = wcscmp(APPBITS, L"64-bit") == 0 ? L"64" : L"32";
+		const UString args = fmt::format(L"/S /RESTART=1 /PORTABLE={} /VERSION={} /D={}", isPortable, is64Bit, installPath);
 
 		SHELLEXECUTEINFO info = { sizeof(info) };
 		info.fMask = SEE_MASK_DOENVSUBST | SEE_MASK_FLAG_NO_UI;
@@ -126,7 +126,7 @@ void Updater::CheckLanguageObsoleteStatus()
 	const auto lcid = (unsigned)GetLanguage().GetLCID();
 	MathParser mathParser;
 
-	StringParser::ForEachToken(m_ObsoleteLanguages, L',', [&](std::wstring_view idString)
+	StringParser::ForEachToken(m_ObsoleteLanguages, L',', [&](UStringView idString)
 	{
 		if (obsolete) return;
 
@@ -153,19 +153,19 @@ void Updater::StatusFetchResultCallback(const Net::FetchTask* fetchTask, void* r
 	if (updater->m_FetchStatusTask != fetchTask) return;
 	updater->m_FetchStatusTask = nullptr;
 
-	std::optional<std::wstring> version, downloadUrl, downloadHash, obsoleteLanguages;
+	std::optional<UString> version, downloadUrl, downloadHash, obsoleteLanguages;
 	bool inRelease = false;
 	IniFile::DecodedText::FromMemory(data, dataSize).Parse(
-		[&](std::wstring_view name)
+		[&](UStringView name)
 		{
 			inRelease = name == L"Release";
 		},
-		[&](std::wstring_view key, std::wstring_view value)
+		[&](UStringView key, UStringView value)
 		{
 			if (!inRelease) return;
 
 			// First match wins for a duplicate key, as it does everywhere else.
-			auto set = [&](std::optional<std::wstring>& target) { if (!target) target = value; };
+			auto set = [&](std::optional<UString>& target) { if (!target) target = value; };
 
 			if (key == L"Version") set(version);
 			else if (key == L"URL") set(downloadUrl);
@@ -181,7 +181,7 @@ void Updater::StatusFetchResultCallback(const Net::FetchTask* fetchTask, void* r
 
 	updater->m_ObsoleteLanguages = std::move(*obsoleteLanguages);
 
-	const std::wstring& url = *downloadUrl;
+	const UString& url = *downloadUrl;
 	if (wcsncmp(url.c_str(), s_DownloadServer1, wcslen(s_DownloadServer1)) != 0 &&
 			wcsncmp(url.c_str(), s_DownloadServer2, wcslen(s_DownloadServer2)) != 0)
 	{
@@ -208,7 +208,7 @@ void Updater::StatusFetchResultCallback(const Net::FetchTask* fetchTask, void* r
 	LogNoticeF(L"New Rainmeter version %s available", updater->m_AvailableVersion.Get().c_str());
 	GetRainmeter().SetNewVersion();
 
-	const std::wstring& dataFile = GetRainmeter().GetDataFile();
+	const UString& dataFile = GetRainmeter().GetDataFile();
 	const auto lastCheck = IniFile::ReadKey(dataFile, L"Rainmeter", L"LastCheck", L"0");
 	VersionHelper::Version lastVersion(lastCheck.c_str());
 	if (lastVersion.IsValid() && updater->m_AvailableVersion <= lastVersion &&
@@ -218,15 +218,15 @@ void Updater::StatusFetchResultCallback(const Net::FetchTask* fetchTask, void* r
 		return;
 	}
 
-	std::wstring::size_type pos = url.rfind(L'/');
-	if (pos == std::wstring::npos) return;
+	UString::size_type pos = url.rfind(L'/');
+	if (pos == UString::npos) return;
 
-	std::wstring fileName = L"Update-" + url.substr(pos + 1);
+	UString fileName = L"Update-" + url.substr(pos + 1);
 
-	const std::wstring path = GetRainmeter().GetSettingsPath() + L"Updates\\";
-	const std::wstring fullPath = path + fileName;
+	const UString path = GetRainmeter().GetSettingsPath() + L"Updates\\";
+	const UString fullPath = path + fileName;
 
-	const std::wstring& fileHash = *downloadHash;
+	const UString& fileHash = *downloadHash;
 
 	if (PathFileExists(fullPath.c_str()))
 	{
@@ -256,10 +256,10 @@ void Updater::InstallerFetchResultCallback(const Net::FetchTask* fetchTask, void
 	if (updater->m_FetchInstallerTask != fetchTask) return;
 	updater->m_FetchInstallerTask = nullptr;
 
-	const std::wstring path(std::move(updater->m_InstallerPath));
-	const std::wstring fileName(std::move(updater->m_InstallerFile));
-	const std::wstring fileHash(std::move(updater->m_InstallerHash));
-	const std::wstring fullPath = path + fileName;
+	const UString path(std::move(updater->m_InstallerPath));
+	const UString fileName(std::move(updater->m_InstallerFile));
+	const UString fileHash(std::move(updater->m_InstallerHash));
+	const UString fullPath = path + fileName;
 
 	auto cleanup = [&]()
 	{
@@ -316,7 +316,7 @@ void Updater::InstallerFetchResultCallback(const Net::FetchTask* fetchTask, void
 	ini.Save();
 
 	// Show tray notification only once per new version
-	const std::wstring lastCheck = IniFile::ReadKey(dataFile, L"Rainmeter", L"LastCheck", L"0");
+	const UString lastCheck = IniFile::ReadKey(dataFile, L"Rainmeter", L"LastCheck", L"0");
 	VersionHelper::Version lastVersion(lastCheck.c_str());
 	if (!lastVersion.IsValid()) lastVersion.Set(L"0");
 
@@ -331,7 +331,7 @@ void Updater::InstallerFetchResultCallback(const Net::FetchTask* fetchTask, void
 	GetRainmeter().SetDownloadedNewVersion();
 }
 
-bool Updater::VerifyInstallerHash(const BYTE* buffer, size_t size, const std::wstring& sha256)
+bool Updater::VerifyInstallerHash(const BYTE* buffer, size_t size, const UString& sha256)
 {
 	NTSTATUS status = 0L;
 	BCRYPT_ALG_HANDLE provider = nullptr;
@@ -371,7 +371,7 @@ bool Updater::VerifyInstallerHash(const BYTE* buffer, size_t size, const std::ws
 	status = BCryptFinishHash(hashHandle, hash, hashLength, 0);
 	if (status != 0) return cleanup(L"FinishHash", false);
 
-	std::wstring hashStr;
+	UString hashStr;
 	WCHAR hashChar[3] = { 0 };  // 2 chars + null terminator
 	for (DWORD i = 0; i < hashLength; ++i)
 	{
@@ -388,9 +388,9 @@ bool Updater::VerifyInstallerHash(const BYTE* buffer, size_t size, const std::ws
 	return cleanup(nullptr, true);
 }
 
-bool Updater::VerifyInstaller(const std::wstring& path, const std::wstring& fileName, const std::wstring& sha256, bool writeToDataFile)
+bool Updater::VerifyInstaller(const UString& path, const UString& fileName, const UString& sha256, bool writeToDataFile)
 {
-	const std::wstring fullPath = path + fileName;
+	const UString fullPath = path + fileName;
 	size_t fileSize = 0;
 	std::unique_ptr<BYTE[]> buffer = FileUtil::ReadFullFile(fullPath, &fileSize);
 	if (!buffer) return false;
@@ -413,7 +413,7 @@ bool Updater::VerifyInstaller(const std::wstring& path, const std::wstring& file
 	return isVerified;
 }
 
-bool Updater::VerifySignedInstaller(const std::wstring& file)
+bool Updater::VerifySignedInstaller(const UString& file)
 {
 	WINTRUST_FILE_INFO fileData = { 0 };
 	fileData.cbStruct = sizeof(WINTRUST_FILE_INFO);

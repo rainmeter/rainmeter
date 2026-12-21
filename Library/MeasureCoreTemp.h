@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureCoreTemp : public Measure
@@ -18,7 +19,7 @@ public:
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	void UpdateValue() override;
-	std::optional<std::wstring_view> GetStringValue() override;
+	std::optional<UStringView> GetStringValue() override;
 
 private:
 	enum class Type

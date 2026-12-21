@@ -7,8 +7,7 @@
 #include <map>
 #include <vector>
 #include <list>
-#include <string>
-#include <string_view>
+#include "../Common/String.h"
 #include "CommandHandler.h"
 #include "ContextMenu.h"
 #include "DialogManage.h"
@@ -75,50 +74,50 @@ public:
 
 	bool HasSkin(const Skin* skin) const;
 
-	Skin* GetSkin(std::wstring folderPath);
-	Skin* GetSkinByINI(const std::wstring& ini_searching);
+	Skin* GetSkin(UString folderPath);
+	Skin* GetSkinByINI(const UString& ini_searching);
 
 	Skin* GetSkin(HWND hwnd);
-	std::multimap<int, Skin*> GetSkinsByLoadOrder(std::wstring_view group = {});
-	std::map<std::wstring, Skin*>& GetAllSkins() { return m_Skins; }
+	std::multimap<int, Skin*> GetSkinsByLoadOrder(UStringView group = {});
+	std::map<UString, Skin*>& GetAllSkins() { return m_Skins; }
 	SkinRegistry& GetSkinRegistry() { return m_SkinRegistry; }
 
-	const std::vector<std::wstring>& GetAllLayouts() { return m_Layouts; }
+	const std::vector<UString>& GetAllLayouts() { return m_Layouts; }
 
 	void RemoveSkin(Skin* skin);
 	void AddUnmanagedSkin(Skin* skin);
 	void RemoveUnmanagedSkin(Skin* skin);
 
-	bool ActivateSkin(const std::wstring& folderPath);
-	bool ActivateSkin(const std::wstring& folderPath, const std::wstring& file);
+	bool ActivateSkin(const UString& folderPath);
+	bool ActivateSkin(const UString& folderPath, const UString& file);
 	void ActivateSkin(int folderIndex, int fileIndex);
 	void DeactivateSkin(Skin* skin, int folderIndex, bool save = true);
 	void ToggleSkin(int folderIndex, int fileIndex);
 	void ToggleSkinWithID(UINT id);
 
-	const std::wstring& GetPath() { return m_Path; }
-	const std::wstring& GetIniFile() { return m_IniFile; }
-	const std::wstring& GetDataFile() { return m_DataFile; }
-	const std::wstring& GetSettingsPath() { return m_SettingsPath; }
-	const std::wstring& GetSkinPath() { return m_SkinPath; }
-	void SetSkinPath(const std::wstring& skinPath);
-	std::wstring GetLayoutPath() { return m_SettingsPath + L"Layouts\\"; }
-	std::wstring GetPluginPath() { return m_Path + L"Plugins\\"; }
-	std::wstring GetUserPluginPath() { return m_SettingsPath + L"Plugins\\"; }
-	std::wstring GetAddonPath() { return m_SettingsPath + L"Addons\\"; }
+	const UString& GetPath() { return m_Path; }
+	const UString& GetIniFile() { return m_IniFile; }
+	const UString& GetDataFile() { return m_DataFile; }
+	const UString& GetSettingsPath() { return m_SettingsPath; }
+	const UString& GetSkinPath() { return m_SkinPath; }
+	void SetSkinPath(const UString& skinPath);
+	UString GetLayoutPath() { return m_SettingsPath + L"Layouts\\"; }
+	UString GetPluginPath() { return m_Path + L"Plugins\\"; }
+	UString GetUserPluginPath() { return m_SettingsPath + L"Plugins\\"; }
+	UString GetAddonPath() { return m_SettingsPath + L"Addons\\"; }
 
 	bool HasUserPluginPath() { return (_wcsicmp(m_Path.c_str(), m_SettingsPath.c_str()) != 0); }
 
-	std::wstring GetDefaultSkinPath() { return m_Path + L"Defaults\\Skins\\"; }
-	std::wstring GetDefaultLayoutPath() { return m_Path + L"Defaults\\Layouts\\"; }
-	std::wstring GetDefaultPluginPath() { return m_Path + L"Defaults\\Plugins\\"; }
-	std::wstring GetDefaultAddonPath() { return m_Path + L"Defaults\\Addons\\"; }
+	UString GetDefaultSkinPath() { return m_Path + L"Defaults\\Skins\\"; }
+	UString GetDefaultLayoutPath() { return m_Path + L"Defaults\\Layouts\\"; }
+	UString GetDefaultPluginPath() { return m_Path + L"Defaults\\Plugins\\"; }
+	UString GetDefaultAddonPath() { return m_Path + L"Defaults\\Addons\\"; }
 
-	const std::wstring& GetDrive() { return m_Drive; }
+	const UString& GetDrive() { return m_Drive; }
 
-	const std::wstring& GetSkinEditor() { return m_SkinEditor; }
-	void SetSkinEditor(const std::wstring& path);
-	const std::wstring& GetStatsDate() { return m_StatsDate; }
+	const UString& GetSkinEditor() { return m_SkinEditor; }
+	void SetSkinEditor(const UString& path);
+	const UString& GetStatsDate() { return m_StatsDate; }
 
 	bool IsHardwareAccelerated() { return m_HardwareAccelerated; }
 	void SetHardwareAccelerated(bool hardwareAccelerated);
@@ -133,8 +132,8 @@ public:
 
 	void ReloadSettings();
 	void EditSettings();
-	void EditSkinFile(const std::wstring& name, const std::wstring& iniFile);
-	void OpenSkinFolder(const std::wstring& name = std::wstring());
+	void EditSkinFile(const UString& name, const UString& iniFile);
+	void OpenSkinFolder(const UString& name = UString());
 
 	void InitializeStats();
 	void WriteStats(bool bForce);
@@ -178,30 +177,30 @@ public:
 	void ShowSkinCustomContextMenu(POINT pos, Skin* skin) { return m_ContextMenu.ShowSkinCustomMenu(pos, skin); }
 	void ShowSkinSelectionContextMenu(POINT pos, Skin* skin, HWND parentWindow) { return m_ContextMenu.ShowSkinSelectionMenu(pos, skin, parentWindow); }
 
-	const std::wstring& GetTrayExecuteR() { return m_TrayExecuteR; }
-	const std::wstring& GetTrayExecuteM() { return m_TrayExecuteM; }
-	const std::wstring& GetTrayExecuteDR() { return m_TrayExecuteDR; }
-	const std::wstring& GetTrayExecuteDM() { return m_TrayExecuteDM; }
+	const UString& GetTrayExecuteR() { return m_TrayExecuteR; }
+	const UString& GetTrayExecuteM() { return m_TrayExecuteM; }
+	const UString& GetTrayExecuteDR() { return m_TrayExecuteDR; }
+	const UString& GetTrayExecuteDM() { return m_TrayExecuteDM; }
 
-	void ExecuteBang(std::wstring_view bang, std::vector<std::wstring>& args, Skin* skin, BangTarget target = BangTarget::Default);
+	void ExecuteBang(UStringView bang, std::vector<UString>& args, Skin* skin, BangTarget target = BangTarget::Default);
 	void ExecuteCommand(const WCHAR* command, Skin* skin, bool multi = true);
 	void DelayedExecuteCommand(const WCHAR* command, Skin* skin = nullptr);
 	void ExecuteActionCommand(const WCHAR* command, Section* section);
 
 	void RefreshAll();
 
-	bool LoadLayout(const std::wstring& name);
-	void PreserveSetting(const std::wstring& from, LPCTSTR key, bool replace = true);
+	bool LoadLayout(const UString& name);
+	void PreserveSetting(const UString& from, LPCTSTR key, bool replace = true);
 
-	bool IsSkinAFavorite(const std::wstring& folder, const std::wstring& filename);
-	void UpdateFavorites(const std::wstring& folder, const std::wstring& file, bool favorite);
+	bool IsSkinAFavorite(const UString& folder, const UString& filename);
+	void UpdateFavorites(const UString& folder, const UString& file, bool favorite);
 
 	Gfx::Color& GetDefaultSelectionColor() { return m_DefaultSelectedColor; }
 
-	const std::wstring& GetBuildDate() { return m_BuildDate; }
-	const std::wstring& GetBuildHash() { return m_BuildHash; }
+	const UString& GetBuildDate() { return m_BuildDate; }
+	const UString& GetBuildHash() { return m_BuildHash; }
 
-	static const std::vector<std::wstring_view>& GetOldDefaultPlugins();
+	static const std::vector<UStringView>& GetOldDefaultPlugins();
 
 	friend class CommandHandler;
 	friend class ContextMenu;
@@ -222,17 +221,17 @@ private:
 	void ReattachGfxDevice();
 
 	void ActivateActiveSkins();
-	void CreateSkin(const std::wstring& folderPath, const std::wstring& file, bool hasSettings);
+	void CreateSkin(const UString& folderPath, const UString& file, bool hasSettings);
 	void DeleteAllSkins();
 	void DeleteAllUnmanagedSkins();
-	void WriteActive(const std::wstring& folderPath, int fileIndex);
+	void WriteActive(const UString& folderPath, int fileIndex);
 	void ScanForSkins();
-	void RescanSkinsIfNeeded(const std::wstring& folderPath = L"");
+	void RescanSkinsIfNeeded(const UString& folderPath = L"");
 	void ScanForLayouts();
 	void ReadFavorites();
-	void ReadGeneralSettings(const std::wstring& iniFile);
+	void ReadGeneralSettings(const UString& iniFile);
 	void SetLoadOrder(int folderIndex, int order);
-	int GetLoadOrder(const std::wstring& folderPath);
+	int GetLoadOrder(const UString& folderPath);
 	void UpdateDesktopWorkArea(bool reset);
 
 	void ScheduleUpdateCheck(UINT interval);
@@ -242,33 +241,33 @@ private:
 	void CreateComponentFolders(bool defaultIniLocation);
 	void EnsureSkinInstallerAssociation();
 	void TestSettingsFile(bool bDefaultIniLocation);
-	void CheckSettingsFileEncoding(const std::wstring& iniFile);
+	void CheckSettingsFileEncoding(const UString& iniFile);
 
 	void ShowTrayIconIfNecessary();
 
 	TrayIcon* m_TrayIcon;
 
 	std::multimap<int, int> m_SkinOrders;
-	std::map<std::wstring, Skin*> m_Skins;
+	std::map<UString, Skin*> m_Skins;
 	std::list<Skin*> m_UnmanagedSkins;
-	std::vector<std::wstring> m_Layouts;
-	std::vector<std::wstring> m_Favorites;
+	std::vector<UString> m_Layouts;
+	std::vector<UString> m_Favorites;
 
-	std::wstring m_Path;
-	std::wstring m_IniFile;
-	std::wstring m_DataFile;
-	std::wstring m_StatsFile;
-	std::wstring m_SettingsPath;
-	std::wstring m_SkinPath;
+	UString m_Path;
+	UString m_IniFile;
+	UString m_DataFile;
+	UString m_StatsFile;
+	UString m_SettingsPath;
+	UString m_SkinPath;
 
-	std::wstring m_Drive;
+	UString m_Drive;
 
-	std::wstring m_StatsDate;
+	UString m_StatsDate;
 
-	std::wstring m_TrayExecuteR;
-	std::wstring m_TrayExecuteM;
-	std::wstring m_TrayExecuteDR;
-	std::wstring m_TrayExecuteDM;
+	UString m_TrayExecuteR;
+	UString m_TrayExecuteM;
+	UString m_TrayExecuteDR;
+	UString m_TrayExecuteDM;
 
 	bool m_StatsInitialized;
 	bool m_Debug;
@@ -296,7 +295,7 @@ private:
 	bool m_ForceDefaultZoom;
 	bool m_HasExeDpiOverride;
 
-	std::wstring m_SkinEditor;
+	UString m_SkinEditor;
 
 	Gfx::Color m_DefaultSelectedColor;
 
@@ -313,8 +312,8 @@ private:
 
 	GlobalOptions m_GlobalOptions;
 
-	std::wstring m_BuildDate;
-	std::wstring m_BuildHash;
+	UString m_BuildDate;
+	UString m_BuildHash;
 };
 
 // Convenience function.

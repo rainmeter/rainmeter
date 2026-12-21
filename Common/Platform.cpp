@@ -80,11 +80,11 @@ void Platform::Initialize()
 		nativeMachine == IMAGE_FILE_MACHINE_ARM64;
 #endif
 
-	const auto buildNumber = std::to_wstring(GetVersionInfo().dwBuildNumber);
+	const auto buildNumber = ToUString(GetVersionInfo().dwBuildNumber);
 
 	// Retrieve information from registry
-	std::wstring ubrStr;
-	std::wstring servicePack;
+	UString ubrStr;
+	UString servicePack;
 
 	HKEY hkey = nullptr;
 	if (RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows NT\\CurrentVersion", 0, KEY_QUERY_VALUE, &hkey) == ERROR_SUCCESS)
@@ -122,9 +122,9 @@ void Platform::Initialize()
 			size = sizeof(DWORD);
 			if (RegQueryValueEx(hkey, L"CurrentMinorVersionNumber", nullptr, nullptr, (LPBYTE)&minor, (LPDWORD)&size) == ERROR_SUCCESS && minor >= 0)
 			{
-				m_RawVersion = std::to_wstring(major);
+				m_RawVersion = ToUString(major);
 				m_RawVersion += L'.';
-				m_RawVersion += std::to_wstring(minor);
+				m_RawVersion += ToUString(minor);
 				m_RawVersion += L'.';
 				m_RawVersion += buildNumber;
 			}
@@ -135,7 +135,7 @@ void Platform::Initialize()
 		if (RegQueryValueEx(hkey, L"UBR", nullptr, nullptr, (LPBYTE)&ubr, &size) == ERROR_SUCCESS && ubr > 0)
 		{
 			ubrStr = L'.';
-			ubrStr += std::to_wstring(ubr);
+			ubrStr += ToUString(ubr);
 		}
 
 		size = _countof(buffer);

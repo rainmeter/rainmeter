@@ -30,7 +30,7 @@ void LuaHelper::LogAndPopError()
 	LogErrorF(L"Script: %s", str.c_str());
 }
 
-void LuaHelper::PushWide(std::wstring_view str)
+void LuaHelper::PushWide(UStringView str)
 {
 	auto currentScope = LuaStateScope::GetCurrent();
 	lua_State* L = currentScope->GetState();
@@ -55,7 +55,7 @@ LuaHelper::WideBuffer LuaHelper::ToWide(int narg)
 	});
 }
 
-std::wstring LuaHelper::ToWideString(int narg)
+UString LuaHelper::ToWideString(int narg)
 {
 	auto currentScope = LuaStateScope::GetCurrent();
 	lua_State* L = currentScope->GetState();

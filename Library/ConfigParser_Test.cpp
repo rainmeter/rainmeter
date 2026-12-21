@@ -67,7 +67,7 @@ static void AssertSectionVariableSelector(ConfigParser& parser, const WCHAR* sec
 {
 	for (const WCHAR* prefix : { L"", L"&" })
 	{
-		std::wstring value = L"[";
+		UString value = L"[";
 		value += prefix;
 		value += section;
 		value += L":";
@@ -83,14 +83,14 @@ static void AssertInvalidSectionVariableSelector(ConfigParser& parser, const WCH
 {
 	for (const WCHAR* prefix : { L"", L"&" })
 	{
-		std::wstring value = L"[";
+		UString value = L"[";
 		value += prefix;
 		value += section;
 		value += L":";
 		value += selector;
 		value += L"]";
 
-		const std::wstring expected = value;
+		const UString expected = value;
 		Assert::IsFalse(parser.ReplaceMeasures(value));
 		Assert::AreEqual(expected.c_str(), value.c_str());
 	}
@@ -197,19 +197,19 @@ public:
 		parser.SetVariable(L"CCC", L"#A#");
 		parser.SetVariable(L"Var", L"Normal");
 
-		std::wstring string1 = L"A";
+		UString string1 = L"A";
 		Assert::IsFalse(parser.ReplaceVariables(string1));
 		Assert::AreEqual(string1.c_str(), L"A");
 
-		std::wstring string2 = L"#A#";
+		UString string2 = L"#A#";
 		Assert::IsTrue(parser.ReplaceVariables(string2));
 		Assert::AreEqual(string2.c_str(), L"abc");
 
-		std::wstring string3 = L"#*A*#";
+		UString string3 = L"#*A*#";
 		Assert::IsFalse(parser.ReplaceVariables(string3));
 		Assert::AreEqual(string3.c_str(), L"#A#");
 
-		std::wstring string4 = L"#A##a# #*CCC*# #BB##CCC#";
+		UString string4 = L"#A##a# #*CCC*# #BB##CCC#";
 		Assert::IsTrue(parser.ReplaceVariables(string4));
 		Assert::AreEqual(string4.c_str(), L"abcabc #CCC# def#A#");
 
@@ -235,19 +235,19 @@ public:
 		parser.SetVariable(L"Name", L"Var[#Index]");
 		parser.SetVariable(L"Command", L"return '[#Var[#Index]]'");
 
-		std::wstring string1 = L"[#Var[#Index]]";
+		UString string1 = L"[#Var[#Index]]";
 		Assert::IsTrue(parser.ReplaceVariables(string1, true));
 		Assert::AreEqual(string1.c_str(), L"Second");
 
-		std::wstring string2 = L"[#[#Name]]";
+		UString string2 = L"[#[#Name]]";
 		Assert::IsTrue(parser.ReplaceVariables(string2, true));
 		Assert::AreEqual(string2.c_str(), L"Second");
 
-		std::wstring string3 = L"[#Command]";
+		UString string3 = L"[#Command]";
 		Assert::IsTrue(parser.ReplaceVariables(string3, true));
 		Assert::AreEqual(string3.c_str(), L"return 'Second'");
 
-		std::wstring string4 = L"[#*Var[#Index]*]";
+		UString string4 = L"[#*Var[#Index]*]";
 		Assert::IsTrue(parser.ReplaceVariables(string4, true));
 		Assert::AreEqual(string4.c_str(), L"[#Var2]");
 	}
@@ -270,35 +270,35 @@ public:
 		measureIndex.Read(parser);
 		parser.AddSection(&measureIndex);
 
-		std::wstring string1 = L"[#Var[&MeasureIndex]]";
+		UString string1 = L"[#Var[&MeasureIndex]]";
 		Assert::IsTrue(parser.ReplaceMeasures(string1));
 		Assert::AreEqual(string1.c_str(), L"Second");
 
-		std::wstring string2 = L"[&MeasureString[#Index]]";
+		UString string2 = L"[&MeasureString[#Index]]";
 		Assert::IsTrue(parser.ReplaceMeasures(string2));
 		Assert::AreEqual(string2.c_str(), L"Second");
 
-		std::wstring string3 = L"[&MeasureString[&MeasureIndex]]";
+		UString string3 = L"[&MeasureString[&MeasureIndex]]";
 		Assert::IsTrue(parser.ReplaceMeasures(string3));
 		Assert::AreEqual(string3.c_str(), L"Second");
 
-		std::wstring string4 = L"[&MeasureScript:GetWelcome('[&MeasureString[#Index]]')]";
+		UString string4 = L"[&MeasureScript:GetWelcome('[&MeasureString[#Index]]')]";
 		Assert::IsTrue(parser.ReplaceMeasures(string4));
 		Assert::AreEqual(string4.c_str(), L"[&MeasureScript:GetWelcome('Second')]");
 
-		std::wstring string5 = L"[MeasureString2] [&MeasureString2] [#Var2]";
+		UString string5 = L"[MeasureString2] [&MeasureString2] [#Var2]";
 		Assert::IsTrue(parser.ReplaceMeasures(string5));
 		Assert::AreEqual(string5.c_str(), L"Second Second Second");
 
-		std::wstring string6 = L"[*MeasureString2*] [&MeasureString2]";
+		UString string6 = L"[*MeasureString2*] [&MeasureString2]";
 		Assert::IsTrue(parser.ReplaceMeasures(string6));
 		Assert::AreEqual(string6.c_str(), L"[MeasureString2] Second");
 
-		std::wstring string7 = L"[MeasureString[#Index]]";
+		UString string7 = L"[MeasureString[#Index]]";
 		Assert::IsTrue(parser.ReplaceMeasures(string7));
 		Assert::AreEqual(string7.c_str(), L"Second");
 
-		std::wstring string8 = L"[MeasureString[MeasureIndex]]";
+		UString string8 = L"[MeasureString[MeasureIndex]]";
 		Assert::IsTrue(parser.ReplaceMeasures(string8));
 		Assert::AreEqual(string8.c_str(), L"[MeasureString2]");
 	}
@@ -313,11 +313,11 @@ public:
 		measure.Read(parser);
 		parser.AddSection(&measure);
 
-		std::wstring string1 = L"[M]";
+		UString string1 = L"[M]";
 		Assert::IsTrue(parser.ReplaceMeasures(string1));
 		Assert::AreEqual(string1.c_str(), L"Single");
 
-		std::wstring string2 = L"[#]";
+		UString string2 = L"[#]";
 		Assert::IsFalse(parser.ReplaceVariables(string2, true));
 		Assert::AreEqual(string2.c_str(), L"[#]");
 	}
@@ -402,7 +402,7 @@ public:
 		parser.SetVariable(L"Chain1", L"[#Chain2]");
 		parser.SetVariable(L"Chain2", L"[#Chain3]");
 		parser.SetVariable(L"Chain3", L"Final");
-		std::wstring string1 = L"[#Chain1]";
+		UString string1 = L"[#Chain1]";
 		Assert::IsTrue(parser.ReplaceVariables(string1, true));
 		Assert::AreEqual(string1.c_str(), L"Final");
 
@@ -420,7 +420,7 @@ public:
 		parser.SetVariable(L"Deep12", L"[#Deep13]");
 		parser.SetVariable(L"Deep13", L"Done");
 
-		std::wstring string2 = L"[#Deep1]";
+		UString string2 = L"[#Deep1]";
 		Assert::IsTrue(parser.ReplaceVariables(string2, true));
 		Assert::AreEqual(string2.c_str(), L"[#Deep12]");
 	}
@@ -431,7 +431,7 @@ public:
 		parser.Initialize(L"");
 
 		parser.SetVariable(L"SelfRef", L"[#SelfRef]");
-		std::wstring string1 = L"[#SelfRef]";
+		UString string1 = L"[#SelfRef]";
 		Assert::IsTrue(parser.ReplaceVariables(string1, true));
 		Assert::AreEqual(string1.c_str(), L"[#SelfRef]");
 	}
@@ -441,19 +441,19 @@ public:
 		ConfigParser parser;
 		parser.Initialize(L"");
 
-		std::wstring string1 = L"[\\65][\\x42][\\X43]";
+		UString string1 = L"[\\65][\\x42][\\X43]";
 		Assert::IsTrue(parser.ReplaceVariables(string1, true));
 		Assert::AreEqual(string1.c_str(), L"ABC");
 
-		std::wstring string2 = L"[&MeasureScript:Escape('[\\39]quoted[\\39]')]";
+		UString string2 = L"[&MeasureScript:Escape('[\\39]quoted[\\39]')]";
 		Assert::IsTrue(parser.ReplaceMeasures(string2));
 		Assert::AreEqual(string2.c_str(), L"[&MeasureScript:Escape(''quoted'')]");
 
-		std::wstring string3 = L"[\\0][\\x][\\x110000][\\NotANumber]";
+		UString string3 = L"[\\0][\\x][\\x110000][\\NotANumber]";
 		Assert::IsFalse(parser.ReplaceVariables(string3, true));
 		Assert::AreEqual(string3.c_str(), L"[\\0][\\x][\\x110000][\\NotANumber]");
 
-		std::wstring string4 = L"[\\*65*]";
+		UString string4 = L"[\\*65*]";
 		Assert::IsFalse(parser.ReplaceVariables(string4, true));
 		Assert::AreEqual(string4.c_str(), L"[\\65]");
 	}
@@ -463,9 +463,9 @@ public:
 		ConfigParser parser;
 		parser.Initialize(L"");
 
-		auto makeRegExp = [](size_t count) -> std::wstring
+		auto makeRegExp = [](size_t count) -> UString
 		{
-			std::wstring result;
+			UString result;
 			result.reserve(count * 10);
 			for (size_t i = 0; i < count; ++i)
 			{
@@ -474,13 +474,13 @@ public:
 			return result;
 		};
 
-		std::wstring string1 = makeRegExp(999);
-		const std::wstring expected1 = string1;
+		UString string1 = makeRegExp(999);
+		const UString expected1 = string1;
 		Assert::IsFalse(parser.ReplaceMeasures(string1));
 		Assert::AreEqual(string1.c_str(), expected1.c_str());
 
-		std::wstring string2 = makeRegExp(1000);
-		const std::wstring expected2 = string2;
+		UString string2 = makeRegExp(1000);
+		const UString expected2 = string2;
 		Assert::IsFalse(parser.ReplaceMeasures(string2));
 		Assert::AreEqual(string2.c_str(), expected2.c_str());
 	}

@@ -1,5 +1,6 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
+#include "String.h"
 #include "ParseUtil.h"
 #include "MathParser.h"
 #include "UnitTest.h"
@@ -73,21 +74,21 @@ public:
 	TEST_METHOD(TestParseNumberFromView)
 	{
 		MathParser mathParser;
-		const std::wstring_view str = L"12.5,(1 + 2),abc";
+		const UStringView str = L"12.5,(1 + 2),abc";
 
 		Assert::AreEqual(12.5, ParseDouble(str.substr(0, 4), 0.0, mathParser), 0.0001);
 		Assert::AreEqual(3, ParseInt(str.substr(5, 7), 0, mathParser));
 
 		// A value that is not a number at all uses the default value.
 		Assert::AreEqual(-1.0, ParseDouble(str.substr(13), -1.0, mathParser), 0.0001);
-		Assert::AreEqual(-1.0, ParseDouble(std::wstring_view(), -1.0, mathParser), 0.0001);
+		Assert::AreEqual(-1.0, ParseDouble(UStringView(), -1.0, mathParser), 0.0001);
 	}
 
 	TEST_METHOD(TestParseNumberFromViewIgnoresTrailingCharacters)
 	{
 		MathParser mathParser;
 
-		Assert::AreEqual(12.0, ParseDouble(std::wstring_view(L"12tail"), 0.0, mathParser), 0.0001);
+		Assert::AreEqual(12.0, ParseDouble(UStringView(L"12tail"), 0.0, mathParser), 0.0001);
 	}
 
 	TEST_METHOD(TestParseRect)

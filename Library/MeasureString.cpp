@@ -43,7 +43,7 @@ void MeasureString::UpdateValue()
 	m_Value = LocaleUtil::StringToNumber(m_CurrentString.c_str(), m_NumberFormat);
 }
 
-std::optional<std::wstring_view> MeasureString::GetStringValue()
+std::optional<UStringView> MeasureString::GetStringValue()
 {
 	return CheckSubstitute(m_CurrentString);
 }

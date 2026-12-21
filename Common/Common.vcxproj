@@ -16,7 +16,7 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>.\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(IncludePath);.\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PrecompiledHeader>Use</PrecompiledHeader>
     </ClCompile>
@@ -101,6 +101,7 @@
     <ClInclude Include="Platform.h" />
     <ClInclude Include="ShellDialog.h" />
     <ClInclude Include="RawString.h" />
+    <ClInclude Include="String.h" />
     <ClInclude Include="StdAfx.h" />
     <ClInclude Include="StringParser.h" />
     <ClInclude Include="StringBuffer.h" />

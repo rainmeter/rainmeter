@@ -87,7 +87,7 @@ void MeterButton::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	auto& parser = m_Skin->GetParser();
 	// Store the current values so we know if the image needs to be updated
-	std::wstring oldImageName = m_ImageName;
+	UString oldImageName = m_ImageName;
 	Meter::ReadOptions(reader);
 
 	reader.ReadString<"ButtonImage">(m_ImageName, L"");

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include <optional>
 
@@ -15,7 +16,7 @@ public:
 	MeasureUsageMonitor& operator=(MeasureUsageMonitor other) = delete;
 
 	UINT GetTypeID() override { return TypeID<MeasureUsageMonitor>(); }
-	std::optional<std::wstring_view> GetStringValue() override;
+	std::optional<UStringView> GetStringValue() override;
 
 	// Stops the background collectors. Must be called before the library is unloaded.
 	static void FinalizeStatic();
@@ -42,10 +43,10 @@ public:
 	struct CounterOptions
 	{
 		size_t id = 0;                       // Identifies the option set, and nothing else
-		std::wstring category;
-		std::wstring counter;
-		std::wstring blockKey;               // Identifies option sets that can share an instance list
-		std::vector<std::wstring> blockList;
+		UString category;
+		UString counter;
+		UString blockKey;               // Identifies option sets that can share an instance list
+		std::vector<UString> blockList;
 		BlockType blockType = BlockType::Blacklist;
 		bool rollup = true;
 		bool pidToName = false;
@@ -54,7 +55,7 @@ public:
 	// One instance of a counter, with its values already made human readable.
 	struct CounterInstance
 	{
-		std::wstring name;
+		UString name;
 		double value = 0.0;
 		LONGLONG rawValue = 0;
 
@@ -86,7 +87,7 @@ private:
 	CounterOptions m_Options;
 	CounterInstance m_CurrentInstance;
 
-	std::wstring m_InstanceName;   // Name=
+	UString m_InstanceName;   // Name=
 	IndexType m_IndexType;
 	int m_Index;
 	bool m_RawValue;

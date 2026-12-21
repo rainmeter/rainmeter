@@ -24,7 +24,7 @@ LuaScript::~LuaScript()
 	Uninitialize();
 }
 
-bool LuaScript::Initialize(const std::wstring& scriptFile)
+bool LuaScript::Initialize(const UString& scriptFile)
 {
 	assert(!IsInitialized());
 
@@ -71,7 +71,7 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 		lua_pop(L, 1);
 	}
 
-	std::wstring tmp = std::wstring(scriptFile, scriptFile.find_last_of(L'\\') + 1);
+	UString tmp = UString(scriptFile, scriptFile.find_last_of(L'\\') + 1);
 	std::string file = m_Unicode ? StringUtil::NarrowUTF8(tmp) : StringUtil::Narrow(tmp);
 	file.insert(0, "@");
 
@@ -207,7 +207,7 @@ LuaResult LuaScript::RunFunction(const char* funcName)
 	}
 }
 
-LuaResult LuaScript::RunFunctionWithReturn(const char* funcName, int& valueType, double& numValue, std::wstring& strValue)
+LuaResult LuaScript::RunFunctionWithReturn(const char* funcName, int& valueType, double& numValue, UString& strValue)
 {
 	valueType = LUA_TNIL;
 
@@ -281,7 +281,7 @@ LuaResult LuaScript::RunFunctionWithReturn(const char* funcName, int& valueType,
 	}
 }
 
-LuaResult LuaScript::RunString(const std::wstring& str)
+LuaResult LuaScript::RunString(const UString& str)
 {
 	if (!IsInitialized()) return LuaResult::Fail(L"Not initialized");
 
@@ -318,7 +318,7 @@ LuaResult LuaScript::RunString(const std::wstring& str)
 	return LuaResult::Success();
 }
 
-bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<std::wstring_view>& args, std::wstring& strValue)
+bool LuaScript::RunCustomFunction(UStringView funcName, const std::vector<UStringView>& args, UString& strValue)
 {
 	if (!IsInitialized()) return false;
 
@@ -379,7 +379,7 @@ bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<
 			if (!arg.empty() && arg.front() == L'(')
 			{
 				// CheckedParse needs a null terminated formula.
-				const std::wstring formula(arg);
+				const UString formula(arg);
 				const WCHAR* errMsg = m_MathParser.CheckedParse(formula.c_str(), &num);
 				if (errMsg)
 				{
@@ -465,7 +465,7 @@ bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<
 	return result;
 }
 
-bool LuaScript::GetLuaVariable(std::wstring_view varName, std::wstring& strValue)
+bool LuaScript::GetLuaVariable(UStringView varName, UString& strValue)
 {
 	if (!IsInitialized()) return false;
 

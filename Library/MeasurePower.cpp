@@ -45,9 +45,9 @@ void MeasurePower::ReadOptions(ConfigParser::OptionReader& reader)
 	Measure::ReadOptions(reader);
 
 	PowerState oldState = m_State;
-	std::wstring oldFormat = m_Format;
+	UString oldFormat = m_Format;
 
-	std::wstring value = reader.ReadString<"PowerState">(L"");
+	UString value = reader.ReadString<"PowerState">(L"");
 	LPCWSTR state = value.c_str();
 	if (_wcsicmp(L"ACLINE", state) == 0)
 	{
@@ -184,7 +184,7 @@ void MeasurePower::UpdateValue()
 	m_Value = 0.0;
 }
 
-std::optional<std::wstring_view> MeasurePower::GetStringValue()
+std::optional<UStringView> MeasurePower::GetStringValue()
 {
 	if (m_State == PowerState::LIFETIME)
 	{

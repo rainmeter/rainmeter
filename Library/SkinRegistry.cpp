@@ -16,11 +16,11 @@ SkinRegistry::SkinRegistry() = default;
 
 SkinRegistry::~SkinRegistry() = default;
 
-std::wstring SkinRegistry::GetFolderPath(int folderIndex) const
+UString SkinRegistry::GetFolderPath(int folderIndex) const
 {
 	// Traverse |m_Folders| backwards until level 1 is reached.
 	const auto& skinFolder = m_Folders[folderIndex];
-	std::wstring path = skinFolder.name;
+	UString path = skinFolder.name;
 	for (int i = skinFolder.level - 1, index = folderIndex; i >= 1; --i)
 	{
 		while (m_Folders[index].level != i)
@@ -34,7 +34,7 @@ std::wstring SkinRegistry::GetFolderPath(int folderIndex) const
 	return path;
 }
 
-int SkinRegistry::FindFolderIndex(std::wstring folderPath) const
+int SkinRegistry::FindFolderIndex(UString folderPath) const
 {
 	// Remove any leading and trailing slashes
 	PathUtil::RemoveLeadingAndTrailingBackslash(folderPath);
@@ -78,13 +78,13 @@ int SkinRegistry::FindFolderIndex(std::wstring folderPath) const
 	return -1;
 }
 
-SkinRegistry::Folder* SkinRegistry::FindFolder(const std::wstring& folderPath)
+SkinRegistry::Folder* SkinRegistry::FindFolder(const UString& folderPath)
 {
 	const int folderIndex = FindFolderIndex(folderPath);
 	return (folderIndex != -1) ? &m_Folders[folderIndex] : nullptr;
 }
 
-SkinRegistry::Indexes SkinRegistry::FindIndexes(const std::wstring& folderPath, const std::wstring& file)
+SkinRegistry::Indexes SkinRegistry::FindIndexes(const UString& folderPath, const UString& file)
 {
 	const int folderIndex = FindFolderIndex(folderPath);
 	if (folderIndex != -1)
@@ -122,7 +122,7 @@ SkinRegistry::Indexes SkinRegistry::FindIndexesForID(UINT id)
 	return Indexes::Invalid();  // Not found.
 }
 
-void SkinRegistry::Populate(const std::wstring& path, std::vector<std::wstring>& favorites)
+void SkinRegistry::Populate(const UString& path, std::vector<UString>& favorites)
 {
 	{
 		CriticalSectionLock lock(m_ChangesLock);
@@ -133,9 +133,9 @@ void SkinRegistry::Populate(const std::wstring& path, std::vector<std::wstring>&
 	PopulateRecursive(path, favorites, L"", 0, 0);
 }
 
-void SkinRegistry::PopulateChanged(const std::wstring& path, std::vector<std::wstring>& favorites)
+void SkinRegistry::PopulateChanged(const UString& path, std::vector<UString>& favorites)
 {
-	ankerl::unordered_dense::set<std::wstring> directories;
+	ankerl::unordered_dense::set<UString> directories;
 	{
 		CriticalSectionLock lock(m_ChangesLock);
 		directories.swap(m_ChangedRootFolders);
@@ -173,25 +173,25 @@ void SkinRegistry::HandleDirectoryChange(const WCHAR* path, DWORD action, DWORD 
 	if (!iniChanged && !directoryChanged) return;
 
 	const WCHAR* separator = wcschr(relativePath, L'\\');
-	const std::wstring directory(relativePath, separator ? separator - relativePath : wcslen(relativePath));
+	const UString directory(relativePath, separator ? separator - relativePath : wcslen(relativePath));
 	if (directory.empty() || (!separator && !directoryChanged) || IsIgnoredRootFolder(directory.c_str())) return;
 
 	CriticalSectionLock lock(m_ChangesLock);
 	m_ChangedRootFolders.emplace(directory);
 }
 
-bool SkinRegistry::HasChanges(std::wstring folderPath)
+bool SkinRegistry::HasChanges(UString folderPath)
 {
 	CriticalSectionLock lock(m_ChangesLock);
 	if (folderPath.empty()) return !m_ChangedRootFolders.empty();
 
 	PathUtil::RemoveLeadingAndTrailingBackslash(folderPath);
 	const size_t separator = folderPath.find(L'\\');
-	if (separator != std::wstring::npos) folderPath.resize(separator);
-	return std::find_if(m_ChangedRootFolders.begin(), m_ChangedRootFolders.end(), [&](const std::wstring& folder) { return _wcsicmp(folder.c_str(), folderPath.c_str()) == 0; }) != m_ChangedRootFolders.end();
+	if (separator != UString::npos) folderPath.resize(separator);
+	return std::find_if(m_ChangedRootFolders.begin(), m_ChangedRootFolders.end(), [&](const UString& folder) { return _wcsicmp(folder.c_str(), folderPath.c_str()) == 0; }) != m_ChangedRootFolders.end();
 }
 
-void SkinRegistry::StartWatching(const std::wstring& path)
+void SkinRegistry::StartWatching(const UString& path)
 {
 	if (!m_ChangeWatcher) m_ChangeWatcher = std::make_unique<DirectoryWatcher>();
 
@@ -214,14 +214,14 @@ void SkinRegistry::UpdateBaseIDs()
 	}
 }
 
-int SkinRegistry::PopulateRecursive(const std::wstring& path, std::vector<std::wstring>& favorites, std::wstring base, int index, UINT level)
+int SkinRegistry::PopulateRecursive(const UString& path, std::vector<UString>& favorites, UString base, int index, UINT level)
 {
 	WIN32_FIND_DATA fileData = { 0 };			// Data structure describes the file found
 	HANDLE hSearch = nullptr;					// Search handle returned by FindFirstFile
-	std::list<std::wstring> subfolders;
+	std::list<UString> subfolders;
 
 	// Find all .ini files and subfolders
-	std::wstring filter = path + base;
+	UString filter = path + base;
 	filter += L"\\*";
 
 	hSearch = FindFirstFileEx(
@@ -243,7 +243,7 @@ int SkinRegistry::PopulateRecursive(const std::wstring& path, std::vector<std::w
 
 		do
 		{
-			const std::wstring filename = fileData.cFileName;
+			const UString filename = fileData.cFileName;
 
 			if (fileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 			{
@@ -261,7 +261,7 @@ int SkinRegistry::PopulateRecursive(const std::wstring& path, std::vector<std::w
 				if (filenameLen >= 4 && _wcsicmp(fileData.cFileName + (filenameLen - 4), L".ini") == 0)
 				{
 					File file(filename);
-					std::wstring temp = base + L'\\';
+					UString temp = base + L'\\';
 					temp += filename;
 
 					for (const auto& favorite : favorites)
@@ -273,8 +273,8 @@ int SkinRegistry::PopulateRecursive(const std::wstring& path, std::vector<std::w
 
 							// Tell parent folder(s) it has a favorite
 							temp = base;
-							std::wstring::size_type pos = 0;
-							std::wstring prevConfig;
+							UString::size_type pos = 0;
+							UString prevConfig;
 							Folder* prevFolder = nullptr;
 
 							for (int i = level; i > 1; --i)
@@ -313,7 +313,7 @@ int SkinRegistry::PopulateRecursive(const std::wstring& path, std::vector<std::w
 			}
 			else
 			{
-				std::wstring::size_type pos = base.rfind(L'\\') + 1;
+				UString::size_type pos = base.rfind(L'\\') + 1;
 				folder.name.assign(base, pos, base.length() - pos);
 			}
 
@@ -330,7 +330,7 @@ int SkinRegistry::PopulateRecursive(const std::wstring& path, std::vector<std::w
 	{
 		bool popFolder = !foundFiles;
 
-		std::list<std::wstring>::const_iterator iter = subfolders.begin();
+		std::list<UString>::const_iterator iter = subfolders.begin();
 		for ( ; iter != subfolders.end(); ++iter)
 		{
 			int newIndex = PopulateRecursive(path, favorites, base + (*iter), index, level + 1);
@@ -351,7 +351,7 @@ int SkinRegistry::PopulateRecursive(const std::wstring& path, std::vector<std::w
 	return index;
 }
 
-std::vector<std::wstring> SkinRegistry::UpdateFavorite(const std::wstring& config, const std::wstring& filename, bool favorite)
+std::vector<UString> SkinRegistry::UpdateFavorite(const UString& config, const UString& filename, bool favorite)
 {
 	Folder* folder = FindFolder(config);
 	for (auto& file : folder->files)
@@ -366,13 +366,13 @@ std::vector<std::wstring> SkinRegistry::UpdateFavorite(const std::wstring& confi
 	return ValidateFavorites();
 }
 
-std::vector<std::wstring> SkinRegistry::ValidateFavorites()
+std::vector<UString> SkinRegistry::ValidateFavorites()
 {
 	// Files should be marked correctly at this point, Folders are not
 	int16_t count = 0;
 	int16_t foundOnLevel = 0;
-	std::vector<std::wstring> newFavorites;
-	std::wstring favorite;
+	std::vector<UString> newFavorites;
+	UString favorite;
 	Indexes indexes;
 
 	auto folder = m_Folders.rbegin();

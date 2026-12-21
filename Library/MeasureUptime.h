@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureUptime : public Measure
@@ -15,7 +16,7 @@ public:
 
 	virtual UINT GetTypeID() { return TypeID<MeasureUptime>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
@@ -23,7 +24,7 @@ protected:
 
 private:
 	bool m_AddDaysToHours;
-	std::wstring m_Format;
+	UString m_Format;
 	double m_Seconds;
 	bool m_SecondsDefined;
 };

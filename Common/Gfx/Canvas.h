@@ -6,7 +6,7 @@
 #include "Shape.h"
 #include "TextFormat.h"
 #include <bit>
-#include <string>
+#include "../String.h"
 #include <vector>
 #include <d2d1_3.h>
 #include <dwrite_1.h>
@@ -69,7 +69,7 @@ public:
 	static bool AttachDevice();
 	static HRESULT CreateCompositionDevice(IDCompositionDevice** device);
 
-	static bool EnumerateInstalledFontFamilies(UINT32& familyCount, std::wstring& families);
+	static bool EnumerateInstalledFontFamilies(UINT32& familyCount, UString& families);
 
 	HRESULT InitializeDeviceContextForWindow(HWND window);
 
@@ -118,10 +118,10 @@ public:
 
 	void Clear(const Gfx::Color& color = Gfx::Color{});
 
-	void DrawTextW(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+	void DrawTextW(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 		const Gfx::Color& color, bool applyInlineFormatting = false);
-	bool MeasureTextW(const std::wstring& srcStr, TextFormat& format, Gfx::Size& size);
-	bool MeasureTextLinesW(const std::wstring& srcStr, TextFormat& format, Gfx::Size& size, UINT32& lines);
+	bool MeasureTextW(const UString& srcStr, TextFormat& format, Gfx::Size& size);
+	bool MeasureTextLinesW(const UString& srcStr, TextFormat& format, Gfx::Size& size, UINT32& lines);
 
 	// Caret hit-testing. These reuse the text layout and the draw origin that DrawTextW() would
 	// use for the same |srcStr|, |format| and |rect|, so the results line up exactly with the
@@ -132,28 +132,28 @@ public:
 	// surrogate pairs and combining marks are never split. |isTrailing| reports which side of the
 	// index the hit fell on; it only matters where the two are visually apart, which is at a
 	// boundary between text of opposing direction. See GetCaretRect().
-	bool HitTestTextPoint(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+	bool HitTestTextPoint(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 		const Gfx::Point& point, UINT32& caretIndex, bool& isTrailing);
 
 	// Returns the rect the caret occupies at |caretIndex|, widened to |width|. A single index maps
 	// to two visual positions where text of opposing direction meets, so |trailing| picks between
 	// them: it selects the position adjacent to the text before |caretIndex| rather than after it.
 	// Callers should set it from the direction the caret arrived from.
-	bool GetCaretRect(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+	bool GetCaretRect(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 		UINT32 caretIndex, bool trailing, FLOAT width, Gfx::Rect& caretRect);
 
 	// Returns the caret index one cluster after (or before) |caretIndex|. Stepping by cluster
 	// rather than by code unit is what keeps a caret out of the middle of a surrogate pair or of a
 	// base character and its combining marks.
-	bool GetAdjacentCaretIndex(const std::wstring& srcStr, TextFormat& format,
+	bool GetAdjacentCaretIndex(const UString& srcStr, TextFormat& format,
 		const Gfx::Rect& rect, UINT32 caretIndex, bool forward, UINT32& adjacentIndex);
 
 	// Returns the range of the line |caretIndex| sits on, excluding its newline.
-	bool GetLineRange(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+	bool GetLineRange(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 		UINT32 caretIndex, UINT32& lineStart, UINT32& lineEnd);
 
 	// Returns the rects covering [|start|, |start| + |length|), one per line the range spans.
-	bool GetTextRangeRects(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+	bool GetTextRangeRects(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 		UINT32 start, UINT32 length, std::vector<Gfx::Rect>& rects);
 
 	void DrawBitmap(Bitmap* bitmap, const Gfx::Rect& dstRect, const Gfx::Rect& srcRect);
@@ -193,7 +193,7 @@ private:
 
 	// Creates (or reuses) the text layout for |srcStr| exactly as DrawTextW() would, and reports
 	// the draw origin along with the length of the string the layout was built over.
-	bool PrepareTextLayout(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+	bool PrepareTextLayout(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 		Gfx::Point& drawPosition, UINT32& strLen);
 
 	Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> GetCachedSolidColorBrush(const Gfx::Color& color);

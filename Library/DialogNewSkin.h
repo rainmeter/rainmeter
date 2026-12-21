@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "../Common/Dialog.h"
 #include "Logger.h"
 #include "Skin.h"
@@ -53,10 +54,10 @@ private:
 		virtual void Initialize();
 		virtual void HandleDpiChange() override;
 
-		std::wstring& GetParentFolder() { return m_ParentFolder; }
+		UString& GetParentFolder() { return m_ParentFolder; }
 		void SetParentFolder(const WCHAR* folder);
 
-		std::wstring& GetSelectedTemplate() { return m_SelectedTemplate; }
+		UString& GetSelectedTemplate() { return m_SelectedTemplate; }
 
 		static void SelectTreeItem(HWND tree, HTREEITEM item, LPCWSTR name);
 
@@ -70,8 +71,8 @@ private:
 		struct SortInfo
 		{
 			bool type;
-			std::wstring name;
-			SortInfo(bool t, std::wstring n) : type(t), name(n) {}
+			UString name;
+			SortInfo(bool t, UString n) : type(t), name(n) {}
 		};
 
 		void DestroyImageList();
@@ -83,13 +84,13 @@ private:
 
 		static UINT GetChildSkinCount(HWND tree, HTREEITEM item);
 		static int CALLBACK TreeViewSortProc(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);
-		static std::wstring GetTreeSelectionPath(HWND tree, bool allItems);
+		static UString GetTreeSelectionPath(HWND tree, bool allItems);
 		static int PopulateTree(HWND tree, TVINSERTSTRUCT& tvi, int index, bool isParentFolder);
 		static LRESULT CALLBACK TreeEditSubclass(HWND hwnd, UINT msg, WPARAM wParam,
 			LPARAM lParam, UINT_PTR uId, DWORD_PTR data);
 
-		std::wstring m_ParentFolder;
-		std::wstring m_SelectedTemplate;
+		UString m_ParentFolder;
+		UString m_SelectedTemplate;
 		bool m_IsRoot;
 		bool m_CanAddResourcesFolder;
 		bool m_InRenameMode;
@@ -119,8 +120,8 @@ private:
 		void Create(HWND owner);
 		virtual void Initialize();
 
-		static void CreateTemplateMenu(HMENU menu, std::wstring selected);
-		static void CreateTemplate(std::wstring& file);
+		static void CreateTemplateMenu(HMENU menu, UString selected);
+		static void CreateTemplate(UString& file);
 
 	protected:
 		virtual INT_PTR HandleMessage(UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -142,7 +143,7 @@ private:
 		UINT skins;  // Not inc files
 	};
 
-	static const std::wstring& GetTemplateFolder();
+	static const UString& GetTemplateFolder();
 	static void LoadTemplates();
 	static void ValidateSelectedTemplate();
 
@@ -150,7 +151,7 @@ private:
 	TabTemplate m_TabTemplate;
 
 	static CloseType c_CloseAction;
-	static std::vector<std::wstring> c_Templates;
+	static std::vector<UString> c_Templates;
 	static WINDOWPLACEMENT c_WindowPlacement;
 	static DialogNewSkin* c_Dialog;
 };

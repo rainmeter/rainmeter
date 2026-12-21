@@ -222,7 +222,7 @@ void Canvas::Finalize()
 	c_WICFactory.Reset();
 }
 
-bool Canvas::EnumerateInstalledFontFamilies(UINT32& familyCount, std::wstring& families)
+bool Canvas::EnumerateInstalledFontFamilies(UINT32& familyCount, UString& families)
 {
 	bool success = false;
 	FontCollection* collection = new FontCollection();
@@ -568,13 +568,13 @@ Gfx::Point Canvas::GetTextDrawPosition(TextFormat& format, const Gfx::Rect& rect
 	return drawPosition;
 }
 
-bool Canvas::PrepareTextLayout(const std::wstring& srcStr, TextFormat& format,
+bool Canvas::PrepareTextLayout(const UString& srcStr, TextFormat& format,
 	const Gfx::Rect& rect, Gfx::Point& drawPosition, UINT32& strLen)
 {
 	if (!m_Target || !format.IsInitialized()) return false;
 
-	std::wstring buffer;
-	const std::wstring& str = format.ApplyInlineCase(srcStr, buffer);
+	UString buffer;
+	const UString& str = format.ApplyInlineCase(srcStr, buffer);
 
 	if (!format.CreateLayout(
 		m_Target.Get(),
@@ -588,7 +588,7 @@ bool Canvas::PrepareTextLayout(const std::wstring& srcStr, TextFormat& format,
 	return true;
 }
 
-bool Canvas::HitTestTextPoint(const std::wstring& srcStr, TextFormat& format,
+bool Canvas::HitTestTextPoint(const UString& srcStr, TextFormat& format,
 	const Gfx::Rect& rect, const Gfx::Point& point, UINT32& caretIndex, bool& isTrailing)
 {
 	Gfx::Point drawPosition = Gfx::Point();
@@ -611,7 +611,7 @@ bool Canvas::HitTestTextPoint(const std::wstring& srcStr, TextFormat& format,
 	return true;
 }
 
-bool Canvas::GetCaretRect(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+bool Canvas::GetCaretRect(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 	UINT32 caretIndex, bool trailing, FLOAT width, Gfx::Rect& caretRect)
 {
 	Gfx::Point drawPosition = Gfx::Point();
@@ -679,7 +679,7 @@ bool Canvas::GetCaretRect(const std::wstring& srcStr, TextFormat& format, const 
 	return true;
 }
 
-bool Canvas::GetAdjacentCaretIndex(const std::wstring& srcStr, TextFormat& format,
+bool Canvas::GetAdjacentCaretIndex(const UString& srcStr, TextFormat& format,
 	const Gfx::Rect& rect, UINT32 caretIndex, bool forward, UINT32& adjacentIndex)
 {
 	Gfx::Point drawPosition = Gfx::Point();
@@ -714,7 +714,7 @@ bool Canvas::GetAdjacentCaretIndex(const std::wstring& srcStr, TextFormat& forma
 	return true;
 }
 
-bool Canvas::GetLineRange(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+bool Canvas::GetLineRange(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 	UINT32 caretIndex, UINT32& lineStart, UINT32& lineEnd)
 {
 	Gfx::Point drawPosition = Gfx::Point();
@@ -753,7 +753,7 @@ bool Canvas::GetLineRange(const std::wstring& srcStr, TextFormat& format, const 
 	return true;
 }
 
-bool Canvas::GetTextRangeRects(const std::wstring& srcStr, TextFormat& format,
+bool Canvas::GetTextRangeRects(const UString& srcStr, TextFormat& format,
 	const Gfx::Rect& rect, UINT32 start, UINT32 length, std::vector<Gfx::Rect>& rects)
 {
 	rects.clear();
@@ -791,7 +791,7 @@ bool Canvas::GetTextRangeRects(const std::wstring& srcStr, TextFormat& format,
 	return true;
 }
 
-void Canvas::DrawTextW(const std::wstring& srcStr, TextFormat& format, const Gfx::Rect& rect,
+void Canvas::DrawTextW(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 	const Gfx::Color& color, bool applyInlineFormatting)
 {
 	auto solidBrush = GetCachedSolidColorBrush(color);
@@ -836,20 +836,20 @@ void Canvas::DrawTextW(const std::wstring& srcStr, TextFormat& format, const Gfx
 	}
 }
 
-bool Canvas::MeasureTextW(const std::wstring& str, TextFormat& format, Gfx::Size& size)
+bool Canvas::MeasureTextW(const UString& str, TextFormat& format, Gfx::Size& size)
 {
-	std::wstring buffer;
+	UString buffer;
 	const auto metrics = format.GetMetrics(format.ApplyInlineCase(str, buffer), !m_AccurateText);
 	size.width = metrics.width;
 	size.height = metrics.height;
 	return true;
 }
 
-bool Canvas::MeasureTextLinesW(const std::wstring& str, TextFormat& format, Gfx::Size& size, UINT32& lines)
+bool Canvas::MeasureTextLinesW(const UString& str, TextFormat& format, Gfx::Size& size, UINT32& lines)
 {
 	format.m_TextFormat->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
 
-	std::wstring buffer;
+	UString buffer;
 	const auto metrics = format.GetMetrics(format.ApplyInlineCase(str, buffer), !m_AccurateText, size.width);
 	size.width = metrics.width;
 	size.height = metrics.height;

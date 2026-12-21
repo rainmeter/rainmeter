@@ -29,8 +29,8 @@ struct ParentMeasure
 
 	Player* player;
 	MeasureNowPlaying* owner;
-	std::wstring trackChangeAction;
-	std::wstring playerPath;
+	UString trackChangeAction;
+	UString playerPath;
 	UINT measureCount;
 	UINT trackCount;
 	bool disableLeadingZero;
@@ -86,7 +86,7 @@ void MeasureNowPlaying::ReadOptions(ConfigParser::OptionReader& reader)
 	// referenced in PlayerName=[section].
 
 	// Read settings from the ini-file
-	const std::wstring_view playerName = reader.ReadString<"PlayerName">(L"", { .sectionVariables = false });
+	const UStringView playerName = reader.ReadString<"PlayerName">(L"", { .sectionVariables = false });
 	if (playerName.starts_with(L'['))
 	{
 		if (m_Parent)
@@ -98,7 +98,7 @@ void MeasureNowPlaying::ReadOptions(ConfigParser::OptionReader& reader)
 			// PlayerName starts with [ so use the ParentMeasure of the referenced section
 			if (m_Skin && playerName.length() >= 3 && playerName.back() == L']')
 			{
-				const std::wstring_view name = playerName.substr(1, playerName.length() - 2);
+				const UStringView name = playerName.substr(1, playerName.length() - 2);
 				Measure* measure = m_Skin->GetMeasure(name);
 				if (measure && measure->GetTypeID() == TypeID<MeasureNowPlaying>())
 				{
@@ -307,7 +307,7 @@ void MeasureNowPlaying::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureNowPlaying::GetStringValue()
+std::optional<UStringView> MeasureNowPlaying::GetStringValue()
 {
 	if (!m_Parent) return std::nullopt;
 
@@ -489,7 +489,7 @@ void MeasureNowPlaying::SetRepeat(int state)
 	}
 }
 
-void MeasureNowPlaying::Command(const std::wstring& command)
+void MeasureNowPlaying::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
 

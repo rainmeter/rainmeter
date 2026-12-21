@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureTime : public Measure
@@ -15,7 +16,7 @@ public:
 
 	virtual UINT GetTypeID() { return TypeID<MeasureTime>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 	void UpdateDelta();
 
@@ -40,7 +41,7 @@ private:
 	void FillCurrentTime();
 	void FreeLocale();
 
-	std::wstring m_Format;
+	UString m_Format;
 	_locale_t m_FormatLocale;
 
 	LARGE_INTEGER m_Delta;

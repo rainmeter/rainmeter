@@ -208,7 +208,7 @@ void MeasureWifiStatus::UpdateValue()
 				if (printed == m_ListMax) break;
 
 				// SSID is in UCHAR, convert to WCHAR
-				std::wstring ssid = StringUtil::Widen(
+				UString ssid = StringUtil::Widen(
 					(LPCSTR)pwnl->Network[i].dot11Ssid.ucSSID, (int)pwnl->Network[i].dot11Ssid.uSSIDLength);
 
 				// Prevent duplicates that result from profiles, check using SSID
@@ -321,7 +321,7 @@ void MeasureWifiStatus::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureWifiStatus::GetStringValue()
+std::optional<UStringView> MeasureWifiStatus::GetStringValue()
 {
 	if (!s_Interface) return std::nullopt;
 

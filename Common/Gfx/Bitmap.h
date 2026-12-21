@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../String.h"
 #include "Types.h"
 #include "Canvas.h"
 
@@ -42,7 +43,7 @@ struct FileInfo
 	FileInfo() : m_Path(), m_FileSize(), m_FileTime()
 	{}
 
-	std::wstring m_Path;
+	UString m_Path;
 	DWORD m_FileSize;
 	ULONGLONG m_FileTime;
 
@@ -52,7 +53,7 @@ struct FileInfo
 class Bitmap
 {
 public:
-	Bitmap(const std::wstring& path, int exifOrientation = 0, bool createAlphaMask = false);
+	Bitmap(const UString& path, int exifOrientation = 0, bool createAlphaMask = false);
 	~Bitmap();
 
 	UINT GetWidth() const{ return m_Width; }
@@ -73,9 +74,9 @@ public:
 	ULONGLONG GetFileTime() { return m_FileTime; }
 	void SetFileTime(const ULONGLONG& fileTime) { m_FileTime= fileTime; }
 
-	bool HasFileChanged(const std::wstring& file);
+	bool HasFileChanged(const UString& file);
 
-	std::wstring& GetPath() { return m_Path; }
+	UString& GetPath() { return m_Path; }
 
 	HRESULT Load(const Canvas& canvas);
 	HRESULT LoadFromIcon(const Canvas& canvas, HICON icon, float scale = 1.0f);
@@ -87,7 +88,7 @@ public:
 	bool HasDeviceResources() const { return !m_Segments.empty(); }
 	void InvalidateDeviceResources() { m_Segments.clear(); }
 
-	static HRESULT GetFileInfo(const std::wstring& path, FileInfo* fileInfo);
+	static HRESULT GetFileInfo(const UString& path, FileInfo* fileInfo);
 
 private:
 	friend class Canvas;
@@ -107,7 +108,7 @@ private:
 
 	int m_ExifOrientation;
 
-	std::wstring m_Path;
+	UString m_Path;
 	DWORD m_FileSize;
 	ULONGLONG m_FileTime;
 

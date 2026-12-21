@@ -69,18 +69,18 @@ bool FontCollection::AddFile(const WCHAR* file)
 	return false;
 }
 
-bool FontCollection::GetSystemFontFamilies(UINT32& familyCount, std::wstring& families)
+bool FontCollection::GetSystemFontFamilies(UINT32& familyCount, UString& families)
 {
 	return GetFontFamiliesFromCollection(c_SystemCollection.Get(), familyCount, families, true);
 }
 
-bool FontCollection::GetFontFamilies(UINT32& familyCount, std::wstring& families)
+bool FontCollection::GetFontFamilies(UINT32& familyCount, UString& families)
 {
 	return GetFontFamiliesFromCollection(m_Collection, familyCount, families, false);
 }
 
 bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collection,
-	UINT32& familyCount, std::wstring& families, bool isSystemCollection)
+	UINT32& familyCount, UString& families, bool isSystemCollection)
 {
 	// Reset values
 	families.clear();
@@ -89,7 +89,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 	if (collection)
 	{
 		const UINT32 nameSize = 256;
-		std::vector<std::wstring> familyList;
+		std::vector<UString> familyList;
 
 		UINT32 lockedEntries = 0;
 
@@ -122,7 +122,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 
 			UINT32 index = 0;
 			BOOL exists = FALSE;
-			std::wstring familyName;
+			UString familyName;
 
 			// Find the English entry first
 			hr = familyNames->FindLocaleName(L"en-us", &index, &exists);
@@ -195,7 +195,7 @@ bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collec
 
 				UINT32 faceIndex = 0;
 				BOOL faceExists = FALSE;
-				std::wstring faceName;
+				UString faceName;
 
 				// Find the English entry first
 				hr = faceNames->FindLocaleName(L"en-us", &faceIndex, &faceExists);

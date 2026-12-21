@@ -594,8 +594,8 @@ HMENU ContextMenu::CreateSkinSelectionMenu()
 
 	HMENU menu = CreateSkinSettingsMenu(selectedSkins);
 
-	const std::wstring selected = GetFormattedString(
-		selectedSkins.size() == 1 ? IDS_SkinSelected : IDS_SkinsSelected, std::to_wstring((int)selectedSkins.size()).c_str());
+	const UString selected = GetFormattedString(
+		selectedSkins.size() == 1 ? IDS_SkinSelected : IDS_SkinsSelected, ToUString((int)selectedSkins.size()).c_str());
 	InsertMenu(menu, 0, MF_BYPOSITION | MF_STRING, 0, selected.c_str());
 	SetMenuDefaultItem(menu, 0, MF_BYPOSITION);
 
@@ -636,7 +636,7 @@ HMENU ContextMenu::CreateSkinMenu(Skin* skin, int index, HMENU menu, MenuModifie
 	InsertMenu(skinMenu, 7, MF_BYPOSITION | MF_STRING, IDM_SKIN_DEBUGSKIN, GetString(IDS_DebugSkin));
 
 	// Add the name of the Skin to the menu
-	const std::wstring& skinName = skin->GetFolderPath();
+	const UString& skinName = skin->GetFolderPath();
 	ModifyMenu(skinMenu, IDM_SKIN_OPENSKINSFOLDER, MF_BYCOMMAND, IDM_SKIN_OPENSKINSFOLDER, skinName.c_str());
 	SetMenuDefaultItem(skinMenu, IDM_SKIN_OPENSKINSFOLDER, FALSE);
 
@@ -680,9 +680,9 @@ HMENU ContextMenu::CreateSkinMenu(Skin* skin, int index, HMENU menu, MenuModifie
 	int itemCount = GetMenuItemCount(menu);
 	if (itemCount > 0)
 	{
-		std::wstring root = skin->GetFolderPath();
-		std::wstring::size_type pos = root.find_first_of(L'\\');
-		if (pos != std::wstring::npos)
+		UString root = skin->GetFolderPath();
+		UString::size_type pos = root.find_first_of(L'\\');
+		if (pos != UString::npos)
 		{
 			root.erase(pos);
 		}
@@ -721,24 +721,24 @@ void ContextMenu::AppendSkinCustomMenu(
 	const auto rainmeterID = IniNameRegistry::InternSection<"Rainmeter">();
 	auto& parser = skin->GetParser();
 	auto reader = parser.GetOptionReader(L"Rainmeter", rainmeterID);
-	std::wstring contextTitle = reader.ReadString<"ContextTitle">(L"");
+	UString contextTitle = reader.ReadString<"ContextTitle">(L"");
 	if (contextTitle.empty())
 	{
 		return;
 	}
 
-	auto isTitleSeparator = [](const std::wstring& title)
+	auto isTitleSeparator = [](const UString& title)
 	{
-		return title.find_first_not_of(L'-') == std::wstring::npos;
+		return title.find_first_not_of(L'-') == UString::npos;
 	};
 
-	std::wstring contextAction = reader.ReadString<"ContextAction">(L"");
+	UString contextAction = reader.ReadString<"ContextAction">(L"");
 	if (contextAction.empty() && !isTitleSeparator(contextTitle))
 	{
 		return;
 	}
 
-	std::vector<std::wstring> cTitles;
+	std::vector<UString> cTitles;
 	WCHAR buffer[128];
 	int i = 1;
 
@@ -848,7 +848,7 @@ int ContextMenu::CreateSkinsMenuRecursive(HMENU skinMenu, int index, bool isFavo
 
 			// Add files
 			{
-				std::wstring filename;
+				UString filename;
 				SkinRegistry::Indexes indexes;
 				bool hasFavorite = false;
 				int fileIndex = 0;
@@ -918,7 +918,7 @@ void ContextMenu::CreateMonitorMenu(HMENU monitorMenu, Skin* skin)
 		WCHAR buffer[64];
 		size_t len = _snwprintf_s(buffer, _TRUNCATE, L"@%i: ", i);
 
-		std::wstring item(buffer, len);
+		UString item(buffer, len);
 		item += StringUtil::TruncateWithEllipsis((*iter).monitorName, 32);
 
 		const UINT flags =
@@ -982,7 +982,7 @@ HMENU ContextMenu::CreateGameModeOnStartMenu()
 	HMENU menu = MenuTemplate::CreateMenu(s_Menu, _countof(s_Menu), GetString);
 	if (!menu) return nullptr;
 
-	std::wstring& action = GetGameMode().GetOnStartAction();
+	UString& action = GetGameMode().GetOnStartAction();
 	bool checked = false;
 
 	const auto& layouts = GetRainmeter().m_Layouts;
@@ -1022,7 +1022,7 @@ HMENU ContextMenu::CreateGameModeOnStopMenu()
 	HMENU menu = MenuTemplate::CreateMenu(s_Menu, _countof(s_Menu), GetString);
 	if (!menu) return nullptr;
 
-	std::wstring& action = GetGameMode().GetOnStopAction();
+	UString& action = GetGameMode().GetOnStopAction();
 	bool checked = false;
 
 	const auto& layouts = GetRainmeter().m_Layouts;

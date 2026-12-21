@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Net.h"
 #include "../Common/Version.h"
 
@@ -14,7 +15,7 @@ public:
 	void CheckLanguageObsoleteStatus();
 	bool InstallUpdate();
 
-	static bool VerifyInstaller(const std::wstring& path, const std::wstring& fileName, const std::wstring& sha256, bool writeToDataFile);
+	static bool VerifyInstaller(const UString& path, const UString& fileName, const UString& sha256, bool writeToDataFile);
 
 private:
 	Updater();
@@ -26,16 +27,16 @@ private:
 	static void StatusFetchResultCallback(const Net::FetchTask* fetchTask, void* requestor, BYTE* data, DWORD dataSize, DWORD errorCode);
 	static void InstallerFetchResultCallback(const Net::FetchTask* fetchTask, void* requestor, BYTE* data, DWORD dataSize, DWORD errorCode);
 
-	static bool VerifyInstallerHash(const BYTE* buffer, size_t size, const std::wstring& sha256);
-	static bool VerifySignedInstaller(const std::wstring& file);
+	static bool VerifyInstallerHash(const BYTE* buffer, size_t size, const UString& sha256);
+	static bool VerifySignedInstaller(const UString& file);
 
 	Net::FetchTask* m_FetchStatusTask;
 	Net::FetchTask* m_FetchInstallerTask;
 
-	std::wstring m_InstallerPath;
-	std::wstring m_InstallerFile;
-	std::wstring m_InstallerHash;
-	std::wstring m_ObsoleteLanguages;
+	UString m_InstallerPath;
+	UString m_InstallerFile;
+	UString m_InstallerHash;
+	UString m_ObsoleteLanguages;
 	VersionHelper::Version m_AvailableVersion;
 
 	bool m_DownloadInstaller;

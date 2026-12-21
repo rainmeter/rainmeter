@@ -10,12 +10,12 @@ void SetInitialPath(IFileDialog* dialog, const WCHAR* initialPath)
 {
 	if (!initialPath || !*initialPath) return;
 
-	const std::wstring path = initialPath;
-	const std::wstring::size_type pos = path.find_last_of(L"\\/");
-	if (pos != std::wstring::npos)
+	const UString path = initialPath;
+	const UString::size_type pos = path.find_last_of(L"\\/");
+	if (pos != UString::npos)
 	{
 		// Keep the separator for root paths like "C:\", but drop it everywhere else.
-		std::wstring folder = path.substr(0, (pos > 0 && path[pos - 1] != L':') ? pos : pos + 1);
+		UString folder = path.substr(0, (pos > 0 && path[pos - 1] != L':') ? pos : pos + 1);
 
 		Microsoft::WRL::ComPtr<IShellItem> item;
 		if (SUCCEEDED(SHCreateItemFromParsingName(folder.c_str(), nullptr, IID_PPV_ARGS(&item))))
@@ -24,11 +24,11 @@ void SetInitialPath(IFileDialog* dialog, const WCHAR* initialPath)
 		}
 	}
 
-	const std::wstring name = (pos == std::wstring::npos) ? path : path.substr(pos + 1);
+	const UString name = (pos == UString::npos) ? path : path.substr(pos + 1);
 	if (!name.empty()) dialog->SetFileName(name.c_str());
 }
 
-std::optional<std::wstring> ShowDialog(REFCLSID clsid, FILEOPENDIALOGOPTIONS flags, const ShellDialog::Options& options)
+std::optional<UString> ShowDialog(REFCLSID clsid, FILEOPENDIALOGOPTIONS flags, const ShellDialog::Options& options)
 {
 	Microsoft::WRL::ComPtr<IFileDialog> dialog;
 	if (FAILED(CoCreateInstance(clsid, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) return std::nullopt;
@@ -51,7 +51,7 @@ std::optional<std::wstring> ShowDialog(REFCLSID clsid, FILEOPENDIALOGOPTIONS fla
 	WCHAR* buffer = nullptr;
 	if (FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &buffer))) return std::nullopt;
 
-	std::wstring path = buffer;
+	UString path = buffer;
 	CoTaskMemFree(buffer);
 	return path;
 }
@@ -60,10 +60,10 @@ std::optional<std::wstring> ShowDialog(REFCLSID clsid, FILEOPENDIALOGOPTIONS fla
 
 namespace ShellDialog {
 
-std::optional<std::wstring> SelectFolder(const Options& options)
+std::optional<UString> SelectFolder(const Options& options)
 {
 	// A folder is preselected only if it ends with a separator.
-	std::wstring folder;
+	UString folder;
 	if (options.initialPath && *options.initialPath)
 	{
 		folder = options.initialPath;
@@ -78,12 +78,12 @@ std::optional<std::wstring> SelectFolder(const Options& options)
 	return ShowDialog(CLSID_FileOpenDialog, FOS_PICKFOLDERS | FOS_PATHMUSTEXIST, folderOptions);
 }
 
-std::optional<std::wstring> SelectFile(const Options& options)
+std::optional<UString> SelectFile(const Options& options)
 {
 	return ShowDialog(CLSID_FileOpenDialog, FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST, options);
 }
 
-std::optional<std::wstring> SaveFile(const Options& options)
+std::optional<UString> SaveFile(const Options& options)
 {
 	return ShowDialog(CLSID_FileSaveDialog, FOS_OVERWRITEPROMPT, options);
 }

@@ -11,8 +11,8 @@
 
 namespace {
 
-std::wstring LookupPingErrorCode(DWORD errorCode);
-std::wstring LookupErrorCode(DWORD errorCode);
+UString LookupPingErrorCode(DWORD errorCode);
+UString LookupErrorCode(DWORD errorCode);
 
 }  // namespace
 
@@ -21,7 +21,7 @@ class PingTask : public AsyncTask
 public:
 	typedef void (* ResultCallback)(const PingTask*, void*, double, bool);
 
-	static PingTask* Create(void* requestor, std::wstring destination, DWORD timeout, double timeoutValue, ResultCallback resultCallback)
+	static PingTask* Create(void* requestor, UString destination, DWORD timeout, double timeoutValue, ResultCallback resultCallback)
 	{
 		auto* task = new PingTask(requestor, std::move(destination), timeout, timeoutValue, resultCallback);
 		if (!task->Start())
@@ -34,7 +34,7 @@ public:
 	}
 
 private:
-	PingTask(void* requestor, std::wstring destination, DWORD timeout, double timeoutValue, ResultCallback resultCallback) :
+	PingTask(void* requestor, UString destination, DWORD timeout, double timeoutValue, ResultCallback resultCallback) :
 		AsyncTask(requestor),
 		m_Destination(std::move(destination)),
 		m_Timeout(timeout),
@@ -46,7 +46,7 @@ private:
 	void StartWorkOnWorkerThread() override;
 	void FinishWorkOnMainThread() override;
 
-	std::wstring m_Destination;
+	UString m_Destination;
 	DWORD m_Timeout;
 	double m_Value;
 	ResultCallback m_ResultCallback;
@@ -274,7 +274,7 @@ void MeasurePing::AdvanceUpdateCounter(UINT count)
 
 namespace {
 
-std::wstring LookupErrorCode(DWORD errorCode)
+UString LookupErrorCode(DWORD errorCode)
 {
 	LPWSTR lpMsgBuf = nullptr;
 
@@ -290,14 +290,14 @@ std::wstring LookupErrorCode(DWORD errorCode)
 		return L"";
 	}
 
-	std::wstring retval(lpMsgBuf);
+	UString retval(lpMsgBuf);
 
 	LocalFree(lpMsgBuf);
 
 	return retval;
 }
 
-std::wstring LookupPingErrorCode(DWORD errorCode)
+UString LookupPingErrorCode(DWORD errorCode)
 {
 	DWORD bufferSize = 1023;
 	WCHAR* buffer = new WCHAR[bufferSize + 1]();
@@ -309,7 +309,7 @@ std::wstring LookupPingErrorCode(DWORD errorCode)
 		return LookupErrorCode(errorCode);
 	}
 
-	std::wstring retval(buffer);
+	UString retval(buffer);
 
 	delete [] buffer;
 	buffer = nullptr;

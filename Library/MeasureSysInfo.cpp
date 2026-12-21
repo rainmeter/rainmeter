@@ -57,7 +57,7 @@ void MeasureSysInfo::ReadOptions(ConfigParser::OptionReader& reader)
 
 	int defaultData = -1;
 
-	std::wstring typeStr = reader.ReadString<"SysInfoType">(L"");
+	UString typeStr = reader.ReadString<"SysInfoType">(L"");
 	LPCWSTR type = typeStr.c_str();
 	if (_wcsicmp(L"COMPUTER_NAME", type) == 0)					// BLOCK 1000
 	{
@@ -298,7 +298,7 @@ void MeasureSysInfo::ReadOptions(ConfigParser::OptionReader& reader)
 
 	if (m_Type >= SysInfoType::ADAPTER_DESCRIPTION && m_Type <= SysInfoType::GATEWAY_ADDRESS_V6) // BLOCK 3500
 	{
-		std::wstring siData = reader.ReadString<"SysInfoData">(L"BEST");
+		UString siData = reader.ReadString<"SysInfoData">(L"BEST");
 		if (!siData.empty() && !std::all_of(siData.begin(), siData.end(), iswdigit))
 		{
 			m_Data = NetworkUtil::FindBestInterface(siData.c_str());
@@ -816,7 +816,7 @@ void MeasureSysInfo::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureSysInfo::GetStringValue()
+std::optional<UStringView> MeasureSysInfo::GetStringValue()
 {
 	// Note: In the old plugin, |SysInfoType=IP_ADDRESS| would
 	// return an empty string, instead of |nullptr|.

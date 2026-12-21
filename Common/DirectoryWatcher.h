@@ -3,7 +3,7 @@
 #pragma once
 
 #include <Windows.h>
-#include <string>
+#include "String.h"
 
 class DirectoryWatcher
 {
@@ -15,9 +15,9 @@ public:
 	DirectoryWatcher(const DirectoryWatcher&) = delete;
 	DirectoryWatcher& operator=(const DirectoryWatcher&) = delete;
 
-	bool Start(const std::wstring& directory, bool recursive, ChangeCallback callback, void* context, DWORD notifyFilter = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE);
+	bool Start(const UString& directory, bool recursive, ChangeCallback callback, void* context, DWORD notifyFilter = FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE);
 	void Stop();
-	const std::wstring& GetPath() const { return m_Path; }
+	const UString& GetPath() const { return m_Path; }
 
 private:
 	void Run();
@@ -25,7 +25,7 @@ private:
 	HANDLE m_Directory;
 	HANDLE m_Thread;
 	HANDLE m_StopEvent;
-	std::wstring m_Path;
+	UString m_Path;
 	bool m_Recursive;
 	DWORD m_NotifyFilter;
 	ChangeCallback m_Callback;

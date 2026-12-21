@@ -68,7 +68,7 @@ void MeasureScript::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureScript::GetStringValue()
+std::optional<UStringView> MeasureScript::GetStringValue()
 {
 	if (m_ValueType == LUA_TSTRING) return CheckSubstitute(m_StringValue);
 	return std::nullopt;
@@ -78,7 +78,7 @@ void MeasureScript::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	std::wstring scriptFile = reader.ReadString<"ScriptFile">(L"");
+	UString scriptFile = reader.ReadString<"ScriptFile">(L"");
 	if (!scriptFile.empty())
 	{
 		if (m_Skin)
@@ -129,8 +129,8 @@ void MeasureScript::ReadOptions(ConfigParser::OptionReader& reader)
 						{
 							lua_pop(L, 1);
 							const char* strKey = lua_tostring(L, -1);
-							const std::wstring wstrKey = StringUtil::Widen(strKey);
-							const std::wstring& wstrValue =
+							const UString wstrKey = StringUtil::Widen(strKey);
+							const UString& wstrValue =
 								reader.ReadString(wstrKey.c_str(), L"");
 							if (!wstrValue.empty())
 							{
@@ -176,7 +176,7 @@ void MeasureScript::ReadOptions(ConfigParser::OptionReader& reader)
 	UninitializeLuaScript();
 }
 
-void MeasureScript::Command(const std::wstring& command)
+void MeasureScript::Command(const UString& command)
 {
 	if (!m_LuaScript.IsInitialized()) return;
 
@@ -187,7 +187,7 @@ void MeasureScript::Command(const std::wstring& command)
 	}
 }
 
-bool MeasureScript::CommandWithReturn(std::wstring_view command, std::wstring& strValue, void* delayedLogEntry)
+bool MeasureScript::CommandWithReturn(UStringView command, UString& strValue, void* delayedLogEntry)
 {
 	// Scripts need to be initialized so that any variables declared in
 	// the Initialize() function in the lua script file are accessible.
@@ -200,7 +200,7 @@ bool MeasureScript::CommandWithReturn(std::wstring_view command, std::wstring& s
 
 	// A command is either a function call, "Function(Arg1, Arg2)", or the name of a variable.
 	StringParser parser(command);
-	const std::wstring_view funcName = parser.ConsumeUntil(L'(');
+	const UStringView funcName = parser.ConsumeUntil(L'(');
 	if (!funcName.empty() || !parser.IsConsumed())
 	{
 		// Function call. Anything after the closing parenthesis is ignored to match the old code,
@@ -211,7 +211,7 @@ bool MeasureScript::CommandWithReturn(std::wstring_view command, std::wstring& s
 			_snwprintf_s(errMsg, _TRUNCATE, L"Invalid function call: %.*s", (int)command.length(), command.data());
 			if (delayedLogEntry)
 			{
-				std::wstring source = m_Skin->GetSkinPath();
+				UString source = m_Skin->GetSkinPath();
 				source += L" - [";
 				source += GetOriginalName();
 				source += L']';
@@ -231,7 +231,7 @@ bool MeasureScript::CommandWithReturn(std::wstring_view command, std::wstring& s
 			return false;
 		}
 
-		std::vector<std::wstring_view> args;
+		std::vector<UStringView> args;
 		parser.ConsumeWhitespace();
 		while (!parser.IsConsumed())
 		{

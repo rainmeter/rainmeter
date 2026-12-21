@@ -20,7 +20,7 @@ bool HasOption(StringParser::Option option, StringParser::Option flag)
 	return (option & flag) != 0;
 }
 
-std::wstring_view TrimValue(const WCHAR* start, const WCHAR* end, StringParser::Option option)
+UStringView TrimValue(const WCHAR* start, const WCHAR* end, StringParser::Option option)
 {
 	if (HasOption(option, StringParser::SkipWhitespace))
 	{
@@ -30,7 +30,7 @@ std::wstring_view TrimValue(const WCHAR* start, const WCHAR* end, StringParser::
 		}
 	}
 
-	return std::wstring_view(start, end - start);
+	return UStringView(start, end - start);
 }
 
 template <typename T, typename ParseFunc>
@@ -101,7 +101,7 @@ std::optional<T> ConsumeNumberOrFormula(
 		const WCHAR* parseEnd = nullptr;
 		double value = 0.0;
 		const WCHAR* error = mathParser.Parse(
-			std::wstring_view(current, end - current), &value, MathParser::ParseMode::MatchingClosingBracket, &parseEnd);
+			UStringView(current, end - current), &value, MathParser::ParseMode::MatchingClosingBracket, &parseEnd);
 		if (error)
 		{
 			current = start;
@@ -151,7 +151,7 @@ std::optional<T> ConsumeRestNumberOrFormula(
 
 }  // namespace
 
-StringParser::StringParser(std::wstring_view str) :
+StringParser::StringParser(UStringView str) :
 	StringParser(str.data(), (int)str.length())
 {
 }
@@ -162,10 +162,10 @@ StringParser::StringParser(const WCHAR* str, int length) :
 {
 }
 
-void StringParser::Split(std::wstring_view str, WCHAR delimiter, std::vector<std::wstring>& out, Option option)
+void StringParser::Split(UStringView str, WCHAR delimiter, std::vector<UString>& out, Option option)
 {
 	out.clear();
-	ForEachToken(str, delimiter, [&](std::wstring_view token) { out.emplace_back(token); }, option);
+	ForEachToken(str, delimiter, [&](UStringView token) { out.emplace_back(token); }, option);
 }
 
 bool StringParser::Consume(const WCHAR* str, size_t length, Option option)
@@ -228,9 +228,9 @@ bool StringParser::ConsumeSuffix(const WCHAR* str, size_t length)
 
 bool StringParser::ConsumeSuffixFromLast(WCHAR ch)
 {
-	const std::wstring_view remaining = Remaining();
+	const UStringView remaining = Remaining();
 	const size_t pos = remaining.find_last_of(ch);
-	if (pos == std::wstring_view::npos)
+	if (pos == UStringView::npos)
 	{
 		return false;
 	}
@@ -275,7 +275,7 @@ bool StringParser::ConsumeRest(WCHAR ch, Option option)
 	return true;
 }
 
-const WCHAR* StringParser::ScanToDelimiter(std::wstring_view delimiters, Option option)
+const WCHAR* StringParser::ScanToDelimiter(UStringView delimiters, Option option)
 {
 	if (HasOption(option, SkipWhitespace))
 	{
@@ -294,7 +294,7 @@ const WCHAR* StringParser::ScanToDelimiter(std::wstring_view delimiters, Option 
 		else if (skipQuoted && (ch == L'"' || ch == L'\'')) quote = ch;
 		else if (skipNested && ch == L'(') ++depth;
 		else if (skipNested && ch == L')') --depth;
-		else if (depth == 0 && delimiters.find(ch) != std::wstring_view::npos) break;
+		else if (depth == 0 && delimiters.find(ch) != UStringView::npos) break;
 
 		++m_Current;
 	}
@@ -302,12 +302,12 @@ const WCHAR* StringParser::ScanToDelimiter(std::wstring_view delimiters, Option 
 	return start;
 }
 
-std::wstring_view StringParser::ConsumeUntil(WCHAR delimiter, Option option)
+UStringView StringParser::ConsumeUntil(WCHAR delimiter, Option option)
 {
-	return ConsumeUntil(std::wstring_view(&delimiter, 1), option);
+	return ConsumeUntil(UStringView(&delimiter, 1), option);
 }
 
-std::wstring_view StringParser::ConsumeUntil(std::wstring_view delimiters, Option option, WCHAR* matchedDelimiter)
+UStringView StringParser::ConsumeUntil(UStringView delimiters, Option option, WCHAR* matchedDelimiter)
 {
 	const WCHAR* start = ScanToDelimiter(delimiters, option);
 	if (matchedDelimiter) *matchedDelimiter = m_Current < m_End ? *m_Current : L'\0';
@@ -316,11 +316,11 @@ std::wstring_view StringParser::ConsumeUntil(std::wstring_view delimiters, Optio
 	return TrimValue(start, m_Current++, option);
 }
 
-std::wstring_view StringParser::ConsumeUntilLast(WCHAR delimiter, WCHAR stop)
+UStringView StringParser::ConsumeUntilLast(WCHAR delimiter, WCHAR stop)
 {
-	const std::wstring_view remaining = Remaining();
+	const UStringView remaining = Remaining();
 	const size_t delimiterPos = remaining.find_last_of(delimiter, remaining.find_first_of(stop));
-	if (delimiterPos == std::wstring_view::npos)
+	if (delimiterPos == UStringView::npos)
 	{
 		m_Current = m_End;
 		return {};
@@ -328,15 +328,15 @@ std::wstring_view StringParser::ConsumeUntilLast(WCHAR delimiter, WCHAR stop)
 
 	const WCHAR* start = m_Current;
 	m_Current += delimiterPos + 1;
-	return std::wstring_view(start, delimiterPos);
+	return UStringView(start, delimiterPos);
 }
 
-std::wstring_view StringParser::ConsumeUntilOrRest(WCHAR delimiter, Option option)
+UStringView StringParser::ConsumeUntilOrRest(WCHAR delimiter, Option option)
 {
-	return ConsumeUntilOrRest(std::wstring_view(&delimiter, 1), option);
+	return ConsumeUntilOrRest(UStringView(&delimiter, 1), option);
 }
 
-std::wstring_view StringParser::ConsumeUntilOrRest(std::wstring_view delimiters, Option option, WCHAR* matchedDelimiter)
+UStringView StringParser::ConsumeUntilOrRest(UStringView delimiters, Option option, WCHAR* matchedDelimiter)
 {
 	const WCHAR* start = ScanToDelimiter(delimiters, option);
 	const WCHAR* valueEnd = m_Current;
@@ -349,7 +349,7 @@ std::wstring_view StringParser::ConsumeUntilOrRest(std::wstring_view delimiters,
 	return TrimValue(start, valueEnd, option);
 }
 
-std::wstring_view StringParser::ConsumeRest(Option option)
+UStringView StringParser::ConsumeRest(Option option)
 {
 	if (HasOption(option, SkipWhitespace))
 	{
@@ -360,7 +360,7 @@ std::wstring_view StringParser::ConsumeRest(Option option)
 		}
 	}
 
-	const std::wstring_view value(m_Current, m_End - m_Current);
+	const UStringView value(m_Current, m_End - m_Current);
 	m_Current = m_End;
 	return value;
 }

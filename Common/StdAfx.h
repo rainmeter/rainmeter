@@ -24,6 +24,6 @@
 #include <stdint.h>
 
 #include <algorithm>
-#include <string>
+#include "String.h"
 
 #include "ankerl/unordered_dense.h"

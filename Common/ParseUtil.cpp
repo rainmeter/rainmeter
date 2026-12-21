@@ -16,14 +16,14 @@ void ReportFormulaError(ParseUtil::FormulaErrorCallback errorCallback, const WCH
 }
 
 template <typename T, typename ConsumeFunc>
-T ParseNumber(std::wstring_view str, T defValue, const MathParser& mathParser, ParseUtil::FormulaErrorCallback errorCallback, ConsumeFunc consumeFunc)
+T ParseNumber(UStringView str, T defValue, const MathParser& mathParser, ParseUtil::FormulaErrorCallback errorCallback, ConsumeFunc consumeFunc)
 {
 	StringParser parser(str);
 	parser.ConsumeWhitespace();
 
 	if (parser.Remaining().starts_with(L'('))
 	{
-		const std::wstring formula(parser.Remaining());
+		const UString formula(parser.Remaining());
 		double value = 0.0;
 		const WCHAR* errMsg = mathParser.CheckedParse(formula.c_str(), &value);
 		if (!errMsg)
@@ -39,9 +39,9 @@ T ParseNumber(std::wstring_view str, T defValue, const MathParser& mathParser, P
 }
 
 template <typename T>
-bool ParseInt4(std::wstring_view str, T& v1, T& v2, T& v3, T& v4, const MathParser& mathParser, ParseUtil::FormulaErrorCallback errorCallback)
+bool ParseInt4(UStringView str, T& v1, T& v2, T& v3, T& v4, const MathParser& mathParser, ParseUtil::FormulaErrorCallback errorCallback)
 {
-	if (str.find(L',') == std::wstring_view::npos) return false;
+	if (str.find(L',') == UStringView::npos) return false;
 
 	T* const values[] = { &v1, &v2, &v3, &v4 };
 	size_t index = 0;
@@ -121,7 +121,7 @@ int ParseInt(LPCTSTR str, int defValue, const MathParser& mathParser, FormulaErr
 	return defValue;
 }
 
-double ParseDouble(std::wstring_view str, double defValue, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+double ParseDouble(UStringView str, double defValue, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	return ParseNumber<double>(str, defValue, mathParser, errorCallback, [](StringParser& parser)
 		{
@@ -129,7 +129,7 @@ double ParseDouble(std::wstring_view str, double defValue, const MathParser& mat
 		});
 }
 
-int ParseInt(std::wstring_view str, int defValue, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+int ParseInt(UStringView str, int defValue, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	return ParseNumber<int>(str, defValue, mathParser, errorCallback, [](StringParser& parser)
 		{
@@ -196,10 +196,10 @@ uint64_t ParseUInt64(LPCTSTR str, uint64_t defValue, const MathParser& mathParse
 Gfx::Color ParseColor(LPCTSTR str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	assert(str);
-	return ParseColor(std::wstring_view(str), mathParser, errorCallback);
+	return ParseColor(UStringView(str), mathParser, errorCallback);
 }
 
-Gfx::Color ParseColor(std::wstring_view str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+Gfx::Color ParseColor(UStringView str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	int R = 255, G = 255, B = 255, A = 255;
 

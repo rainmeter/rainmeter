@@ -32,19 +32,19 @@ void MeasureQuote::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	const std::wstring oldPathName = m_PathName;
+	const UString oldPathName = m_PathName;
 	reader.ReadString<"PathName">(m_PathName, L"");
 	m_Skin->MakePathAbsolute(m_PathName);
 
 	if (PathIsDirectory(m_PathName.c_str()))
 	{
-		std::vector<std::wstring> fileFilters;
-		const std::wstring& filter = reader.ReadString<"FileFilter">(L"");
+		std::vector<UString> fileFilters;
+		const UString& filter = reader.ReadString<"FileFilter">(L"");
 		if (!filter.empty())
 		{
 			size_t start = 0;
 			size_t pos = filter.find(L';');
-			while (pos != std::wstring::npos)
+			while (pos != UString::npos)
 			{
 				fileFilters.push_back(filter.substr(start, pos - start));
 				start = pos + 1;
@@ -93,7 +93,7 @@ void MeasureQuote::UpdateValue()
 			fileData.nFileSizeLow != m_FileData.nFileSizeLow;
 		if (fileChanged)
 		{
-			std::wstring text;
+			UString text;
 			if (!FileUtil::ReadTextFileWithAnsiFallback(m_PathName, text))
 			{
 				m_FileText.reset();
@@ -108,7 +108,7 @@ void MeasureQuote::UpdateValue()
 		{
 			const size_t position = GetRandomNumber(m_FileText->size() - 1);
 			const size_t separator = m_FileText->find(m_Separator, position);
-			const size_t start = separator == std::wstring::npos ? 0 : separator + m_Separator.size();
+			const size_t start = separator == UString::npos ? 0 : separator + m_Separator.size();
 			const size_t end = m_FileText->find(m_Separator, start);
 			m_StringValue = m_FileText->substr(start, end - start);
 		}
@@ -119,15 +119,15 @@ void MeasureQuote::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureQuote::GetStringValue()
+std::optional<UStringView> MeasureQuote::GetStringValue()
 {
 	return CheckSubstitute(m_StringValue);
 }
 
-void MeasureQuote::ScanFolder(std::vector<std::wstring>& files, std::vector<std::wstring>& filters, bool subfolders, const std::wstring& path)
+void MeasureQuote::ScanFolder(std::vector<UString>& files, std::vector<UString>& filters, bool subfolders, const UString& path)
 {
 	WIN32_FIND_DATA fileData;
-	std::wstring searchPath = path + L"*";
+	UString searchPath = path + L"*";
 
 	HANDLE search = FindFirstFile(searchPath.c_str(), &fileData);
 	if (search == INVALID_HANDLE_VALUE) return;

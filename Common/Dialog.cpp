@@ -205,7 +205,7 @@ void Dialog::ShowDialogWindow(const WCHAR* title, short x, short y, short w, sho
 	const bool existingWindow = m_Window != nullptr;
 
 #ifdef UNOFFICIAL_BUILD
-	const std::wstring unofficialTitle = std::wstring(title) + L" - UNOFFICIAL BUILD";
+	const UString unofficialTitle = UString(title) + L" - UNOFFICIAL BUILD";
 	title = unofficialTitle.c_str();
 #endif
 

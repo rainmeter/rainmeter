@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "../Common/Gfx/Types.h"
 #include "Meter.h"
 #include "GeneralImage.h"
@@ -35,7 +36,7 @@ private:
 	};
 
 	GeneralImage m_Image;
-	std::wstring m_ImageName;
+	UString m_ImageName;
 
 	Gfx::Color m_Color;
 	ORIENTATION m_Orientation;	// Growth direction

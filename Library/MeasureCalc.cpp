@@ -56,7 +56,7 @@ void MeasureCalc::ReadOptions(ConfigParser::OptionReader& reader)
 	bool oldUpdateRandom = m_UpdateRandom;
 	bool oldUniqueRandom = m_UniqueRandom;
 
-	std::wstring oldFormula = m_Formula;
+	UString oldFormula = m_Formula;
 	reader.ReadString<"Formula">(m_Formula, L"");
 
 	m_LowBound = reader.ReadInt<"LowBound">(DEFAULT_LOWER_BOUND);
@@ -113,7 +113,7 @@ void MeasureCalc::FormulaReplace()
 	do
 	{
 		pos = m_Formula.find_first_of(L"Rr", start);
-		if (pos != std::wstring::npos)
+		if (pos != UString::npos)
 		{
 			if (_wcsnicmp(L"random", m_Formula.c_str() + pos, 6) == 0 &&
 				(pos == 0 || m_MathParser.IsDelimiter((*(m_Formula.c_str() + pos - 1))) &&
@@ -134,13 +134,13 @@ void MeasureCalc::FormulaReplace()
 			}
 		}
 	}
-	while (pos != std::wstring::npos);
+	while (pos != UString::npos);
 }
 
 bool MeasureCalc::GetMeasureValue(const WCHAR* str, int len, double* value, void* context)
 {
 	auto calc = (MeasureCalc*)context;
-	if (auto* measure = calc->m_Skin->GetMeasure(std::wstring_view(str, len)))
+	if (auto* measure = calc->m_Skin->GetMeasure(UStringView(str, len)))
 	{
 		*value = measure->GetValue();
 		return true;
@@ -158,7 +158,7 @@ bool MeasureCalc::GetMeasureValue(const WCHAR* str, int len, double* value, void
 	}
 
 	// Skin::GetMathParserValue does this first, but we do it later here for BWC.
-	std::wstring_view variable(str, len);
+	UStringView variable(str, len);
 	if (!variable.empty() && variable[0] == L'$')
 	{
 		variable.remove_prefix(1);

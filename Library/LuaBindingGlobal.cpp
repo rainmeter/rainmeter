@@ -51,7 +51,7 @@ static int Dofile(lua_State* L)
 {
 	const auto currentRef = LuaStateScope::GetCurrent()->GetRef();
 	const char* fname = luaL_optstring(L, 1, NULL);
-	std::wstring path = LuaStateScope::GetCurrent()->IsUnicode() ? StringUtil::WidenUTF8(fname) : StringUtil::Widen(fname);
+	UString path = LuaStateScope::GetCurrent()->IsUnicode() ? StringUtil::WidenUTF8(fname) : StringUtil::Widen(fname);
 
 	int n = lua_gettop(L);
 
@@ -67,7 +67,7 @@ static int Dofile(lua_State* L)
 	const auto encoding = FileUtil::GetEncoding(fileData.get(), fileSize);
 	const bool unicode = encoding != FileUtil::Encoding::ANSI;
 
-	std::wstring tmp = std::wstring(path, path.find_last_of(L'\\') + 1);
+	UString tmp = UString(path, path.find_last_of(L'\\') + 1);
 	std::string file = unicode ? StringUtil::NarrowUTF8(tmp) : StringUtil::Narrow(tmp);
 	file.insert(0, "@");
 

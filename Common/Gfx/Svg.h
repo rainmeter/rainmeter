@@ -4,8 +4,7 @@
 
 #include "Types.h"
 #include <d2d1_3.h>
-#include <string>
-#include <string_view>
+#include "../String.h"
 #include <wrl/client.h>
 
 namespace Gfx {
@@ -15,7 +14,7 @@ class Canvas;
 class Svg
 {
 public:
-	Svg(const std::wstring& source);
+	Svg(const UString& source);
 	~Svg();
 
 	Svg(const Svg& other) = delete;
@@ -23,11 +22,11 @@ public:
 
 	FLOAT GetWidth() const { return m_Size.width; }
 	FLOAT GetHeight() const { return m_Size.height; }
-	const std::wstring& GetSource() const { return m_Source; }
-	static bool IsInlineData(std::wstring_view source) { return source.starts_with(L"<svg"); }
+	const UString& GetSource() const { return m_Source; }
+	static bool IsInlineData(UStringView source) { return source.starts_with(L"<svg"); }
 
 	HRESULT Load(const Canvas& canvas);
-	HRESULT SetAttribute(const std::wstring& selector, const std::wstring& attribute, const std::wstring& value);
+	HRESULT SetAttribute(const UString& selector, const UString& attribute, const UString& value);
 	bool HasDeviceResources() const { return m_Document != nullptr; }
 	void InvalidateDeviceResources() { m_Document.Reset(); }
 
@@ -36,7 +35,7 @@ private:
 
 	Gfx::Size GetIntrinsicSize() const;
 
-	std::wstring m_Source;
+	UString m_Source;
 	bool m_InlineData;
 	Gfx::Size m_Size;
 	Microsoft::WRL::ComPtr<ID2D1SvgDocument> m_Document;

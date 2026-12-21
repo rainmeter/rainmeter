@@ -4,7 +4,7 @@
 
 #include <Windows.h>
 #include <cstdarg>
-#include <string>
+#include "../Common/String.h"
 #include <list>
 #include <chrono>
 #include "../Common/CriticalSection.h"
@@ -28,14 +28,14 @@ public:
 	struct Entry
 	{
 		Level level;
-		std::wstring timestamp;
-		std::wstring source;
-		std::wstring message;
+		UString timestamp;
+		UString source;
+		UString message;
 	};
 
 	static Logger& GetInstance();
 
-	void SetLogFilePath(std::wstring path) { m_LogFilePath = path; }
+	void SetLogFilePath(UString path) { m_LogFilePath = path; }
 
 	void StartLogFile();
 	void StopLogFile();
@@ -53,7 +53,7 @@ public:
 	void LogSectionVF(Logger::Level level, Section* section, const WCHAR* format, va_list args);
 	void LogMeasureVF(Logger::Level level, Measure* section, const WCHAR* format, va_list args);
 
-	const std::wstring& GetLogFilePath() { return m_LogFilePath; }
+	const UString& GetLogFilePath() { return m_LogFilePath; }
 
 	const std::list<Entry>& GetEntries() { return m_Entries; }
 
@@ -68,7 +68,7 @@ private:
 	Logger& operator=(Logger other) = delete;
 
 	bool m_LogToFile;
-	std::wstring m_LogFilePath;
+	UString m_LogFilePath;
 
 	std::list<Entry> m_Entries;
 

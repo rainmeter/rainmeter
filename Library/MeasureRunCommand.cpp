@@ -86,7 +86,7 @@ std::optional<PipeHandles> CreateProcessPipes(STARTUPINFO& startupInfo)
 	return std::nullopt;
 }
 
-void ReadAvailableOutput(HANDLE outputRead, OutputType type, std::wstring& result)
+void ReadAvailableOutput(HANDLE outputRead, OutputType type, UString& result)
 {
 	auto appendOutputChunk = [&](const BYTE* buffer, DWORD bytesRead)
 	{
@@ -142,9 +142,9 @@ void ReadAvailableOutput(HANDLE outputRead, OutputType type, std::wstring& resul
 	while (totalBytesAvailable > 0);
 }
 
-bool SaveOutputToFile(const std::wstring& path, const std::wstring& output, OutputType type)
+bool SaveOutputToFile(const UString& path, const UString& output, OutputType type)
 {
-	std::wstring encoding = L"w+";
+	UString encoding = L"w+";
 	switch (type)
 	{
 	case OUTPUTTYPE_UTF8:
@@ -245,11 +245,11 @@ public:
 	static RunCommandTask* Create(
 		MeasureRunCommand* measure,
 		const std::shared_ptr<SharedData>& data,
-		std::wstring program,
-		std::wstring parameter,
-		std::wstring finishAction,
-		std::wstring outputFile,
-		std::wstring folder,
+		UString program,
+		UString parameter,
+		UString finishAction,
+		UString outputFile,
+		UString folder,
 		WORD state,
 		int timeout,
 		OutputType outputType)
@@ -281,15 +281,15 @@ private:
 	void FinishWorkOnMainThread() override;
 
 	std::shared_ptr<SharedData> m_Data;
-	std::wstring m_Program;
-	std::wstring m_Command;
-	std::wstring m_FinishAction;
-	std::wstring m_OutputFile;
-	std::wstring m_Folder;
+	UString m_Program;
+	UString m_Command;
+	UString m_FinishAction;
+	UString m_OutputFile;
+	UString m_Folder;
 	WORD m_State;
 	int m_Timeout;
 	OutputType m_OutputType;
-	std::wstring m_Result;
+	UString m_Result;
 	double m_Value = 1.0;
 };
 
@@ -514,12 +514,12 @@ void MeasureRunCommand::UpdateValue()
 {
 }
 
-std::optional<std::wstring_view> MeasureRunCommand::GetStringValue()
+std::optional<UStringView> MeasureRunCommand::GetStringValue()
 {
 	return CheckSubstitute(m_Result);
 }
 
-void MeasureRunCommand::Command(const std::wstring& command)
+void MeasureRunCommand::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
 	if (_wcsicmp(args, L"RUN") == 0)

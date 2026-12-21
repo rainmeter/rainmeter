@@ -133,7 +133,7 @@ void MeasureDiskSpace::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureDiskSpace::GetStringValue()
+std::optional<UStringView> MeasureDiskSpace::GetStringValue()
 {
 	if (m_Type || m_Label) return CheckSubstitute(m_StringValue);
 	return std::nullopt;

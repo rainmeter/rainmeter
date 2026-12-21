@@ -40,36 +40,36 @@ DialogPackage::~DialogPackage()
 
 // The options of previously created packages are remembered so that publishing a new version of a
 // skin does not require selecting everything again. Each skin folder gets a section of its own.
-static std::wstring GetProfileFile()
+static UString GetProfileFile()
 {
 	return g_Data.settingsPath + L"SkinPackager.ini";
 }
 
-static void WriteProfileString(const WCHAR* section, const WCHAR* key, const std::wstring& value, IniFile::Writer& ini)
+static void WriteProfileString(const WCHAR* section, const WCHAR* key, const UString& value, IniFile::Writer& ini)
 {
 	if (value.empty()) return;
 
 	ini.WriteKey(section, key, value);
 }
 
-static bool FolderExists(const std::wstring& path)
+static bool FolderExists(const UString& path)
 {
 	const DWORD attributes = GetFileAttributes(path.c_str());
 	return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY);
 }
 
-static bool FileExists(const std::wstring& path)
+static bool FileExists(const UString& path)
 {
 	const DWORD attributes = GetFileAttributes(path.c_str());
 	return attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_DIRECTORY);
 }
 
 // Plugins are stored on one line as "x32 <path> | x64 <path>".
-static std::pair<std::wstring, std::wstring> GetPluginPaths(const std::wstring& value)
+static std::pair<UString, UString> GetPluginPaths(const UString& value)
 {
-	std::pair<std::wstring, std::wstring> paths;
+	std::pair<UString, UString> paths;
 
-	StringParser::ForEachToken(value, L'|', [&](std::wstring_view token)
+	StringParser::ForEachToken(value, L'|', [&](UStringView token)
 	{
 		StringParser plugin(token);
 		if (plugin.Consume(L"x32", StringParser::SkipWhitespace))
@@ -85,7 +85,7 @@ static std::pair<std::wstring, std::wstring> GetPluginPaths(const std::wstring& 
 	return paths;
 }
 
-static std::wstring GetLocalTimeString()
+static UString GetLocalTimeString()
 {
 	SYSTEMTIME time = { 0 };
 	GetLocalTime(&time);
@@ -96,7 +96,7 @@ static std::wstring GetLocalTimeString()
 	return buffer;
 }
 
-static std::wstring GetCurrentRainmeterVersion()
+static UString GetCurrentRainmeterVersion()
 {
 	WCHAR buffer[32] = { 0 };
 	_snwprintf_s(buffer, _TRUNCATE, L"%s.%i", VersionInfo::GetAppVersion(), VersionInfo::GetRevision());
@@ -322,7 +322,7 @@ void DialogPackage::SetLoadPreviousButtonState()
 
 std::vector<DialogPackage::Profile> DialogPackage::GetProfiles()
 {
-	const std::wstring file = GetProfileFile();
+	const UString file = GetProfileFile();
 	std::vector<Profile> profiles;
 	for (const auto& section : IniFile::ReadSectionNames(file))
 	{
@@ -360,7 +360,7 @@ void DialogPackage::ShowLoadPreviousMenu(HWND button)
 	for (size_t i = 0; i < profiles.size(); ++i)
 	{
 		// A tab puts the date where a menu would put the accelerator, which right aligns it.
-		std::wstring suffix;
+		UString suffix;
 		if (!profiles[i].timestamp.empty())
 		{
 			suffix += L'\t';
@@ -371,7 +371,7 @@ void DialogPackage::ShowLoadPreviousMenu(HWND button)
 		AppendMenu(menu, MF_STRING, command, (profiles[i].name + suffix).c_str());
 
 		// Holding shift deletes the entry instead of loading it.
-		std::wstring deleteText = GetString(IDS_Delete);
+		UString deleteText = GetString(IDS_Delete);
 		deleteText += L": ";
 		deleteText += profiles[i].name;
 		deleteText += suffix;
@@ -393,13 +393,13 @@ void DialogPackage::ShowLoadPreviousMenu(HWND button)
 	}
 }
 
-void DialogPackage::DeleteProfile(const std::wstring& section)
+void DialogPackage::DeleteProfile(const UString& section)
 {
 	IniFile::DeleteSection(GetProfileFile(), section);
 	SetLoadPreviousButtonState();
 }
 
-void DialogPackage::SetSkinFolder(const std::wstring& skinFolder)
+void DialogPackage::SetSkinFolder(const UString& skinFolder)
 {
 	m_SkinFolder.second = skinFolder;
 
@@ -410,19 +410,19 @@ void DialogPackage::SetSkinFolder(const std::wstring& skinFolder)
 	m_SkinFolder.first.pop_back();	// Remove slash
 }
 
-void DialogPackage::LoadProfile(const std::wstring& skinFolder)
+void DialogPackage::LoadProfile(const UString& skinFolder)
 {
 	if (skinFolder.empty()) return;
 
 	SetSkinFolder(skinFolder);
 
-	const std::wstring file = GetProfileFile();
+	const UString file = GetProfileFile();
 	const WCHAR* section = m_SkinFolder.first.c_str();
 	const auto profile = IniFile::ReadSection(file, section);
 
 	// Every package has a name, so its absence means that this skin has not been packaged before.
 	// Whatever has already been entered is then left as is.
-	std::wstring name = profile.GetKey(L"Name", L"");
+	UString name = profile.GetKey(L"Name", L"");
 	if (!name.empty())
 	{
 		m_ProfileLoaded = true;
@@ -448,11 +448,11 @@ void DialogPackage::LoadProfile(const std::wstring& skinFolder)
 		for (int i = 1; ; ++i)
 		{
 			_snwprintf_s(key, _TRUNCATE, L"Layout%i", i);
-			std::wstring folder = profile.GetKey(key, L"");
+			UString folder = profile.GetKey(key, L"");
 			if (folder.empty()) break;
 			if (!FolderExists(folder)) continue;
 
-			std::wstring layoutName = PathFindFileName(folder.c_str());
+			UString layoutName = PathFindFileName(folder.c_str());
 			layoutName.pop_back();	// Remove slash
 			m_LayoutFolders.emplace(layoutName, folder);
 		}
@@ -461,14 +461,14 @@ void DialogPackage::LoadProfile(const std::wstring& skinFolder)
 		for (int i = 1; ; ++i)
 		{
 			_snwprintf_s(key, _TRUNCATE, L"Plugin%i", i);
-			const std::wstring value = profile.GetKey(key, L"");
+			const UString value = profile.GetKey(key, L"");
 			if (value.empty()) break;
 
 			// A package needs both architectures, so one without them is of no use here.
 			auto paths = GetPluginPaths(value);
 			if (!FileExists(paths.first) || !FileExists(paths.second)) continue;
 
-			const std::wstring name = PathFindFileName(paths.first.c_str());
+			const UString name = PathFindFileName(paths.first.c_str());
 			m_PluginFolders.emplace(name, std::move(paths));
 		}
 
@@ -479,7 +479,7 @@ void DialogPackage::LoadProfile(const std::wstring& skinFolder)
 			StringParser load(m_Load);
 			const bool hasSkinFolder = !load.ConsumeUntil(L'\\').empty();
 
-			std::wstring path = m_SkinFolder.second;
+			UString path = m_SkinFolder.second;
 			path += load.ConsumeRest();
 
 			if (!hasSkinFolder || !FileExists(path)) m_Load.clear();
@@ -492,7 +492,7 @@ void DialogPackage::LoadProfile(const std::wstring& skinFolder)
 
 void DialogPackage::SaveProfile()
 {
-	const std::wstring file = GetProfileFile();
+	const UString file = GetProfileFile();
 	const WCHAR* section = m_SkinFolder.first.c_str();
 
 	// Rewrite the whole section so that removed layouts and plugins do not linger.
@@ -516,7 +516,7 @@ void DialogPackage::SaveProfile()
 	index = 1;
 	for (const auto& plugin : m_PluginFolders)
 	{
-		std::wstring value = L"x32 ";
+		UString value = L"x32 ";
 		value += plugin.second.first;
 		value += L" | x64 ";
 		value += plugin.second.second;
@@ -525,7 +525,7 @@ void DialogPackage::SaveProfile()
 		WriteProfileString(section, key, value, ini);
 	}
 
-	std::wstring outputFolder = m_TargetFile;
+	UString outputFolder = m_TargetFile;
 	outputFolder.resize(PathFindFileName(outputFolder.c_str()) - outputFolder.c_str());
 	WriteProfileString(section, L"OutputFolder", outputFolder, ini);
 
@@ -615,7 +615,7 @@ bool DialogPackage::CreatePackage()
 		(!c_Dialog->m_HeaderFile.empty() && !AddFileToPackage(c_Dialog->m_HeaderFile.c_str(), L"RMSKIN.bmp")) ||
 		!AddFileToPackage(tempFile, L"RMSKIN.ini"))
 	{
-		std::wstring error = GetString(IDS_UnableCreatePackage);
+		UString error = GetString(IDS_UnableCreatePackage);
 		error += L"\n\n";
 		error += GetString(IDS_CloseMessage);
 		WindowsTheme::ShowMessageBox(m_Window, error.c_str(), GetString(IDS_RainmeterSkinPackager), MB_OK | MB_ICONERROR);
@@ -625,7 +625,7 @@ bool DialogPackage::CreatePackage()
 
 	// Add skin
 	{
-		std::wstring zipPrefix = L"Skins\\" + m_SkinFolder.first;
+		UString zipPrefix = L"Skins\\" + m_SkinFolder.first;
 		zipPrefix += L'\\';
 		if (!AddFolderToPackage(m_SkinFolder.second, L"", zipPrefix.c_str()))
 		{
@@ -636,12 +636,12 @@ bool DialogPackage::CreatePackage()
 	// Add layouts
 	for (auto iter = m_LayoutFolders.cbegin(); iter != m_LayoutFolders.cend(); ++iter)
 	{
-		std::wstring realPath = (*iter).second + L"Rainmeter.ini";
-		std::wstring zipPath = L"Layouts\\" + (*iter).first;
+		UString realPath = (*iter).second + L"Rainmeter.ini";
+		UString zipPath = L"Layouts\\" + (*iter).first;
 		zipPath += L"\\Rainmeter.ini";
 		if (!AddFileToPackage(realPath.c_str(), zipPath.c_str()))
 		{
-			std::wstring error = GetFormattedString(IDS_LayoutError, (*iter).first.c_str());
+			UString error = GetFormattedString(IDS_LayoutError, (*iter).first.c_str());
 			error += L"\n\n";
 			error += GetString(IDS_CloseMessage);
 			WindowsTheme::ShowMessageBox(m_Window, error.c_str(), GetString(IDS_RainmeterSkinPackager), MB_OK | MB_ICONERROR);
@@ -655,11 +655,11 @@ bool DialogPackage::CreatePackage()
 		// Add 32bit and 64bit versions
 		for (int i = 0; i < 2; ++i)
 		{
-			const std::wstring& realPath = (i == 0) ? (*iter).second.first : (*iter).second.second;
-			std::wstring zipPath = ((i == 0) ? L"Plugins\\32bit\\" : L"Plugins\\64bit\\") + (*iter).first;
+			const UString& realPath = (i == 0) ? (*iter).second.first : (*iter).second.second;
+			UString zipPath = ((i == 0) ? L"Plugins\\32bit\\" : L"Plugins\\64bit\\") + (*iter).first;
 			if (!AddFileToPackage(realPath.c_str(), zipPath.c_str()))
 			{
-				std::wstring error = GetFormattedString(IDS_PluginError, (*iter).first.c_str());
+				UString error = GetFormattedString(IDS_PluginError, (*iter).first.c_str());
 				error += L"\n\n";
 				error += GetString(IDS_CloseMessage);
 				WindowsTheme::ShowMessageBox(m_Window, error.c_str(), GetString(IDS_RainmeterSkinPackager), MB_OK | MB_ICONERROR);
@@ -682,7 +682,7 @@ bool DialogPackage::CreatePackage()
 	}
 	else
 	{
-		std::wstring error = GetString(IDS_UnableCreatePackage);
+		UString error = GetString(IDS_UnableCreatePackage);
 		error += L"\n\n";
 		error += GetString(IDS_CloseMessage);
 		WindowsTheme::ShowMessageBox(m_Window, error.c_str(), GetString(IDS_RainmeterSkinPackager), MB_OK | MB_ICONERROR);
@@ -704,7 +704,7 @@ unsigned __stdcall DialogPackage::PackagerThreadProc(void* pParam)
 
 		FlashWindow(dialog->m_Window, TRUE);
 
-		std::wstring message = GetString(IDS_RmskinSuccessfullyCreated);
+		UString message = GetString(IDS_RmskinSuccessfullyCreated);
 		message += L"\n\n";
 		message += GetString(IDS_CloseMessage);
 		WindowsTheme::ShowMessageBox(c_Dialog->GetWindow(), message.c_str(), GetString(IDS_RainmeterSkinPackager), MB_OK | MB_ICONINFORMATION);
@@ -792,9 +792,9 @@ bool DialogPackage::AddFileToPackage(const WCHAR* filePath, const WCHAR* zipPath
 	return zipCloseFileInZip(m_ZipFile) == ZIP_OK && result;
 }
 
-bool DialogPackage::AddFolderToPackage(const std::wstring& path, std::wstring base, const WCHAR* zipPrefix)
+bool DialogPackage::AddFolderToPackage(const UString& path, UString base, const WCHAR* zipPrefix)
 {
-	std::wstring currentPath = path + base;
+	UString currentPath = path + base;
 	currentPath += L'*';
 
 	WIN32_FIND_DATA fd = { 0 };
@@ -815,7 +815,7 @@ bool DialogPackage::AddFolderToPackage(const std::wstring& path, std::wstring ba
 
 	bool result = true;
 	bool filesAdded = false;
-	std::list<std::wstring> folders;
+	std::list<UString> folders;
 	do
 	{
 		if (fd.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN)
@@ -833,14 +833,14 @@ bool DialogPackage::AddFolderToPackage(const std::wstring& path, std::wstring ba
 		}
 		else
 		{
-			std::wstring filePath = currentPath + fd.cFileName;
-			std::wstring zipPath = zipPrefix;
+			UString filePath = currentPath + fd.cFileName;
+			UString zipPath = zipPrefix;
 			zipPath.append(filePath, path.length(), filePath.length() - path.length());
 
 			result = AddFileToPackage(filePath.c_str(), zipPath.c_str());
 			if (!result)
 			{
-				std::wstring error = GetFormattedString(IDS_FileError, filePath.c_str());
+				UString error = GetFormattedString(IDS_FileError, filePath.c_str());
 				error += L"\n\n";
 				error += GetString(IDS_CloseMessage);
 				WindowsTheme::ShowMessageBox(m_Window, error.c_str(), GetString(IDS_RainmeterSkinPackager), MB_OK | MB_ICONERROR);
@@ -858,15 +858,15 @@ bool DialogPackage::AddFolderToPackage(const std::wstring& path, std::wstring ba
 		if (!filesAdded && folders.empty())
 		{
 			// Add directory entry if folder is empty.
-			std::wstring zipPath = zipPrefix;
+			UString zipPath = zipPrefix;
 			zipPath.append(currentPath, path.length(), currentPath.length() - path.length());
 			AddFileToPackage(nullptr, zipPath.c_str());
 		}
 
-		std::list<std::wstring>::const_iterator iter = folders.begin();
+		std::list<UString>::const_iterator iter = folders.begin();
 		for ( ; iter != folders.end(); ++iter)
 		{
-			std::wstring newBase = base + (*iter);
+			UString newBase = base + (*iter);
 			newBase += L'\\';
 			result = AddFolderToPackage(path, newBase, zipPrefix);
 			if (!result) break;
@@ -882,7 +882,7 @@ void DialogPackage::ShowHelp()
 	ShellExecute(m_Window, L"open", url, nullptr, nullptr, SW_SHOWNORMAL);
 }
 
-static void SetPathText(HWND edit, const std::wstring& path)
+static void SetPathText(HWND edit, const UString& path)
 {
 	SetWindowText(edit, path.c_str());
 
@@ -903,13 +903,13 @@ public:
 		Id_CustomBrowseButton
 	};
 
-	SelectFolderDialog(const std::wstring& existingPath) :
+	SelectFolderDialog(const UString& existingPath) :
 		m_ExistingPath(existingPath),
 		m_Accepted(false)
 	{
 	}
 
-	std::wstring ShowModal(HWND parent)
+	UString ShowModal(HWND parent)
 	{
 		ShowDialogWindow(
 			GetString(IDS_Add),
@@ -918,7 +918,7 @@ public:
 			WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT,
 			parent,
 			false);
-		return m_Accepted ? m_Result : std::wstring();
+		return m_Accepted ? m_Result : UString();
 	}
 
 protected:
@@ -967,14 +967,14 @@ private:
 		Button_SetCheck(GetControl(SelectFolderDialog::Id_ExistingRadio), BST_CHECKED);
 		WindowsTheme::EnableDialogTexture(m_Window, true);
 
-		std::wstring searchPath = m_ExistingPath + L'*';
+		UString searchPath = m_ExistingPath + L'*';
 		WIN32_FIND_DATA fd = { 0 };
 		HANDLE hFind = FindFirstFileEx(searchPath.c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, nullptr, 0);
 		if (hFind != INVALID_HANDLE_VALUE)
 		{
 			const WCHAR* folder = PathFindFileName(m_ExistingPath.c_str());
-			std::wstring folderName(folder, wcslen(folder) - 1);
-			std::wstring text = GetFormattedString(IDS_AddFolderFrom, folderName.c_str());
+			UString folderName(folder, wcslen(folder) - 1);
+			UString text = GetFormattedString(IDS_AddFolderFrom, folderName.c_str());
 			SetWindowText(GetControl(SelectFolderDialog::Id_ExistingRadio), text.c_str());
 
 			HWND combo = GetControl(SelectFolderDialog::Id_ExistingCombo);
@@ -1066,8 +1066,8 @@ private:
 		return TRUE;
 	}
 
-	std::wstring m_ExistingPath;
-	std::wstring m_Result;
+	UString m_ExistingPath;
+	UString m_Result;
 	bool m_Accepted;
 };
 
@@ -1080,28 +1080,28 @@ static const WCHAR* const s_ArchitectureNames[][2] =
 };
 
 // Looks for the counterpart of |path| in the sibling folder of the other architecture.
-static std::wstring FindOtherArchitecture(const std::wstring& path, bool is32bit)
+static UString FindOtherArchitecture(const UString& path, bool is32bit)
 {
 	const WCHAR* fileName = PathFindFileName(path.c_str());
-	if (fileName == path.c_str()) return std::wstring();
+	if (fileName == path.c_str()) return UString();
 
-	const std::wstring folder(path.c_str(), fileName - path.c_str() - 1);  // Without the slash
+	const UString folder(path.c_str(), fileName - path.c_str() - 1);  // Without the slash
 	const WCHAR* folderName = PathFindFileName(folder.c_str());
-	if (folderName == folder.c_str()) return std::wstring();
+	if (folderName == folder.c_str()) return UString();
 
-	const std::wstring parent(folder.c_str(), folderName - folder.c_str());
-	const std::wstring name = folderName;
+	const UString parent(folder.c_str(), folderName - folder.c_str());
+	const UString name = folderName;
 	const WORD wanted = is32bit ? IMAGE_FILE_MACHINE_AMD64 : IMAGE_FILE_MACHINE_I386;
 
 	for (const auto& architecture : s_ArchitectureNames)
 	{
-		const std::wstring from = architecture[is32bit ? 0 : 1];
+		const UString from = architecture[is32bit ? 0 : 1];
 		const WCHAR* to = architecture[is32bit ? 1 : 0];
 
 		const size_t pos = StringUtil::CaseInsensitiveFind(name, from);
-		if (pos == std::wstring::npos) continue;
+		if (pos == UString::npos) continue;
 
-		std::wstring candidate = parent;
+		UString candidate = parent;
 		candidate += name;
 		candidate.replace(parent.length() + pos, from.length(), to);
 		candidate += L'\\';
@@ -1114,7 +1114,7 @@ static std::wstring FindOtherArchitecture(const std::wstring& path, bool is32bit
 		}
 	}
 
-	return std::wstring();
+	return UString();
 }
 
 class DialogPackage::SelectPluginDialog : public Dialog
@@ -1134,7 +1134,7 @@ public:
 	{
 	}
 
-	std::pair<std::wstring, std::wstring> ShowModal(HWND parent)
+	std::pair<UString, UString> ShowModal(HWND parent)
 	{
 		ShowDialogWindow(
 			GetString(IDS_Add),
@@ -1143,7 +1143,7 @@ public:
 			WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT,
 			parent,
 			false);
-		return m_Accepted ? m_Plugins : std::pair<std::wstring, std::wstring>();
+		return m_Accepted ? m_Plugins : std::pair<UString, UString>();
 	}
 
 protected:
@@ -1204,7 +1204,7 @@ private:
 		case SelectPluginDialog::Id_64BitBrowseButton:
 			{
 				const bool x32 = LOWORD(wParam) == SelectPluginDialog::Id_32BitBrowseButton;
-				const std::wstring& current = x32 ? m_Plugins.first : m_Plugins.second;
+				const UString& current = x32 ? m_Plugins.first : m_Plugins.second;
 
 				const COMDLG_FILTERSPEC filters[] = { { GetString(IDS_PluginsDll), L"*.dll" } };
 				const auto path = ShellDialog::SelectFile({
@@ -1230,7 +1230,7 @@ private:
 					SetPathText(GetControl(x32 ? SelectPluginDialog::Id_32BitEdit : SelectPluginDialog::Id_64BitEdit), *path);
 					(x32 ? m_Plugins.first : m_Plugins.second) = *path;
 
-					std::wstring& other = x32 ? m_Plugins.second : m_Plugins.first;
+					UString& other = x32 ? m_Plugins.second : m_Plugins.first;
 					if (other.empty())
 					{
 						other = FindOtherArchitecture(*path, x32);
@@ -1264,17 +1264,17 @@ private:
 		return TRUE;
 	}
 
-	std::pair<std::wstring, std::wstring> m_Plugins;
+	std::pair<UString, UString> m_Plugins;
 	bool m_Accepted;
 };
 
-std::wstring DialogPackage::SelectFolder(HWND parent, const std::wstring& existingPath)
+UString DialogPackage::SelectFolder(HWND parent, const UString& existingPath)
 {
 	SelectFolderDialog dialog(existingPath);
 	return dialog.ShowModal(parent);
 }
 
-std::pair<std::wstring, std::wstring> DialogPackage::SelectPlugin(HWND parent)
+std::pair<UString, UString> DialogPackage::SelectPlugin(HWND parent)
 {
 	SelectPluginDialog dialog;
 	return dialog.ShowModal(parent);
@@ -1394,9 +1394,9 @@ void DialogPackage::TabInfo::Update()
 {
 	// The edits write back to the members when their text changes, so the values must be copied
 	// before they are set.
-	const std::wstring name = c_Dialog->m_Name;
-	const std::wstring author = c_Dialog->m_Author;
-	const std::wstring version = c_Dialog->m_Version;
+	const UString name = c_Dialog->m_Name;
+	const UString author = c_Dialog->m_Author;
+	const UString version = c_Dialog->m_Version;
 	SetDlgItemText(m_Window, DialogPackage::TabInfo::Id_NameEdit, name.c_str());
 	SetDlgItemText(m_Window, DialogPackage::TabInfo::Id_AuthorEdit, author.c_str());
 	SetDlgItemText(m_Window, DialogPackage::TabInfo::Id_VersionEdit, version.c_str());
@@ -1456,7 +1456,7 @@ INT_PTR DialogPackage::TabInfo::OnCommand(WPARAM wParam, LPARAM lParam)
 	{
 	case DialogPackage::TabInfo::Id_AddSkinButton:
 		{
-			const std::wstring folder = SelectFolder(m_Window, g_Data.skinsPath);
+			const UString folder = SelectFolder(m_Window, g_Data.skinsPath);
 			if (!folder.empty())
 			{
 				c_Dialog->SetSkinFolder(folder);
@@ -1468,10 +1468,10 @@ INT_PTR DialogPackage::TabInfo::OnCommand(WPARAM wParam, LPARAM lParam)
 
 	case DialogPackage::TabInfo::Id_AddLayoutButton:
 		{
-			std::wstring folder = SelectFolder(m_Window, g_Data.settingsPath + L"Layouts\\");
+			UString folder = SelectFolder(m_Window, g_Data.settingsPath + L"Layouts\\");
 			if (!folder.empty())
 			{
-				std::wstring name = PathFindFileName(folder.c_str());
+				UString name = PathFindFileName(folder.c_str());
 				name.pop_back();	// Remove slash
 
 				if (c_Dialog->m_LayoutFolders.emplace(name, folder).second)
@@ -1484,8 +1484,8 @@ INT_PTR DialogPackage::TabInfo::OnCommand(WPARAM wParam, LPARAM lParam)
 
 	case DialogPackage::TabInfo::Id_AddPluginButton:
 		{
-			std::pair<std::wstring, std::wstring> plugins = SelectPlugin(m_Window);
-			std::wstring name = PathFindFileName(plugins.first.c_str());
+			std::pair<UString, UString> plugins = SelectPlugin(m_Window);
+			UString name = PathFindFileName(plugins.first.c_str());
 			if (!name.empty() && c_Dialog->m_PluginFolders.emplace(name, plugins).second)
 			{
 				c_Dialog->UpdateTabs();
@@ -1510,7 +1510,7 @@ INT_PTR DialogPackage::TabInfo::OnCommand(WPARAM wParam, LPARAM lParam)
 				lvi.cchTextMax = _countof(buffer);
 				ListView_GetItem(item, &lvi);
 
-				const std::wstring name = buffer;
+				const UString name = buffer;
 				switch (lvi.iGroupId)
 				{
 				case 0:
@@ -1680,7 +1680,7 @@ void DialogPackage::TabOptions::Update()
 		c_Dialog->m_OutputFolder += L'\\';
 	}
 
-	std::wstring fileName = c_Dialog->m_Name;
+	UString fileName = c_Dialog->m_Name;
 	fileName += L'_';
 	fileName += c_Dialog->m_Version;
 
@@ -1713,7 +1713,7 @@ void DialogPackage::TabOptions::Update()
 		if (c_Dialog->m_LayoutFolders.find(c_Dialog->m_Load) == c_Dialog->m_LayoutFolders.cend())
 		{
 			c_Dialog->m_LoadLayout = hasLayouts;
-			c_Dialog->m_Load = hasLayouts ? (*c_Dialog->m_LayoutFolders.cbegin()).first : std::wstring();
+			c_Dialog->m_Load = hasLayouts ? (*c_Dialog->m_LayoutFolders.cbegin()).first : UString();
 		}
 	}
 	else if (!c_Dialog->m_ProfileLoaded && c_Dialog->m_Load.empty() && hasLayouts)
@@ -1749,7 +1749,7 @@ void DialogPackage::TabOptions::Update()
 	}
 
 	// The edit writes back to the member when its text changes, so the value must be copied first.
-	const std::wstring minimumRainmeter = c_Dialog->m_MinimumRainmeter;
+	const UString minimumRainmeter = c_Dialog->m_MinimumRainmeter;
 	SetDlgItemText(m_Window, DialogPackage::TabOptions::Id_RainmeterVersionEdit, minimumRainmeter.c_str());
 }
 
@@ -1853,7 +1853,7 @@ INT_PTR DialogPackage::TabOptions::OnCommand(WPARAM wParam, LPARAM lParam)
 		{
 			HWND item = GetDlgItem(m_Window, DialogPackage::TabOptions::Id_LoadSkinEdit);
 
-			const std::wstring& skinFolder = c_Dialog->m_SkinFolder.second;
+			const UString& skinFolder = c_Dialog->m_SkinFolder.second;
 			const COMDLG_FILTERSPEC filters[] = { { GetString(IDS_SkinFiles), L"*.ini" } };
 			const auto path = ShellDialog::SelectFile({
 				.parent = c_Dialog->GetWindow(),
@@ -1968,7 +1968,7 @@ void DialogPackage::TabAdvanced::Update()
 		c_Dialog->m_MergeSkins ? BST_CHECKED : BST_UNCHECKED);
 
 	// The edit writes back to the member when its text changes, so the value must be copied first.
-	const std::wstring variableFiles = c_Dialog->m_VariableFiles;
+	const UString variableFiles = c_Dialog->m_VariableFiles;
 	HWND item = GetDlgItem(m_Window, DialogPackage::TabAdvanced::Id_VariableFilesEdit);
 	SetWindowText(item, variableFiles.c_str());
 	Edit_Enable(item, !c_Dialog->m_MergeSkins);
@@ -2009,7 +2009,7 @@ INT_PTR DialogPackage::TabAdvanced::OnCommand(WPARAM wParam, LPARAM lParam)
 			if (path)
 			{
 				// Validate bitmap and make sure size is 400x60
-				std::wstring error;
+				UString error;
 				HBITMAP bitmap = (HBITMAP)LoadImage(nullptr, path->c_str(), IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE);
 				if (bitmap)
 				{

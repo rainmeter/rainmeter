@@ -44,19 +44,19 @@ public:
 		}
 	}
 
-	HINTERNET GetCache(const std::wstring& proxyName, const std::wstring& userAgent)
+	HINTERNET GetCache(const UString& proxyName, const UString& userAgent)
 	{
 		ProxyCache* cache = nullptr;
 
-		std::wstring key = proxyName.empty() ? m_GlobalProxyName : proxyName;
-		std::wstring agent = userAgent.empty() ? m_GlobalUserAgent : userAgent;
+		UString key = proxyName.empty() ? m_GlobalProxyName : proxyName;
+		UString agent = userAgent.empty() ? m_GlobalUserAgent : userAgent;
 		_wcslwr(&key[0]);
 
 		bool found = false;
 		auto iters = m_CacheMap.equal_range(key);
 		for (auto& it = iters.first; it != iters.second; ++it)
 		{
-			if (StringUtil::CaseInsensitiveFind(it->second->GetAgent(), agent) != std::wstring::npos)
+			if (StringUtil::CaseInsensitiveFind(it->second->GetAgent(), agent) != UString::npos)
 			{
 				found = true;
 				cache = it->second;
@@ -77,10 +77,10 @@ public:
 		return cache->GetCache();
 	}
 
-	void RemoveCache(const std::wstring& proxyName, const std::wstring& userAgent)
+	void RemoveCache(const UString& proxyName, const UString& userAgent)
 	{
-		std::wstring key = proxyName.empty() ? m_GlobalProxyName : proxyName;
-		std::wstring agent = userAgent.empty() ? m_GlobalUserAgent : userAgent;
+		UString key = proxyName.empty() ? m_GlobalProxyName : proxyName;
+		UString agent = userAgent.empty() ? m_GlobalUserAgent : userAgent;
 
 		if (!proxyName.empty())
 		{
@@ -90,7 +90,7 @@ public:
 		auto iters = m_CacheMap.equal_range(key);
 		for (auto& it = iters.first; it != iters.second; ++it)
 		{
-			if (StringUtil::CaseInsensitiveFind(it->second->GetAgent(), agent) != std::wstring::npos)
+			if (StringUtil::CaseInsensitiveFind(it->second->GetAgent(), agent) != UString::npos)
 			{
 				ProxyCache* cache = it->second;
 				cache->Release();
@@ -141,7 +141,7 @@ private:
 	class ProxyCache
 	{
 	public:
-		ProxyCache(HINTERNET handle, std::wstring agent, bool isGlobal = false) :
+		ProxyCache(HINTERNET handle, UString agent, bool isGlobal = false) :
 			m_Handle(handle), m_Agent(agent), m_IsGlobal(isGlobal), m_Ref(1) {}
 		~ProxyCache() { Dispose(); }
 
@@ -151,7 +151,7 @@ private:
 		bool IsGlobal() { return m_IsGlobal; }
 		bool IsInvalid() { return (m_Ref <= 0 && !IsGlobal()); }
 		HINTERNET GetCache() { return m_Handle; }
-		std::wstring& GetAgent() { return m_Agent; }
+		UString& GetAgent() { return m_Agent; }
 
 	private:
 		ProxyCache() = delete;
@@ -160,15 +160,15 @@ private:
 		void Dispose() { if (m_Handle) { InternetCloseHandle(m_Handle); m_Handle = nullptr; } }
 
 		HINTERNET m_Handle;
-		std::wstring m_Agent;
+		UString m_Agent;
 		bool m_IsGlobal;
 		int m_Ref;
 	};
 
-	std::unordered_multimap<std::wstring, ProxyCache*> m_CacheMap;
+	std::unordered_multimap<UString, ProxyCache*> m_CacheMap;
 	ProxyCache* m_GlobalProxyCache;
-	std::wstring m_GlobalProxyName;
-	std::wstring m_GlobalUserAgent;
+	UString m_GlobalProxyName;
+	UString m_GlobalUserAgent;
 };
 
 CRITICAL_SECTION g_CriticalSection;
@@ -185,12 +185,12 @@ void SetupGlobalProxySetting()
 		const auto settings = IniFile::ReadSection(file, L"WebParser");
 		const auto oldSettings = IniFile::ReadSection(file, L"WebParser.dll");
 
-		std::wstring server = settings.GetKey(L"ProxyServer", L"");
+		UString server = settings.GetKey(L"ProxyServer", L"");
 		if (server.empty())
 		{
 			server = oldSettings.GetKey(L"ProxyServer", L"");  // For backwards compatibility
 		}
-		std::wstring agent = settings.GetKey(L"UserAgent", L"");
+		UString agent = settings.GetKey(L"UserAgent", L"");
 		if (agent.empty())
 		{
 			agent = oldSettings.GetKey(L"UserAgent", L"");  // For backwards compatibility
@@ -205,7 +205,7 @@ void ClearGlobalProxySetting()
 	g_ProxyCachePool = nullptr;
 }
 
-void SetupProxySetting(ProxySetting& setting, const std::wstring proxyServer, const std::wstring userAgent)
+void SetupProxySetting(ProxySetting& setting, const UString proxyServer, const UString userAgent)
 {
 	if (g_ProxyCachePool)
 	{
@@ -300,7 +300,7 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_NumberFormat = ReadNumberFormatOption(reader);
 
-	std::wstring url = reader.ReadString<"Url">(L"", { .sectionVariables = false });
+	UString url = reader.ReadString<"Url">(L"", { .sectionVariables = false });
 
 	// Parse new-style variables without parsing old-style section variables
 	if (parser.ContainsKeyedSectionVariable(url))
@@ -310,7 +310,7 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_Url = url;
 
-	if (!m_Proxy && m_Url.find(L'[') == std::wstring::npos)
+	if (!m_Proxy && m_Url.find(L'[') == UString::npos)
 	{
 		// No DynamicVariables support for ProxyServer or UserAgent
 		m_Proxy = std::make_unique<ProxySetting>();
@@ -322,12 +322,12 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_Headers.clear();
 	size_t hNum = 1;
-	std::wstring hOption = L"Header";
-	std::wstring hValue = reader.ReadString(hOption.c_str(), L"");
+	UString hOption = L"Header";
+	UString hValue = reader.ReadString(hOption.c_str(), L"");
 	while (!hValue.empty())
 	{
 		m_Headers += hValue + L"\r\n";
-		hOption = L"Header" + std::to_wstring(++hNum);
+		hOption = L"Header" + ToUString(++hNum);
 		hValue = reader.ReadString(hOption.c_str(), L"");
 	}
 
@@ -393,7 +393,7 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 	m_Debug = reader.ReadInt<"Debug">(0);
 	if (m_Debug == 2)
 	{
-		std::wstring oldDebugFileLocation = m_DebugFileLocation;
+		UString oldDebugFileLocation = m_DebugFileLocation;
 		reader.ReadString<"Debug2File">(m_DebugFileLocation, L"WebParserDump.txt");
 		GetSkin()->MakePathAbsolute(m_DebugFileLocation);
 
@@ -407,11 +407,11 @@ void MeasureWebParser::ReadOptions(ConfigParser::OptionReader& reader)
 		m_ForceReload = m_Skin->GetSyntaxVersion() < 2 && reader.ReadBool<"ForceReload">(false);
 
 		m_InternetOpenUrlFlags = m_ForceReload ? INTERNET_FLAG_RELOAD : INTERNET_FLAG_RESYNCHRONIZE;
-		std::wstring szFlags = reader.ReadString<"Flags">(L"");
+		UString szFlags = reader.ReadString<"Flags">(L"");
 		if (!szFlags.empty())
 		{
 			// Flags: https://docs.microsoft.com/en-us/windows/win32/api/wininet/nf-wininet-internetopenurlw#parameters
-			StringParser::ForEachToken(szFlags, L'|', [&](std::wstring_view token)
+			StringParser::ForEachToken(szFlags, L'|', [&](UStringView token)
 			{
 				StringParser flag(token);
 				if (flag.ConsumeRest(L"ForceReload"))
@@ -479,7 +479,7 @@ void MeasureWebParser::UpdateValue()
 {
 	m_Value = 0.0;  // Default "number" value to 0
 
-	if (m_Download && m_ParseType == ParseType::RegExp && m_Expression.empty() && m_Url.find(L'[') == std::wstring::npos)
+	if (m_Download && m_ParseType == ParseType::RegExp && m_Expression.empty() && m_Url.find(L'[') == UString::npos)
 	{
 		if (!m_DownloadTask)
 		{
@@ -502,7 +502,7 @@ void MeasureWebParser::UpdateValue()
 			m_Value = LocaleUtil::StringToNumber(m_ResultString.c_str(), m_NumberFormat);
 		}
 
-		if (m_Url.size() > 0 && m_Url.find(L'[') == std::wstring::npos)
+		if (m_Url.size() > 0 && m_Url.find(L'[') == UString::npos)
 		{
 			// This is not a reference; need to update.
 			if (!m_FetchTask && !m_DownloadTask)
@@ -549,7 +549,7 @@ void MeasureWebParser::AdvanceUpdateCounter(UINT count)
 	if (m_UpdateRateCounter >= m_UpdateRate) m_UpdateRateCounter = 0;
 }
 
-std::optional<std::wstring_view> MeasureWebParser::GetStringValue()
+std::optional<UStringView> MeasureWebParser::GetStringValue()
 {
 	return CheckSubstitute(m_Download ? m_DownloadedFile : m_ResultString);
 }
@@ -597,8 +597,8 @@ void MeasureWebParser::ParseData(const BYTE* rawData, DWORD rawSize, bool utf16D
 	}
 
 	const bool localFile = _wcsnicmp(m_Url.c_str(), L"file://", 7) == 0;
-	std::wstring buffer;
-	std::wstring_view data((const WCHAR*)rawData, rawSize / sizeof(WCHAR));
+	UString buffer;
+	UStringView data((const WCHAR*)rawData, rawSize / sizeof(WCHAR));
 	if (localFile && m_Codepage == CP_UTF8)
 	{
 		if (!FileUtil::DecodeTextWithAnsiFallback(rawData, rawSize, buffer))
@@ -630,7 +630,7 @@ void MeasureWebParser::ParseData(const BYTE* rawData, DWORD rawSize, bool utf16D
 	}
 }
 
-bool MeasureWebParser::ParseRegExp(std::wstring_view input)
+bool MeasureWebParser::ParseRegExp(UStringView input)
 {
 	const char* error = nullptr;
 	int ovector[OVECCOUNT] = { 0 };
@@ -773,7 +773,7 @@ bool MeasureWebParser::ParseRegExp(std::wstring_view input)
 	return doErrorAction;
 }
 
-bool MeasureWebParser::ParseJsonPointer(std::wstring_view data)
+bool MeasureWebParser::ParseJsonPointer(UStringView data)
 {
 	using JsonEncoding = rapidjson::UTF16LE<wchar_t>;
 	using JsonDocument = rapidjson::GenericDocument<JsonEncoding>;
@@ -880,7 +880,7 @@ void MeasureWebParser::StartDownloadTask()
 	const bool download = !m_DownloadFile.empty();
 	bool ready = false;
 
-	std::wstring url;
+	UString url;
 
 	if (m_ParseType == ParseType::RegExp && m_Expression.empty() && m_ResultString.empty())
 	{
@@ -893,17 +893,17 @@ void MeasureWebParser::StartDownloadTask()
 	{
 		url = m_ResultString;
 
-		std::wstring::size_type pos = url.find(L':');
-		if (pos == std::wstring::npos && !url.empty())	// No protocol
+		UString::size_type pos = url.find(L':');
+		if (pos == UString::npos && !url.empty())	// No protocol
 		{
 			// Add the base url to the string
 			if (url[0] == L'/')
 			{
 				// Absolute path
 				pos = m_Url.find(L'/', 7);	// Assume "http://" (=7)
-				if (pos != std::wstring::npos)
+				if (pos != UString::npos)
 				{
-					std::wstring path(m_Url.substr(0, pos));
+					UString path(m_Url.substr(0, pos));
 					url = path + url;
 				}
 			}
@@ -912,9 +912,9 @@ void MeasureWebParser::StartDownloadTask()
 				// Relative path
 
 				pos = m_Url.rfind(L'/');
-				if (pos != std::wstring::npos)
+				if (pos != UString::npos)
 				{
-					std::wstring path(m_Url.substr(0, pos + 1));
+					UString path(m_Url.substr(0, pos + 1));
 					url = path + url;
 				}
 			}
@@ -925,15 +925,15 @@ void MeasureWebParser::StartDownloadTask()
 	{
 		// Create the filename
 		WCHAR buffer[MAX_PATH] = { 0 };
-		std::wstring fullpath, directory;
+		UString fullpath, directory;
 
 		if (download)  // download mode
 		{
 			PathCanonicalize(buffer, m_DownloadFile.c_str());
 
-			std::wstring path = buffer;
-			std::wstring::size_type pos = path.find_first_not_of(L'\\');
-			if (pos != std::wstring::npos)
+			UString path = buffer;
+			UString::size_type pos = path.find_first_not_of(L'\\');
+			if (pos != UString::npos)
 			{
 				path.erase(0, pos);
 			}
@@ -962,12 +962,12 @@ void MeasureWebParser::StartDownloadTask()
 		{
 			fullpath = directory;
 
-			std::wstring::size_type pos2 = url.find_first_of(L"?#");
-			std::wstring::size_type pos1 = url.find_last_of(L'/', pos2);
-			pos1 = (pos1 != std::wstring::npos) ? pos1 + 1 : 0;
+			UString::size_type pos2 = url.find_first_of(L"?#");
+			UString::size_type pos1 = url.find_last_of(L'/', pos2);
+			pos1 = (pos1 != UString::npos) ? pos1 + 1 : 0;
 
-			std::wstring name;
-			if (pos2 != std::wstring::npos)
+			UString name;
+			if (pos2 != UString::npos)
 			{
 				name.assign(url, pos1, pos2 - pos1);
 			}
@@ -980,7 +980,7 @@ void MeasureWebParser::StartDownloadTask()
 			{
 				// Replace reserved characters to "_"
 				pos1 = 0;
-				while ((pos1 = name.find_first_of(L"\\/:*?\"<>|", pos1)) != std::wstring::npos)
+				while ((pos1 = name.find_first_of(L"\\/:*?\"<>|", pos1)) != UString::npos)
 				{
 					name[pos1] = L'_';
 				}
@@ -1020,10 +1020,10 @@ void MeasureWebParser::StartDownloadTask()
 		{
 			if (PathFileExists(fullpath.c_str()))
 			{
-				std::wstring::size_type pos = fullpath.find_last_of(L'.');
+				UString::size_type pos = fullpath.find_last_of(L'.');
 
-				std::wstring path, ext;
-				if (pos != std::wstring::npos)
+				UString path, ext;
+				if (pos != UString::npos)
 				{
 					path.assign(fullpath, 0, pos);
 					ext.assign(fullpath, pos, fullpath.length() - pos);
@@ -1073,9 +1073,9 @@ void MeasureWebParser::StartDownloadTask()
 
 				if (ret != ERROR_SUCCESS || mode != 3)
 				{
-					std::wstring::size_type pos = url.find_first_of(L'#');
+					UString::size_type pos = url.find_first_of(L'#');
 
-					if (pos != std::wstring::npos)
+					if (pos != UString::npos)
 					{
 						DeleteUrlCacheEntry(url.substr(0, pos).c_str());
 					}
@@ -1093,7 +1093,7 @@ void MeasureWebParser::StartDownloadTask()
 
 			m_DownloadTask = Net::DownloadTask::Create(
 				(void*)this, std::move(url), std::move(fullpath),
-				[](const Net::DownloadTask* downloadTask, void* requestor, const std::wstring& path, HRESULT result)
+				[](const Net::DownloadTask* downloadTask, void* requestor, const UString& path, HRESULT result)
 				{
 					auto measure = (MeasureWebParser*)requestor;
 					if (measure->m_DownloadTask == downloadTask)
@@ -1134,7 +1134,7 @@ void MeasureWebParser::StartDownloadTask()
 	}
 }
 
-void MeasureWebParser::HandleDownloadResult(const std::wstring& path, HRESULT result)
+void MeasureWebParser::HandleDownloadResult(const UString& path, HRESULT result)
 {
 	const bool download = !m_DownloadFile.empty();
 
@@ -1150,7 +1150,7 @@ void MeasureWebParser::HandleDownloadResult(const std::wstring& path, HRESULT re
 		}
 
 		// Convert LFN to 8.3 filename if the path contains blank character
-		if (path.find_first_of(L' ') != std::wstring::npos)
+		if (path.find_first_of(L' ') != UString::npos)
 		{
 			WCHAR buffer[MAX_PATH];
 			DWORD size = GetShortPathName(path.c_str(), buffer, _countof(buffer));
@@ -1271,7 +1271,7 @@ void MeasureWebParser::ClearResults()
 	}
 }
 
-void MeasureWebParser::Command(const std::wstring& command)
+void MeasureWebParser::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
 
@@ -1287,12 +1287,12 @@ void MeasureWebParser::Command(const std::wstring& command)
 
 MeasureWebParser::ReferenceMatch MeasureWebParser::FindMeasureUrlReference(Measure* measure) const
 {
-	const std::wstring& measureName = GetOriginalName();
+	const UString& measureName = GetOriginalName();
 	if (measure == this || measure->GetTypeID() != TypeID<MeasureWebParser>()) return {};
 
-	const std::wstring& url = ((MeasureWebParser*)measure)->m_Url;
+	const UString& url = ((MeasureWebParser*)measure)->m_Url;
 	size_t start = url.find(L'[');
-	while (start != std::wstring::npos)
+	while (start != UString::npos)
 	{
 		const size_t end = start + measureName.size() + 1;
 		if (end < url.size() &&

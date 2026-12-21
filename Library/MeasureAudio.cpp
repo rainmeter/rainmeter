@@ -71,9 +71,9 @@ bool CreateEnumerator(MeasureAudio* measure, IMMDeviceEnumerator** enumerator)
 	return false;
 }
 
-std::wstring GetDefaultEndpointID(IMMDeviceEnumerator* enumerator)
+UString GetDefaultEndpointID(IMMDeviceEnumerator* enumerator)
 {
-	std::wstring id;
+	UString id;
 	IMMDevice* endpoint = nullptr;
 	if (enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &endpoint) == S_OK)
 	{
@@ -89,10 +89,10 @@ std::wstring GetDefaultEndpointID(IMMDeviceEnumerator* enumerator)
 	return id;
 }
 
-bool ReadCommandArgument(const std::wstring& command, std::wstring* bang, std::wstring* argument)
+bool ReadCommandArgument(const UString& command, UString* bang, UString* argument)
 {
 	const size_t pos = command.find(' ');
-	if (pos == std::wstring::npos)
+	if (pos == UString::npos)
 	{
 		return false;
 	}
@@ -143,7 +143,7 @@ void MeasureAudio::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureAudio::GetStringValue()
+std::optional<UStringView> MeasureAudio::GetStringValue()
 {
 	m_StringValue = L"ERROR";
 
@@ -189,10 +189,10 @@ std::optional<std::wstring_view> MeasureAudio::GetStringValue()
 	return CheckSubstitute(m_StringValue);
 }
 
-void MeasureAudio::Command(const std::wstring& command)
+void MeasureAudio::Command(const UString& command)
 {
-	std::wstring bang;
-	std::wstring argument;
+	UString bang;
+	UString argument;
 	if (ReadCommandArgument(command, &bang, &argument))
 	{
 		const bool output = _wcsicmp(bang.c_str(), L"SetOutputIndex") == 0;
@@ -462,7 +462,7 @@ UINT MeasureAudio::GetDefaultEndpointIndex()
 	IMMDeviceEnumerator* enumerator = nullptr;
 	if (CreateEnumerator(this, &enumerator))
 	{
-		const std::wstring defaultID = GetDefaultEndpointID(enumerator);
+		const UString defaultID = GetDefaultEndpointID(enumerator);
 		for (UINT i = 0; i < m_EndpointIDs.size(); ++i)
 		{
 			if (_wcsicmp(m_EndpointIDs[i].c_str(), defaultID.c_str()) == 0)

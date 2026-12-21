@@ -27,7 +27,7 @@
 #include <map>
 #include <set>
 #include <deque>
-#include <string>
+#include "../Common/String.h"
 #include <vector>
 #include <list>
 #include <algorithm>
