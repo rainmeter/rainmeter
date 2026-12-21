@@ -13,23 +13,23 @@
 
 namespace {
 
-bool EnsureDirectoryExists(const std::wstring& path)
+bool EnsureDirectoryExists(const UString& path)
 {
 	const int result = SHCreateDirectoryEx(nullptr, path.c_str(), nullptr);
 	return result == ERROR_SUCCESS || result == ERROR_FILE_EXISTS || result == ERROR_ALREADY_EXISTS;
 }
 
-std::wstring GetFileStem(const std::wstring& fileName)
+UString GetFileStem(const UString& fileName)
 {
 	const auto dotPos = fileName.find_last_of(L'.');
-	return dotPos == std::wstring::npos ? fileName : fileName.substr(0, dotPos);
+	return dotPos == UString::npos ? fileName : fileName.substr(0, dotPos);
 }
 
-std::wstring ReplaceToken(std::wstring value, const WCHAR* token, const std::wstring& replacement)
+UString ReplaceToken(UString value, const WCHAR* token, const UString& replacement)
 {
 	size_t pos = 0;
 	const size_t tokenLength = wcslen(token);
-	while ((pos = value.find(token, pos)) != std::wstring::npos)
+	while ((pos = value.find(token, pos)) != UString::npos)
 	{
 		value.replace(pos, tokenLength, replacement);
 		pos += replacement.length();
@@ -123,10 +123,10 @@ void MeasureDragDrop::ReadOptions(ConfigParser::OptionReader& reader)
 	m_BoundsMeter.clear();
 	m_BoundsFormulas.fill(L"");
 
-	const std::wstring& bounds = reader.ReadString<"Bounds">(L"", { .sectionVariables = false });
+	const UString& bounds = reader.ReadString<"Bounds">(L"", { .sectionVariables = false });
 	if (!bounds.empty())
 	{
-		std::vector<std::wstring_view> tokens;
+		std::vector<UStringView> tokens;
 		StringParser values(bounds);
 		values.ConsumeWhitespace();
 		while (!values.IsConsumed())
@@ -145,7 +145,7 @@ void MeasureDragDrop::ReadOptions(ConfigParser::OptionReader& reader)
 			m_UsingFixedBounds = true;
 			for (size_t i = 0; i < tokens.size(); ++i)
 			{
-				m_BoundsFormulas[i] = parser.ParseFormulaWithModifiers(std::wstring(tokens[i]));
+				m_BoundsFormulas[i] = parser.ParseFormulaWithModifiers(UString(tokens[i]));
 			}
 		}
 		else
@@ -163,7 +163,7 @@ void MeasureDragDrop::UpdateValue()
 	m_Value = 0.0;
 }
 
-std::optional<std::wstring_view> MeasureDragDrop::GetStringValue()
+std::optional<UStringView> MeasureDragDrop::GetStringValue()
 {
 	return CheckSubstitute(m_StringValue);
 }
@@ -184,7 +184,7 @@ bool MeasureDragDrop::ContainsPoint(const POINTL& screenPoint) const
 		point.y >= bounds.top && point.y <= (bounds.top + bounds.bottom);
 }
 
-void MeasureDragDrop::HandleDragEnter(const std::vector<std::wstring>& files, const POINTL& screenPoint)
+void MeasureDragDrop::HandleDragEnter(const std::vector<UString>& files, const POINTL& screenPoint)
 {
 	if (ContainsPoint(screenPoint) && !m_DropActive)
 	{
@@ -193,7 +193,7 @@ void MeasureDragDrop::HandleDragEnter(const std::vector<std::wstring>& files, co
 	}
 }
 
-void MeasureDragDrop::HandleDragOver(const std::vector<std::wstring>& files, const POINTL& screenPoint)
+void MeasureDragDrop::HandleDragOver(const std::vector<UString>& files, const POINTL& screenPoint)
 {
 	if (!ContainsPoint(screenPoint))
 	{
@@ -215,7 +215,7 @@ void MeasureDragDrop::HandleDragOver(const std::vector<std::wstring>& files, con
 	}
 }
 
-void MeasureDragDrop::HandleDragLeave(const std::vector<std::wstring>& files)
+void MeasureDragDrop::HandleDragLeave(const std::vector<UString>& files)
 {
 	if (m_DropActive)
 	{
@@ -225,7 +225,7 @@ void MeasureDragDrop::HandleDragLeave(const std::vector<std::wstring>& files)
 	}
 }
 
-void MeasureDragDrop::HandleDrop(const std::vector<std::wstring>& files, const POINTL& screenPoint)
+void MeasureDragDrop::HandleDrop(const std::vector<UString>& files, const POINTL& screenPoint)
 {
 	if (ContainsPoint(screenPoint))
 	{
@@ -294,7 +294,7 @@ bool MeasureDragDrop::ResolveBounds(RECT& bounds) const
 	return true;
 }
 
-bool MeasureDragDrop::ExecuteAction(const std::wstring& action, const std::vector<std::wstring>& files, const POINTL& screenPoint, bool isDrop)
+bool MeasureDragDrop::ExecuteAction(const UString& action, const std::vector<UString>& files, const POINTL& screenPoint, bool isDrop)
 {
 	if (files.empty())
 	{
@@ -315,18 +315,18 @@ bool MeasureDragDrop::ExecuteAction(const std::wstring& action, const std::vecto
 	return result;
 }
 
-bool MeasureDragDrop::ExecuteSingleAction(const std::wstring& action, const std::wstring& file, const POINTL& screenPoint, int number, bool isDrop)
+bool MeasureDragDrop::ExecuteSingleAction(const UString& action, const UString& file, const POINTL& screenPoint, int number, bool isDrop)
 {
-	std::wstring fileName;
-	std::wstring fileType;
-	std::wstring directory = PathUtil::GetFolderFromFilePath(file);
+	UString fileName;
+	UString fileType;
+	UString directory = PathUtil::GetFolderFromFilePath(file);
 	PathUtil::RemoveTrailingBackslash(directory);
 
 	const DWORD attributes = GetFileAttributes(file.c_str());
 	const bool isFolder = attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 
 	const auto separatorPos = file.find_last_of(L"\\/");
-	const std::wstring leafName = separatorPos == std::wstring::npos ? file : file.substr(separatorPos + 1);
+	const UString leafName = separatorPos == UString::npos ? file : file.substr(separatorPos + 1);
 	if (isFolder)
 	{
 		fileName = leafName;
@@ -336,13 +336,13 @@ bool MeasureDragDrop::ExecuteSingleAction(const std::wstring& action, const std:
 	{
 		fileName = GetFileStem(leafName);
 		const auto dotPos = leafName.find_last_of(L'.');
-		if (dotPos != std::wstring::npos)
+		if (dotPos != UString::npos)
 		{
 			fileType = leafName.substr(dotPos + 1);
 		}
 	}
 
-	std::wstring destinationFile;
+	UString destinationFile;
 	if (!m_Path.empty())
 	{
 		destinationFile = m_Path;
@@ -370,7 +370,7 @@ bool MeasureDragDrop::ExecuteSingleAction(const std::wstring& action, const std:
 		return isDrop;
 	}
 
-	std::wstring substituted = action;
+	UString substituted = action;
 	substituted = ReplaceToken(substituted, L"$Name$", fileName);
 	substituted = ReplaceToken(substituted, L"$FileName$", fileName);
 	substituted = ReplaceToken(substituted, L"$Type$", fileType);
@@ -379,14 +379,14 @@ bool MeasureDragDrop::ExecuteSingleAction(const std::wstring& action, const std:
 	substituted = ReplaceToken(substituted, L"$FileDirectory$", directory);
 	substituted = ReplaceToken(substituted, L"$File$", file);
 	substituted = ReplaceToken(substituted, L"$FilePath$", file);
-	substituted = ReplaceToken(substituted, L"$FileNr$", std::to_wstring(number));
-	substituted = ReplaceToken(substituted, L"$MouseX$", std::to_wstring(screenPoint.x));
-	substituted = ReplaceToken(substituted, L"$MouseY$", std::to_wstring(screenPoint.y));
+	substituted = ReplaceToken(substituted, L"$FileNr$", ToUString(number));
+	substituted = ReplaceToken(substituted, L"$MouseX$", ToUString(screenPoint.x));
+	substituted = ReplaceToken(substituted, L"$MouseY$", ToUString(screenPoint.y));
 	GetRainmeter().ExecuteCommand(substituted.c_str(), m_Skin);
 	return true;
 }
 
-bool MeasureDragDrop::PerformDropAction(const std::wstring& file, const std::wstring& destinationFile, bool isFolder)
+bool MeasureDragDrop::PerformDropAction(const UString& file, const UString& destinationFile, bool isFolder)
 {
 	switch (m_Action)
 	{
@@ -412,7 +412,7 @@ bool MeasureDragDrop::PerformDropAction(const std::wstring& file, const std::wst
 
 	case DropAction::Delete:
 		{
-			std::wstring from = file;
+			UString from = file;
 			from.push_back(L'\0');
 
 			SHFILEOPSTRUCT operation = { 0 };
@@ -439,7 +439,7 @@ bool MeasureDragDrop::PerformDropAction(const std::wstring& file, const std::wst
 	return false;
 }
 
-bool MeasureDragDrop::CopyDirectory(const std::wstring& from, const std::wstring& to)
+bool MeasureDragDrop::CopyDirectory(const UString& from, const UString& to)
 {
 	if (!CreateDirectory(to.c_str(), nullptr))
 	{
@@ -450,7 +450,7 @@ bool MeasureDragDrop::CopyDirectory(const std::wstring& from, const std::wstring
 		}
 	}
 
-	std::wstring spec = from;
+	UString spec = from;
 	PathUtil::AppendBackslashIfMissing(spec);
 	spec += L'*';
 
@@ -469,11 +469,11 @@ bool MeasureDragDrop::CopyDirectory(const std::wstring& from, const std::wstring
 			continue;
 		}
 
-		std::wstring fromItem = from;
+		UString fromItem = from;
 		PathUtil::AppendBackslashIfMissing(fromItem);
 		fromItem += findData.cFileName;
 
-		std::wstring toItem = to;
+		UString toItem = to;
 		PathUtil::AppendBackslashIfMissing(toItem);
 		toItem += findData.cFileName;
 
@@ -492,7 +492,7 @@ bool MeasureDragDrop::CopyDirectory(const std::wstring& from, const std::wstring
 	return success;
 }
 
-bool MeasureDragDrop::CreateShortcut(const std::wstring& targetFile, const std::wstring& shortcutFile)
+bool MeasureDragDrop::CreateShortcut(const UString& targetFile, const UString& shortcutFile)
 {
 	Microsoft::WRL::ComPtr<IShellLink> shellLink;
 	HRESULT hr = CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&shellLink));

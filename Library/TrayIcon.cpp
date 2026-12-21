@@ -72,7 +72,7 @@ struct TrayIcon::ImageData
 	std::unique_ptr<Gdiplus::Bitmap> bitmap;
 };
 
-bool ConvertImageToBmpFile(const std::wstring& source, const std::wstring& target)
+bool ConvertImageToBmpFile(const UString& source, const UString& target)
 {
 	if (!EnsureGdiplusInitialized()) return false;
 
@@ -367,14 +367,14 @@ void TrayIcon::ShowWelcomeNotification()
 
 void TrayIcon::ShowUpdateNotification(LPCWSTR newVersion)
 {
-	std::wstring text = GetFormattedString(IDS_ClickToDownload, newVersion);
+	UString text = GetFormattedString(IDS_ClickToDownload, newVersion);
 	ShowNotification(TRAY_NOTIFICATION_UPDATE, GetString(IDS_UpdateAvailable), text.c_str());
 }
 
 void TrayIcon::ShowInstallUpdateNotification(LPCWSTR newVersion)
 {
-	std::wstring version = newVersion;
-	std::vector<std::wstring> parts;
+	UString version = newVersion;
+	std::vector<UString> parts;
 	StringParser::Split(version, L'.', parts);
 	if (parts.size() >= 3)
 	{
@@ -386,7 +386,7 @@ void TrayIcon::ShowInstallUpdateNotification(LPCWSTR newVersion)
 
 	}
 
-	std::wstring title = GetString(IDS_UpdateAvailable);
+	UString title = GetString(IDS_UpdateAvailable);
 	title += L": Rainmeter ";
 	title += version;
 	ShowNotification(TRAY_NOTIFICATION_INSTALL_UPDATE, title.c_str(), GetString(IDS_ClickToInstall));
@@ -403,7 +403,7 @@ void TrayIcon::SetTrayIcon(bool enabled, bool setTemporarily)
 		m_IconEnabled = enabled;
 
 		// Save to Rainmeter.ini.
-		const std::wstring& iniFile = GetRainmeter().GetIniFile();
+		const UString& iniFile = GetRainmeter().GetIniFile();
 		enabled ? IniFile::DeleteKey(iniFile, L"Rainmeter", L"TrayIcon") : IniFile::WriteKey(iniFile, L"Rainmeter", L"TrayIcon", L"0");
 	}
 }
@@ -436,7 +436,7 @@ void TrayIcon::ReadOptions(ConfigParser& parser)
 	if (m_IconEnabled)
 	{
 		auto trayMeasureScope = parser.GetOptionReader(L"TrayMeasure", trayMeasureID);
-		const std::wstring& measureName = trayMeasureScope.ReadString<"Measure">(L"");
+		const UString& measureName = trayMeasureScope.ReadString<"Measure">(L"");
 
 		if (!measureName.empty())
 		{
@@ -473,7 +473,7 @@ void TrayIcon::ReadOptions(ConfigParser& parser)
 		}
 		else if (m_MeterType == TRAY_METER_TYPE_BITMAP)
 		{
-			std::wstring imageName = trayMeasureScope.ReadString<"TrayBitmap">(L"");
+			UString imageName = trayMeasureScope.ReadString<"TrayBitmap">(L"");
 
 			// Load the bitmaps if defined
 			if (!imageName.empty())
@@ -601,7 +601,7 @@ LRESULT CALLBACK TrayIcon::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
 				{
 					int pos = mID - ID_THEME_FIRST;
 
-					const std::vector<std::wstring>& layouts = GetRainmeter().GetAllLayouts();
+					const std::vector<UString>& layouts = GetRainmeter().GetAllLayouts();
 					if (pos >= 0 && pos < (int)layouts.size())
 					{
 						GetRainmeter().LoadLayout(layouts[pos]);
@@ -725,7 +725,7 @@ LRESULT CALLBACK TrayIcon::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
 	case WM_QUERY_RAINMETER:
 		if (IsWindow((HWND)lParam))
 		{
-			auto sendCopyData = [&](const std::wstring& data)
+			auto sendCopyData = [&](const UString& data)
 			{
 				COPYDATASTRUCT cds = { 0 };
 				cds.dwData = wParam;

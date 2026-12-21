@@ -12,12 +12,12 @@ namespace {
 class IfState
 {
 public:
-	IfState(std::wstring value, std::wstring trueAction, std::wstring falseAction)
+	IfState(UString value, UString trueAction, UString falseAction)
 	{
 		Set(std::move(value), std::move(trueAction), std::move(falseAction));
 	}
 
-	void Set(std::wstring value, std::wstring trueAction, std::wstring falseAction)
+	void Set(UString value, UString trueAction, UString falseAction)
 	{
 		if (this->value != value)
 		{
@@ -29,9 +29,9 @@ public:
 		this->fAction = std::move(falseAction);
 	}
 
-	std::wstring value;
-	std::wstring tAction;
-	std::wstring fAction;
+	UString value;
+	UString tAction;
+	UString fAction;
 	bool parseError = false;
 	bool tCommitted = false;
 	bool fCommitted = false;
@@ -40,12 +40,12 @@ public:
 class IfMatchState : public IfState
 {
 public:
-	IfMatchState(std::wstring value, std::wstring trueAction, std::wstring falseAction) :
+	IfMatchState(UString value, UString trueAction, UString falseAction) :
 		IfState(std::move(value), std::move(trueAction), std::move(falseAction))
 	{
 	}
 
-	void Set(std::wstring value, std::wstring trueAction, std::wstring falseAction)
+	void Set(UString value, UString trueAction, UString falseAction)
 	{
 		if (this->value != value)
 		{
@@ -66,9 +66,9 @@ struct IfActions::ValueActions
 	double belowValue = 0.0;
 	int64_t equalValue = 0;
 
-	std::wstring aboveAction;
-	std::wstring belowAction;
-	std::wstring equalAction;
+	UString aboveAction;
+	UString belowAction;
+	UString equalAction;
 
 	bool aboveCommitted = false;
 	bool belowCommitted = false;
@@ -89,7 +89,7 @@ IfActions::~IfActions() = default;
 
 void IfActions::ReadOptions(ConfigParser::OptionReader& reader)
 {
-	std::wstring aboveAction, belowAction, equalAction;
+	UString aboveAction, belowAction, equalAction;
 	reader.ReadActionString<"IfAboveAction">(aboveAction);
 	reader.ReadActionString<"IfBelowAction">(belowAction);
 	reader.ReadActionString<"IfEqualAction">(equalAction);
@@ -114,8 +114,8 @@ void IfActions::ReadOptions(ConfigParser::OptionReader& reader)
 
 void IfActions::ReadConditionOptions(ConfigParser::OptionReader& reader)
 {
-	std::wstring condition = reader.ReadString<"IfCondition">(L"");
-	std::wstring match = reader.ReadString<"IfMatch">(L"");
+	UString condition = reader.ReadString<"IfCondition">(L"");
+	UString match = reader.ReadString<"IfMatch">(L"");
 	if (condition.empty() && match.empty())
 	{
 		m_ExpressionActions.reset();
@@ -131,8 +131,8 @@ void IfActions::ReadConditionOptions(ConfigParser::OptionReader& reader)
 
 	if (!condition.empty())
 	{
-		std::wstring tAction = reader.ReadActionString<"IfTrueAction">();
-		std::wstring fAction = reader.ReadActionString<"IfFalseAction">();
+		UString tAction = reader.ReadActionString<"IfTrueAction">();
+		UString fAction = reader.ReadActionString<"IfFalseAction">();
 		if (!tAction.empty() || !fAction.empty())
 		{
 			size_t i = 1;
@@ -148,9 +148,9 @@ void IfActions::ReadConditionOptions(ConfigParser::OptionReader& reader)
 				}
 
 				// Check for IfCondition2/IfTrueAction2/IfFalseAction2 ... etc.
-				const std::wstring num = std::to_wstring(++i);
+				const UString num = ToUString(++i);
 
-				std::wstring key = L"IfCondition" + num;
+				UString key = L"IfCondition" + num;
 				condition = reader.ReadString(key.c_str(), L"");
 				if (condition.empty()) break;
 
@@ -181,8 +181,8 @@ void IfActions::ReadConditionOptions(ConfigParser::OptionReader& reader)
 
 	if (!match.empty())
 	{
-		std::wstring tAction = reader.ReadActionString<"IfMatchAction">();
-		std::wstring fAction = reader.ReadActionString<"IfNotMatchAction">();
+		UString tAction = reader.ReadActionString<"IfMatchAction">();
+		UString fAction = reader.ReadActionString<"IfNotMatchAction">();
 		if (!tAction.empty() || !fAction.empty())
 		{
 			size_t i = 1;
@@ -198,9 +198,9 @@ void IfActions::ReadConditionOptions(ConfigParser::OptionReader& reader)
 				}
 
 				// Check for IfMatch2/IfMatchAction2/IfNotMatchAction2 ... etc.
-				const std::wstring num = std::to_wstring(++i);
+				const UString num = ToUString(++i);
 
-				std::wstring key = L"IfMatch" + num;
+				UString key = L"IfMatch" + num;
 				match = reader.ReadString(key.c_str(), L"");
 				if (match.empty()) break;
 
@@ -354,7 +354,7 @@ void IfActions::DoIfActions(Measure& measure, double value)
 	if (actions.matches.empty()) return;
 
 	i = 0;
-	const std::wstring_view str = measure.GetStringValue().value_or(L"");
+	const UStringView str = measure.GetStringValue().value_or(L"");
 	int ovector[300];
 	for (auto& item : actions.matches)
 	{

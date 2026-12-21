@@ -130,7 +130,7 @@ public:
 		if (m_StopEvent) CloseHandle(m_StopEvent);
 	}
 
-	bool Start(const std::wstring& deviceId, Skin* skin, const std::wstring& startAction, const std::wstring& endAction)
+	bool Start(const UString& deviceId, Skin* skin, const UString& startAction, const UString& endAction)
 	{
 		if (!m_StopEvent || !m_SessionEvent) return false;
 
@@ -305,7 +305,7 @@ private:
 			m_AudioActive = audioActive;
 		}
 
-		const std::wstring& action = audioActive ? m_StartAction : m_EndAction;
+		const UString& action = audioActive ? m_StartAction : m_EndAction;
 		if (!action.empty() && m_Skin) GetRainmeter().DelayedExecuteCommand(action.c_str(), m_Skin);
 	}
 
@@ -372,9 +372,9 @@ private:
 	HANDLE m_StopEvent;
 	HANDLE m_SessionEvent;
 	CriticalSection m_CriticalSection;
-	std::wstring m_DeviceId;
-	std::wstring m_StartAction;
-	std::wstring m_EndAction;
+	UString m_DeviceId;
+	UString m_StartAction;
+	UString m_EndAction;
 	std::vector<SessionPtr> m_PendingSessions;
 };
 
@@ -499,7 +499,7 @@ void MeasureAudioLevel::Disable()
 
 void MeasureAudioLevel::ResolveParent(ConfigParser::OptionReader& reader)
 {
-	std::wstring parentName = reader.ReadString<"Parent">(L"");
+	UString parentName = reader.ReadString<"Parent">(L"");
 	if (parentName.empty())
 	{
 		m_Parent = nullptr;
@@ -628,7 +628,7 @@ void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 
 		if (!found)
 		{
-			std::wstring chanNames = s_chanName[0][0];
+			UString chanNames = s_chanName[0][0];
 			for (size_t i = 1; i <= MeasureAudioLevel::CHANNEL_SUM; ++i)
 			{
 				chanNames += L", ";
@@ -656,7 +656,7 @@ void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 
 		if (!(iType < MeasureAudioLevel::NUM_TYPES))
 		{
-			std::wstring typeNames = s_typeName[0];
+			UString typeNames = s_typeName[0];
 			for (size_t i = 1; i < MeasureAudioLevel::NUM_TYPES; ++i)
 			{
 				typeNames += L", ";
@@ -1117,7 +1117,7 @@ double MeasureAudioLevel::UpdateAudioValue()
 }
 
 
-std::optional<std::wstring_view> MeasureAudioLevel::GetStringValue()
+std::optional<UStringView> MeasureAudioLevel::GetStringValue()
 {
 	static WCHAR s_Buffer[1024];
 	s_Buffer[0] = L'\0';
@@ -1169,7 +1169,7 @@ std::optional<std::wstring_view> MeasureAudioLevel::GetStringValue()
 				UINT nDevices;
 				collection->GetCount(&nDevices);
 
-				std::wstring strDevices;
+				UString strDevices;
 
 				for (ULONG iDevice = 0; iDevice < nDevices; ++iDevice)
 				{

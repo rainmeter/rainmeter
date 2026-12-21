@@ -21,7 +21,7 @@ DirectoryWatcher::~DirectoryWatcher()
 	CloseHandle(m_StopEvent);
 }
 
-bool DirectoryWatcher::Start(const std::wstring& directory, bool recursive, ChangeCallback callback, void* context, DWORD notifyFilter)
+bool DirectoryWatcher::Start(const UString& directory, bool recursive, ChangeCallback callback, void* context, DWORD notifyFilter)
 {
 	Stop();
 
@@ -113,7 +113,7 @@ void DirectoryWatcher::Run()
 		{
 			if (m_Callback)
 			{
-				std::wstring path = m_Path;
+				UString path = m_Path;
 				path.append(info->FileName, info->FileNameLength / sizeof(WCHAR));
 				m_Callback(path.c_str(), info->Action, info->FileAttributes, m_Context);
 			}

@@ -13,7 +13,7 @@ MeasureMediaKey::~MeasureMediaKey()
 {
 }
 
-void MeasureMediaKey::Command(const std::wstring& command)
+void MeasureMediaKey::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
 	if (_wcsicmp(args, L"NextTrack") == 0)

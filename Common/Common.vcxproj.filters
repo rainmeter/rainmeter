@@ -80,6 +80,7 @@
     <ClInclude Include="Platform.h" />
     <ClInclude Include="ShellDialog.h" />
     <ClInclude Include="RawString.h" />
+    <ClInclude Include="String.h" />
     <ClInclude Include="StringBuffer.h" />
     <ClInclude Include="StringUtil.h" />
     <ClInclude Include="ControlTemplate.h" />

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include <memory>
 #include <optional>
@@ -13,8 +14,8 @@ struct InputTextOptions
 {
 	// The defaults are those of the WinForms box this grew out of, so that a skin that sets none
 	// of them gets the box it has always had.
-	std::wstring text;
-	std::wstring fontFace = L"Microsoft Sans Serif";
+	UString text;
+	UString fontFace = L"Microsoft Sans Serif";
 	double fontSize = 8.25;
 	bool bold = false;
 	bool italic = false;
@@ -63,33 +64,33 @@ public:
 
 protected:
 	void UpdateValue() override {}
-	std::optional<std::wstring_view> GetStringValue() override;
-	void Command(const std::wstring& command) override;
+	std::optional<UStringView> GetStringValue() override;
+	void Command(const UString& command) override;
 
 private:
 	struct Step
 	{
-		std::wstring command;
-		std::wstring variable;
+		UString command;
+		UString variable;
 		InputTextOptions options;
 		bool prompts = false;
 	};
 
 	class InputBox;
 
-	bool ReadSteps(ConfigParser::OptionReader& reader, const std::wstring& command);
+	bool ReadSteps(ConfigParser::OptionReader& reader, const UString& command);
 	void RunSteps();
-	void HandleInput(const std::optional<std::wstring>& input);
+	void HandleInput(const std::optional<UString>& input);
 	void EndRun(bool dismissed);
 	void CloseBox();
 
 	InputTextOptions m_Options;
-	std::wstring m_DismissAction;
+	UString m_DismissAction;
 
 	std::vector<Step> m_Steps;
 	size_t m_StepIndex = 0;
 
-	std::wstring m_Input;
+	UString m_Input;
 
 	// Outlives the measure, so a window callback can notice when a bang refreshed the skin out from
 	// under it.

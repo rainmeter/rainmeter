@@ -224,7 +224,7 @@ struct Lexer
 
 	CharType charType;
 
-	Lexer(std::wstring_view str) :
+	Lexer(UStringView str) :
 		string(str.data()),
 		end(str.data() + str.size()),
 		charType(GetCharType(string, end))
@@ -249,7 +249,7 @@ MathParser::MathParser(GetValueFunc getValue, void* getValueContext) :
 {
 }
 
-const WCHAR* MathParser::Check(std::wstring_view formula) const
+const WCHAR* MathParser::Check(UStringView formula) const
 {
 	int brackets = 0;
 
@@ -269,7 +269,7 @@ const WCHAR* MathParser::Check(std::wstring_view formula) const
 	return (brackets != 0) ? eBrackets : nullptr;
 }
 
-const WCHAR* MathParser::CheckedParse(std::wstring_view formula, double* result) const
+const WCHAR* MathParser::CheckedParse(UStringView formula, double* result) const
 {
 	const WCHAR* error = Check(formula);
 	if (!error)
@@ -279,7 +279,7 @@ const WCHAR* MathParser::CheckedParse(std::wstring_view formula, double* result)
 	return error;
 }
 
-const WCHAR* MathParser::Parse(std::wstring_view formula, double* result, ParseMode mode, const WCHAR** parseEnd) const
+const WCHAR* MathParser::Parse(UStringView formula, double* result, ParseMode mode, const WCHAR** parseEnd) const
 {
 	static WCHAR errorBuffer[128];
 	if (parseEnd) *parseEnd = formula.data();
@@ -466,7 +466,7 @@ const WCHAR* MathParser::Parse(std::wstring_view formula, double* result, ParseM
 						break;
 					}
 
-					const std::wstring name(lexer.name, lexer.nameLen);
+					const UString name(lexer.name, lexer.nameLen);
 					_snwprintf_s(errorBuffer, _TRUNCATE, eUnknFunc, name.c_str());
 					return errorBuffer;
 				}

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 struct FileViewParentData;
@@ -16,8 +17,8 @@ public:
 	MeasureFileView& operator=(MeasureFileView other) = delete;
 
 	UINT GetTypeID() override { return TypeID<MeasureFileView>(); }
-	std::optional<std::wstring_view> GetStringValue() override;
-	void Command(const std::wstring& command) override;
+	std::optional<UStringView> GetStringValue() override;
+	void Command(const UString& command) override;
 
 	class UpdateTask;
 
@@ -38,10 +39,10 @@ private:
 	MeasureType m_Type;
 	DateType m_DateType;
 	int m_IconSize;
-	std::wstring m_IconPath;
+	UString m_IconPath;
 	int m_Index;
 	bool m_IgnoreCount;
 
-	std::wstring m_StrValue;
+	UString m_StrValue;
 	FileViewParentData* m_Parent;
 };

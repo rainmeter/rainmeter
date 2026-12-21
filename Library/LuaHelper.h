@@ -3,8 +3,7 @@
 #ifndef __LUAHELPER_H__
 #define __LUAHELPER_H__
 
-#include <string>
-#include <string_view>
+#include "../Common/String.h"
 #include <vector>
 
 #include "../Common/StringBuffer.h"
@@ -48,15 +47,15 @@ public:
 	using WideBuffer = StringBuffer<WCHAR, 512>;
 	using NarrowBuffer = StringBuffer<char, 512 * 2>;
 
-	static void PushWide(std::wstring_view str);
+	static void PushWide(UStringView str);
 
 	// Overload so that a null pointer stays valid input, as it was before.
-	static void PushWide(const WCHAR* str) { PushWide(str ? std::wstring_view(str) : std::wstring_view()); }
+	static void PushWide(const WCHAR* str) { PushWide(str ? UStringView(str) : UStringView()); }
 
-	// The returned buffer converts implicitly to std::wstring_view and has c_str(), which covers
+	// The returned buffer converts implicitly to UStringView and has c_str(), which covers
 	// nearly every caller. Use ToWideString() when an owning, growable string is needed.
 	static WideBuffer ToWide(int narg);
-	static std::wstring ToWideString(int narg);
+	static UString ToWideString(int narg);
 
 	static bool ToBool(int narg);
 

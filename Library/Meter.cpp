@@ -283,7 +283,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	BindMeasures(reader);
 
 	int oldX = m_X;
-	std::wstring_view x = reader.ReadString<"X">(L"0");
+	UStringView x = reader.ReadString<"X">(L"0");
 	if (!x.empty())
 	{
 		WCHAR lastChar = x.back();
@@ -311,7 +311,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	int oldY = m_Y;
-	std::wstring_view y = reader.ReadString<"Y">(L"0");
+	UStringView y = reader.ReadString<"Y">(L"0");
 	if (!y.empty())
 	{
 		WCHAR lastChar = y.back();
@@ -389,7 +389,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_Mouse.ReadOptions(parser, reader);
 
-	std::wstring toolTipText;
+	UString toolTipText;
 	reader.ReadString<"ToolTipText">(toolTipText, L"");
 	if (toolTipText.empty())
 	{
@@ -410,7 +410,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 	m_AntiAlias = reader.ReadBool<"AntiAlias">(false);
 
 	m_Transformation = Gfx::Transform::Identity();
-	const std::wstring& transformation = reader.ReadString<"TransformationMatrix">(L"");
+	const UString& transformation = reader.ReadString<"TransformationMatrix">(L"");
 	if (!transformation.empty())
 	{
 		StringParser values(transformation);
@@ -442,7 +442,7 @@ void Meter::ReadOptions(ConfigParser::OptionReader& reader)
 
 void Meter::ReadContainerOptions(ConfigParser::OptionReader& reader)
 {
-	const std::wstring& container = reader.ReadString<"Container">(L"");
+	const UString& container = reader.ReadString<"Container">(L"");
 	if (!container.empty() && StringUtil::EqualsIgnoreCase(m_Name, container))
 	{
 		LogErrorF(this, L"Container cannot self-reference: %s", container.c_str());
@@ -563,7 +563,7 @@ bool Meter::BindPrimaryMeasure(ConfigParser::OptionReader& reader, bool optional
 {
 	m_Measures.clear();
 
-	const std::wstring& measureName = reader.ReadString<"MeasureName">(L"");
+	const UString& measureName = reader.ReadString<"MeasureName">(L"");
 
 	Measure* measure = m_Skin->GetParser().GetMeasure(measureName);
 	if (measure)
@@ -591,7 +591,7 @@ void Meter::BindSecondaryMeasures(ConfigParser::OptionReader& reader)
 		do
 		{
 			_snwprintf_s(tmpName, _TRUNCATE, L"MeasureName%i", i);
-			const std::wstring& measureName = reader.ReadString(tmpName, L"");
+			const UString& measureName = reader.ReadString(tmpName, L"");
 			Measure* measure = parser.GetMeasure(measureName);
 			if (measure)
 			{
@@ -613,11 +613,11 @@ void Meter::BindSecondaryMeasures(ConfigParser::OptionReader& reader)
 }
 
 // Replaces %1, %2, ... with the corresponding measure value.
-bool Meter::ReplaceMeasures(std::wstring& str, AUTOSCALE autoScale, double scale, int decimals, bool percentual)
+bool Meter::ReplaceMeasures(UString& str, AUTOSCALE autoScale, double scale, int decimals, bool percentual)
 {
 	bool replaced = false;
 
-	if (str.find(L'%') != std::wstring::npos)
+	if (str.find(L'%') != UString::npos)
 	{
 		WCHAR buffer[64];
 
@@ -626,20 +626,20 @@ bool Meter::ReplaceMeasures(std::wstring& str, AUTOSCALE autoScale, double scale
 			size_t len = _snwprintf_s(buffer, _TRUNCATE, L"%%%i", (int)i);
 			size_t start = 0, pos;
 
-			const std::wstring_view measureValue = m_Measures[i - 1]->GetStringOrFormattedValue(
+			const UStringView measureValue = m_Measures[i - 1]->GetStringOrFormattedValue(
 				autoScale, scale, decimals, percentual);
 
 			do
 			{
 				pos = str.find(buffer, start, len);
-				if (pos != std::wstring::npos)
+				if (pos != UString::npos)
 				{
 					str.replace(pos, len, measureValue);
 					start = pos + measureValue.length();
 					replaced = true;
 				}
 			}
-			while (pos != std::wstring::npos);
+			while (pos != UString::npos);
 		}
 	}
 
@@ -704,7 +704,7 @@ void Meter::UpdateToolTip()
 
 	SendMessage(hwndTT, TTM_GETTOOLINFO, 0, (LPARAM)&ti);
 
-	std::wstring text = m_ToolTip->title;
+	UString text = m_ToolTip->title;
 	if (!text.empty())
 	{
 		HICON hIcon = nullptr;
@@ -735,7 +735,7 @@ void Meter::UpdateToolTip()
 			}
 			else
 			{
-				std::wstring iconPath = m_ToolTip->icon;
+				UString iconPath = m_ToolTip->icon;
 				m_Skin->MakePathAbsolute(iconPath);
 				hIcon = (HICON)LoadImage(nullptr, iconPath.c_str(), IMAGE_ICON, 0, 0, LR_LOADFROMFILE);
 				destroy = true;

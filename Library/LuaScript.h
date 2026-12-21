@@ -3,6 +3,7 @@
 #ifndef __LUASCRIPT_H__
 #define __LUASCRIPT_H__
 
+#include "../Common/String.h"
 #include "LuaHelper.h"
 
 class MathParser;
@@ -11,10 +12,10 @@ struct LuaResult
 {
 	static LuaResult Success() { return {}; }
 
-	static LuaResult Fail(std::wstring error)
+	static LuaResult Fail(UString error)
 	{
 		LuaResult result;
-		result.error = std::make_unique<std::wstring>(std::move(error));
+		result.error = std::make_unique<UString>(std::move(error));
 		return std::move(result);
 	}
 
@@ -23,7 +24,7 @@ struct LuaResult
 	const wchar_t* GetError() { return error ? error->c_str() : L""; }
 
 private:
-	std::unique_ptr<std::wstring> error;
+	std::unique_ptr<UString> error;
 };
 
 class LuaScript
@@ -32,11 +33,11 @@ public:
 	LuaScript(const MathParser& mathParser);
 	~LuaScript();
 
-	bool Initialize(const std::wstring& scriptFile);
+	bool Initialize(const UString& scriptFile);
 	void Uninitialize();
 	bool IsInitialized() { return m_State != nullptr; }
 
-	const std::wstring& GetFile() { return m_File; }
+	const UString& GetFile() { return m_File; }
 	int GetRef() { return m_Ref; }
 	bool IsUnicode() const { return m_Unicode; }
 
@@ -44,10 +45,10 @@ public:
 
 	bool IsFunction(const char* funcName);
 	LuaResult RunFunction(const char* funcName);
-	LuaResult RunFunctionWithReturn(const char* funcName, int& valueType, double& numValue, std::wstring& strValue);
-	LuaResult RunString(const std::wstring& str);
-	bool RunCustomFunction(std::wstring_view funcName, const std::vector<std::wstring_view>& args, std::wstring& strValue);
-	bool GetLuaVariable(std::wstring_view varName, std::wstring& strValue);
+	LuaResult RunFunctionWithReturn(const char* funcName, int& valueType, double& numValue, UString& strValue);
+	LuaResult RunString(const UString& str);
+	bool RunCustomFunction(UStringView funcName, const std::vector<UStringView>& args, UString& strValue);
+	bool GetLuaVariable(UStringView varName, UString& strValue);
 
 protected:
 	static void RegisterGlobal(lua_State* L);
@@ -55,7 +56,7 @@ protected:
 	static void RegisterMeter(lua_State* L);
 	static void RegisterSkin(lua_State* L);
 
-	std::wstring m_File;
+	UString m_File;
 	bool m_Unicode;
 	int m_Ref;
 	lua_State* m_State;

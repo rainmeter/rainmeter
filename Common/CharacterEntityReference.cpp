@@ -279,7 +279,7 @@ static Entity kEntities[] =
 	{ L"diams",		(WCHAR)9830 }
 };
 
-WCHAR GetEntityChar(const std::wstring& entity)
+WCHAR GetEntityChar(const UString& entity)
 {
 	static StringMap<WCHAR> s_Map = []()
 	{
@@ -299,7 +299,7 @@ WCHAR GetEntityChar(const std::wstring& entity)
 
 } // namespace
 
-void Decode(std::wstring& str, int opt, bool unescape)
+void Decode(UString& str, int opt, bool unescape)
 {
 	// (opt <= 0 || opt > 3) : Do nothing.
 	// (opt == 1)            : Decode both numeric character references and character entity references.
@@ -310,13 +310,13 @@ void Decode(std::wstring& str, int opt, bool unescape)
 
 	if (opt >= 1 && opt <= 3)
 	{
-		std::wstring::size_type start = 0;
+		UString::size_type start = 0;
 
-		while ((start = str.find(L'&', start)) != std::wstring::npos)
+		while ((start = str.find(L'&', start)) != UString::npos)
 		{
-			std::wstring::size_type end, pos;
+			UString::size_type end, pos;
 
-			if ((end = str.find(L';', start)) == std::wstring::npos) break;
+			if ((end = str.find(L';', start)) == UString::npos) break;
 			pos = start + 1;
 
 			if (pos == end)  // &; - skip
@@ -354,7 +354,7 @@ void Decode(std::wstring& str, int opt, bool unescape)
 					base = 10;
 				}
 
-				std::wstring num(str, pos, end - pos);
+				UString num(str, pos, end - pos);
 				WCHAR* pch = nullptr;
 				errno = 0;
 				long ch = wcstol(num.c_str(), &pch, base);
@@ -374,7 +374,7 @@ void Decode(std::wstring& str, int opt, bool unescape)
 					continue;
 				}
 
-				std::wstring name(str, pos, end - pos);
+				UString name(str, pos, end - pos);
 
 				WCHAR ch = GetEntityChar(name);
 				if (ch)
@@ -390,7 +390,7 @@ void Decode(std::wstring& str, int opt, bool unescape)
 	{
 		size_t len = 0;
 		size_t pos = -1;
-		while ((pos = str.find(L'\\', ++pos)) != std::wstring::npos)
+		while ((pos = str.find(L'\\', ++pos)) != UString::npos)
 		{
 			switch (str[pos + 1])
 			{
@@ -399,7 +399,7 @@ void Decode(std::wstring& str, int opt, bool unescape)
 			default: continue;
 			}
 
-			std::wstring num(str, pos + 2, len);
+			UString num(str, pos + 2, len);
 			WCHAR* pch = nullptr;
 			errno = 0;
 			long ch = wcstol(num.c_str(), &pch, 16);  // code points use hexidecimal format

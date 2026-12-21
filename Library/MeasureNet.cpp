@@ -236,7 +236,7 @@ void MeasureNet::ReadOptions(ConfigParser::OptionReader& reader)
 	// Option 'Interface' represents either the number of the interface in the 'iftable',
 	// or the name of the interface (ie. its Description). Optionally, if 'Interface=Best',
 	// there will be an attempt to find the best interface.
-	std::wstring iface = reader.ReadString<"Interface">(L"BEST");
+	UString iface = reader.ReadString<"Interface">(L"BEST");
 	if (!iface.empty() && !std::all_of(iface.begin(), iface.end(), iswdigit))
 	{
 		m_Interface = NetworkUtil::FindBestInterface(iface.c_str());
@@ -318,7 +318,7 @@ void MeasureNet::ResetStats()
 	c_StatValues.clear();
 }
 
-void MeasureNet::ReadStats(const std::wstring& iniFile, std::wstring& statsDate)
+void MeasureNet::ReadStats(const UString& iniFile, UString& statsDate)
 {
 	WCHAR buffer[48];
 
@@ -328,7 +328,7 @@ void MeasureNet::ReadStats(const std::wstring& iniFile, std::wstring& statsDate)
 	const auto statisticsID = IniNameRegistry::InternSection<"Statistics">();
 	auto reader = parser.GetOptionReader(L"Statistics", statisticsID);
 
-	const std::wstring& date = reader.ReadString<"Since">(L"", { .sectionVariables = false });
+	const UString& date = reader.ReadString<"Since">(L"", { .sectionVariables = false });
 	if (!date.empty())
 	{
 		statsDate = date;
@@ -373,14 +373,14 @@ void MeasureNet::ReadStats(const std::wstring& iniFile, std::wstring& statsDate)
 	}
 }
 
-void MeasureNet::WriteStats(const WCHAR* iniFile, const std::wstring& statsDate)
+void MeasureNet::WriteStats(const WCHAR* iniFile, const UString& statsDate)
 {
 	WCHAR buffer[48] = { 0 };
 	int len = 0;
 
 	uint32_t count = (uint32_t)c_StatValues.size() / 2;
 
-	std::vector<std::wstring> entries;
+	std::vector<UString> entries;
 	entries.reserve(2 + count * 2);
 
 	// Add date

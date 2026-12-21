@@ -3,6 +3,7 @@
 #pragma once
 
 // TagLib
+#include "../../Common/String.h"
 #include "fileref.h"
 #include "apefile.h"
 #include "apetag.h"
@@ -24,7 +25,7 @@
 class CCover
 {
 public:
-	static std::optional<std::wstring> GetLocal(std::wstring_view filename, std::wstring_view folder);
-	static bool GetEmbedded(const TagLib::FileRef& fr, const std::wstring& target);
-	static std::wstring GetFileFolder(const std::wstring& file);
+	static std::optional<UString> GetLocal(UStringView filename, UStringView folder);
+	static bool GetEmbedded(const TagLib::FileRef& fr, const UString& target);
+	static UString GetFileFolder(const UString& file);
 };

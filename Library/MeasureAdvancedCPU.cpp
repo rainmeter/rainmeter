@@ -14,7 +14,7 @@ class ProcessCollector
 public:
 	struct Process
 	{
-		std::wstring name;
+		UString name;
 		LONGLONG oldValue;
 		LONGLONG newValue;
 		bool found;
@@ -175,7 +175,7 @@ void MeasureAdvancedCPU::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	std::wstring value = reader.ReadString<"CPUInclude">(L"");
+	UString value = reader.ReadString<"CPUInclude">(L"");
 	if (_wcsicmp(value.c_str(), m_IncludesCache.c_str()) != 0)
 	{
 		m_IncludesCache = value;
@@ -217,13 +217,13 @@ void MeasureAdvancedCPU::UpdateValue()
 	m_Value = (double)newValue;
 }
 
-std::optional<std::wstring_view> MeasureAdvancedCPU::GetStringValue()
+std::optional<UStringView> MeasureAdvancedCPU::GetStringValue()
 {
 	if (m_TopProcess == 2) return CheckSubstitute(m_TopProcessName);
 	return std::nullopt;
 }
 
-void MeasureAdvancedCPU::ReadProcessList(const std::wstring& value, std::vector<std::wstring>& processList)
+void MeasureAdvancedCPU::ReadProcessList(const UString& value, std::vector<UString>& processList)
 {
 	processList.clear();
 
@@ -231,14 +231,14 @@ void MeasureAdvancedCPU::ReadProcessList(const std::wstring& value, std::vector<
 	while (start < value.length())
 	{
 		const size_t end = value.find(L';', start);
-		const size_t length = (end == std::wstring::npos) ? std::wstring::npos : end - start;
+		const size_t length = (end == UString::npos) ? UString::npos : end - start;
 
 		if (length != 0)
 		{
 			processList.emplace_back(value.substr(start, length));
 		}
 
-		if (end == std::wstring::npos)
+		if (end == UString::npos)
 		{
 			break;
 		}

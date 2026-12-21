@@ -17,7 +17,7 @@ namespace {
 // "Size|10" is the Size option, "Sized|10" is not. An argument that is there but is not a number
 // reads as zero, while the default for what it sets is what an argument that is not there reads as.
 // Returns nothing when the option is not recognized or does not have all the arguments it needs.
-std::optional<Gfx::TextInlineSetting> ParseInlineSetting(std::wstring_view setting, ConfigParser& parser)
+std::optional<Gfx::TextInlineSetting> ParseInlineSetting(UStringView setting, ConfigParser& parser)
 {
 	const auto skipWS = StringParser::SkipWhitespace;
 	const MathParser& mathParser = parser.GetMathParser();
@@ -40,24 +40,24 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(std::wstring_view setti
 			if (!value.empty()) return value;
 		}
 
-		return std::wstring_view();
+		return UStringView();
 	};
 
 	// Numbers are read from the argument as a whole, so that what follows an unreadable one is
 	// still read as the argument it was written as. A value that is not a number reads as zero.
-	auto toDouble = [&mathParser, skipWS](std::wstring_view value)
+	auto toDouble = [&mathParser, skipWS](UStringView value)
 	{
 		StringParser valueParser(value);
 		return valueParser.ConsumeDoubleOrFormula(mathParser, skipWS).value_or(0.0);
 	};
 
-	auto toInt = [&mathParser, skipWS](std::wstring_view value)
+	auto toInt = [&mathParser, skipWS](UStringView value)
 	{
 		StringParser valueParser(value);
 		return valueParser.ConsumeIntOrFormula(mathParser, skipWS).value_or(0);
 	};
 
-	auto toUInt = [&mathParser, skipWS](std::wstring_view value)
+	auto toUInt = [&mathParser, skipWS](UStringView value)
 	{
 		StringParser valueParser(value);
 		return valueParser.ConsumeUIntOrFormula(mathParser, skipWS).value_or(0u);
@@ -89,7 +89,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(std::wstring_view setti
 		if (!consumeSeparator()) return std::nullopt;
 
 		// A spacing of "*" leaves that side to DirectWrite, and so does one that is not there.
-		auto toSpacing = [&toDouble](std::wstring_view value)
+		auto toSpacing = [&toDouble](UStringView value)
 		{
 			if (value.empty() || value.starts_with(L'*')) return FLT_MAX;
 			return (FLOAT)toDouble(value);
@@ -122,7 +122,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(std::wstring_view setti
 		const auto face = consumeNextValue();
 		if (face.empty()) return std::nullopt;
 
-		return Gfx::InlineSetting::Face{ std::wstring(face) };
+		return Gfx::InlineSetting::Face{ UString(face) };
 	}
 	else if (strParser.Consume(L"GradientColor", skipWS))
 	{
@@ -256,7 +256,7 @@ std::optional<Gfx::TextInlineSetting> ParseInlineSetting(std::wstring_view setti
 }
 
 std::vector<std::vector<Gfx::TextInlineRange>> FindInlineRanges(
-	const std::wstring& str, const Gfx::TextFormat& format)
+	const UString& str, const Gfx::TextFormat& format)
 {
 	const size_t count = format.GetInlineOptionCount();
 
@@ -265,7 +265,7 @@ std::vector<std::vector<Gfx::TextInlineRange>> FindInlineRanges(
 
 	for (size_t i = 0; i < count; ++i)
 	{
-		const std::wstring& pattern = format.GetInlinePattern(i);
+		const UString& pattern = format.GetInlinePattern(i);
 		if (pattern == L".*")
 		{
 			// Empty string is not a valid match.
@@ -426,7 +426,7 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 	// Store the current values so we know if the font needs to be updated, and whether the text
 	// has to be measured again. Everything the measurement depends on is compared here, bar what
 	// is set from outside the options, which reports itself instead.
-	std::wstring oldFontFace = m_FontFace;
+	UString oldFontFace = m_FontFace;
 	FLOAT oldFontSize = m_FontSize;
 	TEXTSTYLE oldStyle = m_Style;
 	int oldFontWeight = m_FontWeight;
@@ -560,7 +560,7 @@ void MeterStringBase::ReadOptions(ConfigParser::OptionReader& reader)
 
 		WCHAR patternKey[32] = L"InlinePattern";
 		wcscat_s(patternKey, num);
-		std::wstring pattern = reader.ReadString(patternKey, L"");
+		UString pattern = reader.ReadString(patternKey, L"");
 		if (pattern.empty()) pattern = L".*";
 
 		inlineOptions.push_back({ std::move(pattern), std::move(*setting) });
@@ -621,7 +621,7 @@ MeterStringBase::TEXTCASE MeterStringBase::ReadStringCase(ConfigParser::OptionRe
 	return reader.ReadEnum(option, defaultCase, s_Cases);
 }
 
-void MeterStringBase::ApplyCase(std::wstring& text, TEXTCASE textCase) const
+void MeterStringBase::ApplyCase(UString& text, TEXTCASE textCase) const
 {
 	if (text.empty()) return;
 
@@ -673,7 +673,7 @@ void MeterStringBase::UpdateTextFormat()
 	m_TextFormat->SetInlineRanges(FindInlineRanges(m_String, *m_TextFormat));
 }
 
-bool MeterStringBase::UpdateAutoSize(const std::wstring* str, Gfx::TextFormat* format)
+bool MeterStringBase::UpdateAutoSize(const UString* str, Gfx::TextFormat* format)
 {
 	if (m_WDefined && m_HDefined) return true;
 
@@ -700,7 +700,7 @@ bool MeterStringBase::UpdateAutoSize(const std::wstring* str, Gfx::TextFormat* f
 	return rect.has_value();
 }
 
-std::optional<Gfx::Rect> MeterStringBase::MeasureStringBounds(Gfx::Canvas& canvas, const std::wstring* str, Gfx::TextFormat* format)
+std::optional<Gfx::Rect> MeterStringBase::MeasureStringBounds(Gfx::Canvas& canvas, const UString* str, Gfx::TextFormat* format)
 {
 	if (!str) str = &m_String;
 	if (!format) format = m_TextFormat.get();
@@ -822,7 +822,7 @@ std::optional<Gfx::Rect> MeterStringBase::MeasureStringBounds(Gfx::Canvas& canva
 	return rect;
 }
 
-bool MeterStringBase::DrawString(Gfx::Canvas& canvas, const std::wstring* str, Gfx::TextFormat* format, const Gfx::Color* color)
+bool MeterStringBase::DrawString(Gfx::Canvas& canvas, const UString* str, Gfx::TextFormat* format, const Gfx::Color* color)
 {
 	if (!str) str = &m_String;
 	if (!format) format = m_TextFormat.get();
@@ -875,7 +875,7 @@ void MeterStringBase::InitializeStatic()
 		LogDebug(L"------------------------------");
 
 		UINT32 familyCount = 0;
-		std::wstring families;
+		UString families;
 		bool success = Gfx::Canvas::EnumerateInstalledFontFamilies(familyCount, families);
 		LogDebugF(L"* Font families: Count=%i", familyCount);
 		if (success)

@@ -4,8 +4,7 @@
 
 #include <windows.h>
 #include <vector>
-#include <string>
-#include <string_view>
+#include "../Common/String.h"
 #include <optional>
 #include <memory>
 #include "IfActions.h"
@@ -28,12 +27,12 @@ enum AUTOSCALE
 class MeasureValueSet
 {
 public:
-	MeasureValueSet(double val, std::wstring_view str) : m_Value(val), m_StringValue(str) {}
-	void Set(double val, std::wstring_view str) { m_Value = val; m_StringValue = str; }
-	bool IsChanged(double val, std::wstring_view str) { if (m_Value != val || m_StringValue != str) { Set(val, str); return true; } return false; }
+	MeasureValueSet(double val, UStringView str) : m_Value(val), m_StringValue(str) {}
+	void Set(double val, UStringView str) { m_Value = val; m_StringValue = str; }
+	bool IsChanged(double val, UStringView str) { if (m_Value != val || m_StringValue != str) { Set(val, str); return true; } return false; }
 private:
 	double m_Value;
-	std::wstring m_StringValue;
+	UString m_StringValue;
 };
 
 class Meter;
@@ -65,7 +64,7 @@ public:
 	void Unpause();
 	bool IsPaused() { return m_Paused; }
 
-	virtual void Command(const std::wstring& command);
+	virtual void Command(const UString& command);
 
 	double GetValue();
 	double GetRelativeValue();
@@ -73,14 +72,14 @@ public:
 	double GetMinValue() { return m_MinValue; }
 	double GetMaxValue() { return m_MaxValue; }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
-	std::wstring_view GetStringOrFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual);
-	std::wstring_view GetFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual);
+	virtual std::optional<UStringView> GetStringValue();
+	UStringView GetStringOrFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual);
+	UStringView GetFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual);
 
 	static void GetScaledValue(AUTOSCALE autoScale, int decimals, double theValue, WCHAR* buffer, size_t sizeInWords);
 	static void RemoveTrailingZero(WCHAR* str, int strLen);
 
-	const std::wstring& GetOnChangeAction() { return m_OnChangeAction; }
+	const UString& GetOnChangeAction() { return m_OnChangeAction; }
 	void DoChangeAction(bool execute = true);
 
 	static Measure* Create(const WCHAR* measure, Skin* skin, const WCHAR* name);
@@ -94,9 +93,9 @@ protected:
 	// a string into their number value.
 	LocaleUtil::NumberFormat ReadNumberFormatOption(ConfigParser::OptionReader& reader);
 
-	bool ParseSubstitute(std::wstring_view buffer);
-	std::wstring_view CheckSubstitute(std::wstring_view buffer);
-	void MakePlainSubstitute(std::wstring& str, const std::wstring& pattern, const std::wstring& replacement);
+	bool ParseSubstitute(UStringView buffer);
+	UStringView CheckSubstitute(UStringView buffer);
+	void MakePlainSubstitute(UString& str, const UString& pattern, const UString& replacement);
 
 	double m_Value;
 
@@ -108,13 +107,13 @@ protected:
 
 	struct Substitute
 	{
-		Substitute(std::wstring pattern, std::wstring replacement);
+		Substitute(UString pattern, UString replacement);
 		~Substitute();
 		Substitute(Substitute&&) noexcept;
 		Substitute& operator=(Substitute&&) noexcept;
 
-		std::wstring pattern;
-		std::wstring replacement;
+		UString pattern;
+		UString replacement;
 		std::unique_ptr<Pcre> regexp;
 	};
 
@@ -136,7 +135,7 @@ protected:
 	bool m_Paused;
 	bool m_Initialized;
 
-	std::wstring m_OnChangeAction;
+	UString m_OnChangeAction;
 	MeasureValueSet* m_OldValue;
 	bool m_ValueAssigned;
 };

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasurePower : public Measure
@@ -18,7 +19,7 @@ public:
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	void UpdateValue() override;
-	std::optional<std::wstring_view> GetStringValue() override;
+	std::optional<UStringView> GetStringValue() override;
 
 private:
 	enum class PowerState
@@ -39,7 +40,7 @@ private:
 	static UINT c_NumOfProcessors;
 
 	PowerState m_State;
-	std::wstring m_Format;
+	UString m_Format;
 	bool m_SuppressError;
 	bool m_HasBeenUpdated;
 	DWORD m_CachedBatteryLifeTime;

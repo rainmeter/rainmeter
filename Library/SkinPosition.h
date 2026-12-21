@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "MonitorUtil.h"
 
 class SkinPositionOption
@@ -12,9 +13,9 @@ public:
 	// The window option to save. The authored option takes precedence over the value derived from
 	// the actual position, so that a position we were forced into, such as one clamped or resolved
 	// against another monitor while the intended monitor was unavailable, is not written over it.
-	const std::wstring& GetWindowOptionToSave() const { return authoredWindowOption ? *authoredWindowOption : windowOption; }
+	const UString& GetWindowOptionToSave() const { return authoredWindowOption ? *authoredWindowOption : windowOption; }
 
-	const std::wstring& GetAnchorOption() const { return anchorOption; }
+	const UString& GetAnchorOption() const { return anchorOption; }
 	int GetAnchorPos() const { return anchorPos; }
 
 	const std::optional<int>& GetMonitor() const { return monitor; }
@@ -22,12 +23,12 @@ public:
 	bool IsPercentage() const { return percentage; }
 
 	// Sets the option as authored by a skin option, or by a bang that takes the same syntax.
-	void SetAuthoredWindowOption(std::wstring option);
+	void SetAuthoredWindowOption(UString option);
 
 	// Sets the option to an explicit position, superseding any authored option.
-	void SetWindowOption(std::wstring option) { windowOption = std::move(option); authoredWindowOption.reset(); }
+	void SetWindowOption(UString option) { windowOption = std::move(option); authoredWindowOption.reset(); }
 
-	void SetAnchorOption(std::wstring option) { anchorOption = std::move(option); }
+	void SetAnchorOption(UString option) { anchorOption = std::move(option); }
 
 	// Changes how the position is expressed. Both modifiers become part of the window option, so
 	// the authored option no longer applies once either of them is changed.
@@ -46,8 +47,8 @@ private:
 	int ResolveLogicalPosition(float parsedValue, int referenceOrigin, int referenceExtent);
 
 	// Logical (96 DPI)
-	std::wstring windowOption = L"0";
-	std::wstring anchorOption = L"0";
+	UString windowOption = L"0";
+	UString anchorOption = L"0";
 	int anchorPos = 0;
 
 	std::optional<int> monitor;
@@ -61,7 +62,7 @@ private:
 	// position whenever the position is saved, which loses the authored value if the position was
 	// clamped or resolved against another monitor while the intended monitor was unavailable.
 	// Keeping the authored value around allows restoring it once the display topology changes.
-	std::optional<std::wstring> authoredWindowOption;
+	std::optional<UString> authoredWindowOption;
 
 	const WCHAR oppositeChar;
 };

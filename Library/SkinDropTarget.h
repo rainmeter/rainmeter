@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include <functional>
 
 class MeasureDragDrop;
@@ -26,7 +27,7 @@ private:
 	HRESULT STDMETHODCALLTYPE DragLeave() override;
 	HRESULT STDMETHODCALLTYPE Drop(IDataObject* dataObject, DWORD keyState, POINTL point, DWORD* effect) override;
 	static bool HasDropFiles(IDataObject* dataObject);
-	static std::vector<std::wstring> GetDroppedFiles(IDataObject* dataObject);
+	static std::vector<UString> GetDroppedFiles(IDataObject* dataObject);
 
 	bool ShouldCallDropHelperForEnterAndOver() const;
 	DWORD GetEffectForPoint(const POINTL& point) const;
@@ -41,5 +42,5 @@ private:
 
 	Microsoft::WRL::ComPtr<IDropTargetHelper> m_DropHelper;
 	Microsoft::WRL::ComPtr<IDataObject> m_DataObject;
-	std::vector<std::wstring> m_Files;
+	std::vector<UString> m_Files;
 };

@@ -3,7 +3,7 @@
 #pragma once
 
 #include <Windows.h>
-#include <string_view>
+#include "String.h"
 
 namespace DateTimeParser {
 
@@ -53,6 +53,6 @@ void RefreshNativeDigits();
 // Locale names are accepted when _wcreate_locale accepts them, including legacy CRT spellings. If a
 // legacy name cannot be used with GetLocaleInfoEx, %c, %x, and %X use the MSVC C-locale layouts.
 // Missing fields default to 1900-01-01 00:00:00. %z and %Z convert the parsed wall time to UTC.
-ParseResult Parse(std::wstring_view value, std::wstring_view format, std::wstring_view locale, MatchMode matchMode = MatchMode::Prefix);
+ParseResult Parse(UStringView value, UStringView format, UStringView locale, MatchMode matchMode = MatchMode::Prefix);
 
 }  // namespace DateTimeParser

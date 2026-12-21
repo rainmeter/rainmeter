@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "../Common/Gfx/Types.h"
 #include "MeterStringBase.h"
 
@@ -40,12 +41,12 @@ public:
 	// skin, which destroys this meter, so the caller redraws before calling.
 	void Submit();
 
-	const std::wstring& GetOnFocusAction() const { return m_OnFocusAction; }
+	const UString& GetOnFocusAction() const { return m_OnFocusAction; }
 
 	// The counterpart for moving away from the field without submitting: fills |command| with
 	// OnDismissAction. Leaves it empty when the text standing in the field is what a submit
 	// already sent.
-	void HandleDismiss(std::wstring& command);
+	void HandleDismiss(UString& command);
 
 	// Focus (see also Skin, which owns which meter currently holds the caret).
 	bool IsFocused() const { return m_Focused; }
@@ -73,13 +74,13 @@ public:
 	void SelectAll();
 	void SelectRange(int start, int length = -1);
 
-	virtual void SetText(std::wstring_view text) override;
+	virtual void SetText(UStringView text) override;
 
 	// The value of [$Input:Match|group|]. Group 0 is the whole text; a higher group is what that
 	// group of the InputFilter pattern captured, so "$50" can reach an action as "50". Empty if
 	// the text does not match the pattern in full, if the group did not participate in the match,
 	// or if the pattern has no such group.
-	std::wstring GetInputValue(int group);
+	UString GetInputValue(int group);
 
 	void ScrollByLine(int lines);
 	void ResetScroll();
@@ -116,13 +117,13 @@ private:
 	{
 		// m_Text and not m_String, which under Password holds the mask rather than the text
 		// ApplySnapshot() restores.
-		std::wstring text;
+		UString text;
 		UINT32 caret;
 		UINT32 anchor;
 		bool trailing;
 	};
 
-	void ApplyTextTransformations(std::wstring& text) const;
+	void ApplyTextTransformations(UString& text) const;
 
 	// Rebuilds the drawn string from the edited one. Identical to it, unless Password replaces it
 	// with a mask - one mask character per UTF-16 unit, so that every offset into one is still an
@@ -169,7 +170,7 @@ private:
 
 	// Records the pattern InputFilter resolved to, discarding what was compiled from the previous
 	// one. Does not compile it: CompileInputRegExp() does, once the field is focused.
-	void SetInputRegExp(const std::wstring& pattern);
+	void SetInputRegExp(const UString& pattern);
 
 	// Compiles the recorded pattern, unless it is already compiled or already known not to. Leaves
 	// the field unfiltered when it does not compile, rather than refusing everything typed into it.
@@ -177,16 +178,16 @@ private:
 
 	// The text the field would hold if |text| replaced the selection, with |insert| left holding
 	// the part of |text| that would actually land, after InputCase and MaxLength.
-	std::wstring PreviewReplacement(const std::wstring& text, std::wstring& insert) const;
+	UString PreviewReplacement(const UString& text, UString& insert) const;
 
 	// |true| when InputFilter would allow that replacement. Checked by the callers that insert,
 	// before they touch the undo stack, so that a refused edit leaves no trace of itself.
 	// Deletions bypass it: a filter that refused one could leave text impossible to erase.
-	bool AcceptsReplacement(const std::wstring& text) const;
+	bool AcceptsReplacement(const UString& text) const;
 
 	// Replaces the selection, or inserts at the caret, leaving the caret after |text|. Truncates
 	// |text| to whatever MaxLength leaves room for.
-	void ReplaceSelection(const std::wstring& text);
+	void ReplaceSelection(const UString& text);
 
 	// |true| when MaxLength leaves no room to insert without first replacing a selection.
 	bool IsFull() const;
@@ -233,7 +234,7 @@ private:
 	// What InputFilter resolved to, empty when there is none. Bounds what the user may enter and
 	// only that, unlike MaxLength and Multiline: text that arrived through the Text option is left
 	// as it was written, so a filter set after the fact does not rewrite it.
-	std::wstring m_InputRegExpPattern;
+	UString m_InputRegExpPattern;
 	std::unique_ptr<Pcre> m_RegExp;
 	bool m_RegExpError;
 
@@ -252,20 +253,20 @@ private:
 	FLOAT m_FocusBorderWidth;
 
 	// Run by Enter and by !TextEdit:Submit.
-	std::wstring m_OnSubmitAction;
+	UString m_OnSubmitAction;
 
 	// Run when the field takes the caret.
-	std::wstring m_OnFocusAction;
+	UString m_OnFocusAction;
 
 	// Run when the field is left without submitting: Escape, a click elsewhere, or another window
 	// taking focus.
-	std::wstring m_OnDismissAction;
+	UString m_OnDismissAction;
 
 	// Drawn in place of the text while nothing has been typed. Never enters m_Text, so it cannot
 	// reach [$Input] and the caret can never index into it.
-	std::wstring m_PlaceholderText;
+	UString m_PlaceholderText;
 	Gfx::Color m_PlaceholderColor;
-	std::wstring m_PlaceholderFontFace;
+	UString m_PlaceholderFontFace;
 	FLOAT m_PlaceholderFontSize;
 	TEXTSTYLE m_PlaceholderStyle;
 
@@ -293,6 +294,6 @@ private:
 	// What UpdateAutoSizeForText() measured the last time, so it can leave the metrics alone when
 	// nothing that goes into them changed. Which of the two texts it was counts as much as the
 	// text itself, the placeholder being measured in its own font.
-	std::wstring m_PreviousString;
+	UString m_PreviousString;
 	bool m_PreviousStringIsPlaceholder;
 };

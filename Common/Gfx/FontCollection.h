@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../String.h"
 #include <Windows.h>
 #include <vector>
 #include <dwrite_1.h>
@@ -22,8 +23,8 @@ public:
 
 	bool InitializeCollection();
 
-	bool GetSystemFontFamilies(UINT32& familyCount, std::wstring& families);
-	bool GetFontFamilies(UINT32& familyCount, std::wstring& families);
+	bool GetSystemFontFamilies(UINT32& familyCount, UString& families);
+	bool GetFontFamilies(UINT32& familyCount, UString& families);
 
 protected:
 	FontCollection();
@@ -35,7 +36,7 @@ private:
 	void Dispose();
 
 	bool GetFontFamiliesFromCollection(IDWriteFontCollection* collection, UINT32& familyCount,
-		std::wstring & families, bool isSystemCollection);
+		UString & families, bool isSystemCollection);
 
 	std::vector<IDWriteFontFile*> m_FileReferences;
 	IDWriteFontCollection* m_Collection;

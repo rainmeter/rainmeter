@@ -84,7 +84,7 @@ void DialogManage::OpenSkin(Skin* skin)
 
 	if (c_Dialog)
 	{
-		std::wstring name = skin->GetFolderPath() + L'\\';
+		UString name = skin->GetFolderPath() + L'\\';
 		name += skin->GetFileName();
 
 		HWND item = c_Dialog->m_TabSkins.GetControl(TabSkins::Id_SkinsTreeView);
@@ -104,7 +104,7 @@ void DialogManage::Open(const WCHAR* tabName, const WCHAR* param1, const WCHAR* 
 			// |param1| represents the config (ie. "illustro\Clock")
 			// |param2| represents the file (ie. "Clock.ini")
 
-			std::wstring name = param1;
+			UString name = param1;
 
 			if (param2)
 			{
@@ -318,7 +318,7 @@ INT_PTR DialogManage::OnCommand(WPARAM wParam, LPARAM lParam)
 
 	case Id_HelpButton:
 		{
-			std::wstring url = L"https://docs.rainmeter.net/manual/user-interface/manage#";
+			UString url = L"https://docs.rainmeter.net/manual/user-interface/manage#";
 
 			Tab& tab = GetActiveTab();
 			if (&tab == &m_TabSkins)
@@ -524,7 +524,7 @@ void DialogManage::TabSkins::Create(HWND owner)
 	};
 
 	CreateControls(s_Controls, _countof(s_Controls), GetString);
-	std::wstring zoomLabel = GetString(IDS_Zoom);
+	UString zoomLabel = GetString(IDS_Zoom);
 	zoomLabel += L':';
 	SetWindowText(GetControl(Id_ZoomLabel), zoomLabel.c_str());
 	SetWindowText(GetControl(Id_ZoomPercentLabel), L"%");
@@ -971,7 +971,7 @@ void DialogManage::TabSkins::ReadSkin()
 	item = GetControl(Id_EditButton);
 	EnableWindow(item, TRUE);
 
-	std::wstring file = GetRainmeter().GetSkinPath() + m_SkinFolderPath;
+	UString file = GetRainmeter().GetSkinPath() + m_SkinFolderPath;
 	file += L'\\';
 	file += m_SkinFileName;
 	m_SkinWindow = GetRainmeter().GetSkinByINI(file);
@@ -985,7 +985,7 @@ void DialogManage::TabSkins::ReadSkin()
 	const auto metadata = IniFile::ReadSection(file, L"Metadata");
 
 	item = GetControl(Id_AuthorLabel);
-	std::wstring author = metadata.GetKey(L"Author", L"");
+	UString author = metadata.GetKey(L"Author", L"");
 	if (author.empty())
 	{
 		// For backwards compatibility.
@@ -1000,21 +1000,21 @@ void DialogManage::TabSkins::ReadSkin()
 
 		// Set metadata
 		item = GetControl(Id_VersionLabel);
-		const std::wstring version = metadata.GetKey(L"Version", L"");
+		const UString version = metadata.GetKey(L"Version", L"");
 		SetWindowText(item, version.c_str());
 
 		item = GetControl(Id_LicenseLabel);
-		const std::wstring license = metadata.GetKey(L"License", L"");
+		const UString license = metadata.GetKey(L"License", L"");
 		SetWindowText(item, license.c_str());
 
 		item = GetControl(Id_DescriptionLabel);
-		std::wstring text = metadata.GetKey(L"Information", L"");
+		UString text = metadata.GetKey(L"Information", L"");
 		if (text.empty())
 		{
 			// For backwards compatibility
 			text = metadata.GetKey(L"Description", L"");
 
-			const std::wstring instructions = metadata.GetKey(L"Instructions", L"");
+			const UString instructions = metadata.GetKey(L"Instructions", L"");
 			if (!instructions.empty())
 			{
 				text += L"\r\n\r\n";
@@ -1023,8 +1023,8 @@ void DialogManage::TabSkins::ReadSkin()
 		}
 
 		// Replace | with newline
-		std::wstring::size_type pos = 0;
-		while ((pos = text.find_first_of(L'|')) != std::wstring::npos)
+		UString::size_type pos = 0;
+		while ((pos = text.find_first_of(L'|')) != UString::npos)
 		{
 			size_t next = pos + 1;
 			size_t count = (next < text.length() && text[next] == L' ') ? 2 : 1;
@@ -1150,7 +1150,7 @@ LRESULT CALLBACK DialogManage::TabSkins::DescriptionEditSubclass(HWND hwnd, UINT
 	return result;
 }
 
-std::wstring DialogManage::TabSkins::GetTreeSelectionPath(HWND tree)
+UString DialogManage::TabSkins::GetTreeSelectionPath(HWND tree)
 {
 	WCHAR buffer[MAX_PATH] = { 0 };
 
@@ -1162,7 +1162,7 @@ std::wstring DialogManage::TabSkins::GetTreeSelectionPath(HWND tree)
 	tvi.cchTextMax = _countof(buffer);
 	TreeView_GetItem(tree, &tvi);
 
-	std::wstring path = buffer;
+	UString path = buffer;
 	while ((tvi.hItem = TreeView_GetParent(tree, tvi.hItem)) != nullptr)
 	{
 		TreeView_GetItem(tree, &tvi);
@@ -1309,7 +1309,7 @@ INT_PTR DialogManage::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 			int index = 0;
 			for (const auto& iter : GetRainmeter().GetAllSkins())
 			{
-				std::wstring name = iter.second->GetFolderPath() + L'\\';
+				UString name = iter.second->GetFolderPath() + L'\\';
 				name += iter.second->GetFileName();
 				InsertMenu(menu, index, MF_BYPOSITION, ID_CONFIG_FIRST + index, name.c_str());
 				++index;
@@ -1330,7 +1330,7 @@ INT_PTR DialogManage::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 
 	case Id_CreateSkinPackageButton:
 		{
-			std::wstring file = GetRainmeter().GetPath() + L"SkinInstaller.exe";
+			UString file = GetRainmeter().GetPath() + L"SkinInstaller.exe";
 			CommandHandler::RunFile(file, L"/Packager");
 		}
 		break;
@@ -1504,7 +1504,7 @@ INT_PTR DialogManage::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 	case IDM_CREATENEWSKIN:
 		{
 			HWND tree = GetControl(Id_SkinsTreeView);
-			std::wstring path = GetTreeSelectionPath(tree);
+			UString path = GetTreeSelectionPath(tree);
 			DialogNewSkin::Open(L"New", path.c_str());
 		}
 		break;
@@ -1518,7 +1518,7 @@ INT_PTR DialogManage::TabSkins::OnCommand(WPARAM wParam, LPARAM lParam)
 			{
 				if (i == index)
 				{
-					std::wstring name = iter.second->GetFolderPath() + L'\\';
+					UString name = iter.second->GetFolderPath() + L'\\';
 					name += iter.second->GetFileName();
 
 					HWND item = GetControl(Id_SkinsTreeView);
@@ -1567,7 +1567,7 @@ INT_PTR DialogManage::TabSkins::OnNotify(WPARAM wParam, LPARAM lParam)
 	case NM_CLICK:
 		if (nm->idFrom == Id_AddMetadataLink)
 		{
-			std::wstring file = GetRainmeter().GetSkinPath() + m_SkinFolderPath;
+			UString file = GetRainmeter().GetSkinPath() + m_SkinFolderPath;
 			file += L'\\';
 			file += m_SkinFileName;
 			const WCHAR* str = L"\r\n"  // Hack to add below [Rainmeter].
@@ -1802,7 +1802,7 @@ void DialogManage::TabLayouts::Initialize()
 {
 	HWND item = GetControl(Id_List);
 	ListBox_ResetContent(item);
-	const std::vector<std::wstring>& layouts = GetRainmeter().GetAllLayouts();
+	const std::vector<UString>& layouts = GetRainmeter().GetAllLayouts();
 	for (size_t i = 0, isize = layouts.size(); i < isize; ++i)
 	{
 		ListBox_AddString(item, layouts[i].c_str());
@@ -1878,7 +1878,7 @@ INT_PTR DialogManage::TabLayouts::OnCommand(WPARAM wParam, LPARAM lParam)
 				item = GetControl(Id_EditButton);
 				EnableWindow(item, TRUE);
 
-				const std::vector<std::wstring>& layouts = GetRainmeter().GetAllLayouts();
+				const std::vector<UString>& layouts = GetRainmeter().GetAllLayouts();
 				item  = GetControl(Id_List);
 				int sel = ListBox_GetCurSel(item);
 
@@ -1894,15 +1894,15 @@ INT_PTR DialogManage::TabLayouts::OnCommand(WPARAM wParam, LPARAM lParam)
 			HWND item = GetControl(Id_NameLabel);
 			Edit_GetText(item, buffer, MAX_PATH);
 
-			std::wstring layout = buffer;
-			std::wstring path = GetRainmeter().GetLayoutPath();
+			UString layout = buffer;
+			UString path = GetRainmeter().GetLayoutPath();
 			CreateDirectory(path.c_str(), 0);
 
 			path += layout;
 			bool alreadyExists = (_waccess_s(path.c_str(), 0) == 0);
 			if (alreadyExists)
 			{
-				std::wstring text = GetFormattedString(IDS_LayoutAlreadyExists, layout.c_str());
+				UString text = GetFormattedString(IDS_LayoutAlreadyExists, layout.c_str());
 				if (GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONWARNING | MB_YESNO) != IDYES)
 				{
 					// Cancel
@@ -1922,7 +1922,7 @@ INT_PTR DialogManage::TabLayouts::OnCommand(WPARAM wParam, LPARAM lParam)
 			{
 				if (!System::CopyFiles(GetRainmeter().GetIniFile(), path))
 				{
-					std::wstring text = GetFormattedString(IDS_LayoutSaveFail, path.c_str());
+					UString text = GetFormattedString(IDS_LayoutSaveFail, path.c_str());
 					GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_OK | MB_ICONERROR);
 					break;
 				}
@@ -1938,7 +1938,7 @@ INT_PTR DialogManage::TabLayouts::OnCommand(WPARAM wParam, LPARAM lParam)
 					// Remove sections with Active=0
 					for (auto iter = parser.GetSectionNames().begin(); iter != parser.GetSectionNames().end(); ++iter)
 					{
-						const std::wstring* active = parser.GetValue(*iter, L"Active");
+						const UString* active = parser.GetValue(*iter, L"Active");
 						if (active && *active == L"0")
 						{
 							ini.DeleteSection(*iter);
@@ -1954,9 +1954,9 @@ INT_PTR DialogManage::TabLayouts::OnCommand(WPARAM wParam, LPARAM lParam)
 					// Get current wallpaper
 					if (SystemParametersInfo(SPI_GETDESKWALLPAPER, MAX_PATH, &buffer, 0))
 					{
-						std::wstring::size_type pos = path.find_last_of(L'\\');
+						UString::size_type pos = path.find_last_of(L'\\');
 						path.replace(pos + 1, path.length() - pos - 1, L"Wallpaper.bmp");
-						System::CopyFiles((std::wstring)buffer, path);
+						System::CopyFiles((UString)buffer, path);
 					}
 				}
 			}
@@ -1966,7 +1966,7 @@ INT_PTR DialogManage::TabLayouts::OnCommand(WPARAM wParam, LPARAM lParam)
 				HANDLE file = CreateFile(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 				if (file == INVALID_HANDLE_VALUE)
 				{
-					std::wstring text = GetFormattedString(IDS_LayoutSaveFail, path.c_str());
+					UString text = GetFormattedString(IDS_LayoutSaveFail, path.c_str());
 					GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_OK | MB_ICONERROR);
 					break;
 				}
@@ -1996,9 +1996,9 @@ INT_PTR DialogManage::TabLayouts::OnCommand(WPARAM wParam, LPARAM lParam)
 		{
 			HWND item  = GetControl(Id_List);
 			int sel = ListBox_GetCurSel(item);
-			const std::vector<std::wstring>& layouts = GetRainmeter().GetAllLayouts();
+			const std::vector<UString>& layouts = GetRainmeter().GetAllLayouts();
 
-			std::wstring args = L"\"" + GetRainmeter().GetLayoutPath();
+			UString args = L"\"" + GetRainmeter().GetLayoutPath();
 			args += layouts[sel];
 			args += L"\\Rainmeter.ini";
 			args += L'"';
@@ -2010,16 +2010,16 @@ INT_PTR DialogManage::TabLayouts::OnCommand(WPARAM wParam, LPARAM lParam)
 		{
 			HWND item  = GetControl(Id_List);
 			int sel = ListBox_GetCurSel(item);
-			std::vector<std::wstring>& layouts = const_cast<std::vector<std::wstring>&>(GetRainmeter().GetAllLayouts());
+			std::vector<UString>& layouts = const_cast<std::vector<UString>&>(GetRainmeter().GetAllLayouts());
 
-			std::wstring text = GetFormattedString(IDS_LayoutDelete, layouts[sel].c_str());
+			UString text = GetFormattedString(IDS_LayoutDelete, layouts[sel].c_str());
 			if (GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONQUESTION | MB_YESNO) != IDYES)
 			{
 				// Cancel
 				break;
 			}
 
-			std::wstring folder = GetRainmeter().GetLayoutPath();
+			UString folder = GetRainmeter().GetLayoutPath();
 			folder += layouts[sel];
 
 			if (System::RemoveFolder(folder))
@@ -2027,7 +2027,7 @@ INT_PTR DialogManage::TabLayouts::OnCommand(WPARAM wParam, LPARAM lParam)
 				ListBox_DeleteString(item, sel);
 
 				// Remove layout from vector
-				std::vector<std::wstring>::iterator iter = layouts.begin();
+				std::vector<UString>::iterator iter = layouts.begin();
 				for ( ; iter != layouts.end(); ++iter)
 				{
 					if (wcscmp(layouts[sel].c_str(), (*iter).c_str()) == 0)
@@ -2114,9 +2114,9 @@ void DialogManage::TabGameMode::Initialize()
 	ShowScrollBar(item, SB_VERT, TRUE);
 
 	// Replace | with newline
-	std::wstring text = GetGameMode().GetProcessList();
+	UString text = GetGameMode().GetProcessList();
 	std::size_t pos = 0;
-	while ((pos = text.find_first_of(L'|', pos)) != std::wstring::npos)
+	while ((pos = text.find_first_of(L'|', pos)) != UString::npos)
 	{
 		text.replace(pos, 1, L"\r\n");
 		++pos;
@@ -2182,13 +2182,13 @@ INT_PTR DialogManage::TabGameMode::OnCommand(WPARAM wParam, LPARAM lParam)
 	case Id_ProcessListEdit:
 		if (HIWORD(wParam) == EN_KILLFOCUS)
 		{
-			std::wstring oldList = GetGameMode().GetProcessList();
-			std::wstring list;
+			UString oldList = GetGameMode().GetProcessList();
+			UString list;
 
 			WCHAR buffer[4096];
 			if (GetWindowText((HWND)lParam, buffer, _countof(buffer)) > 0)
 			{
-				StringParser::ForEachToken(buffer, L'\n', [&](std::wstring_view line)
+				StringParser::ForEachToken(buffer, L'\n', [&](UStringView line)
 				{
 					// No self-references
 					StringParser process(line);
@@ -2356,7 +2356,7 @@ void DialogManage::TabSettings::Initialize()
 
 	for (const auto& language : Language::GetAvailable(GetRainmeter().GetPath() + L"Languages\\"))
 	{
-		std::wstring text = language.nativeName;
+		UString text = language.nativeName;
 		if (_wcsicmp(language.nativeName.c_str(), language.englishName.c_str()) != 0)
 		{
 			text += L" - " + language.englishName;
@@ -2400,7 +2400,7 @@ void DialogManage::TabSettings::Initialize()
 
 void DialogManage::TabSettings::UpdateLanguageStatus()
 {
-	std::wstring lang = L"<a>";
+	UString lang = L"<a>";
 	lang += GetString(IDS_LanguageObsolete);
 	lang += L"</a>";
 

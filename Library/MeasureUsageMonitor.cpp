@@ -20,7 +20,7 @@ using CounterOptions = MeasureUsageMonitor::CounterOptions;
 // collecting more often than PerfMon itself does.
 const DWORD c_UpdateRate = 1000;
 
-std::wstring GetProcessName(DWORD pid)
+UString GetProcessName(DWORD pid)
 {
 	typedef LONG (WINAPI *FPNtQuerySystemInformation)(UINT, PVOID, ULONG, PULONG);
 	static const auto ntQuerySystemInformation =
@@ -50,32 +50,32 @@ std::wstring GetProcessName(DWORD pid)
 	if (ntQuerySystemInformation(SystemProcessIdInformation, &info, sizeof(info), nullptr) < 0) return {};
 
 	// Note that this is a kernel path (e.g. "\Device\HarddiskVolume3\Windows\explorer.exe")
-	std::wstring_view name(info.ImageName.Buffer, info.ImageName.Length / sizeof(WCHAR));
+	UStringView name(info.ImageName.Buffer, info.ImageName.Length / sizeof(WCHAR));
 
 	const size_t separator = name.rfind(L'\\');
-	if (separator != std::wstring_view::npos) name = name.substr(separator + 1);
+	if (separator != UStringView::npos) name = name.substr(separator + 1);
 
 	// PerfMon leaves the extension off its instance names, and the block lists and Substitute
 	// options of skins are written against that spelling
 	const size_t dot = name.rfind(L'.');
-	if (dot != std::wstring_view::npos && dot > 0) name = name.substr(0, dot);
+	if (dot != UStringView::npos && dot > 0) name = name.substr(0, dot);
 
-	return std::wstring(name);
+	return UString(name);
 }
 
 // Replaces a "pid_1234_..." instance name with the name of the process that owns it, using and
 // filling in the names already looked up for this build. Returns false when the instance should be
 // dropped because its process no longer exists.
-bool TranslatePid(std::wstring& name, ankerl::unordered_dense::map<DWORD, std::wstring>& pidNames)
+bool TranslatePid(UString& name, ankerl::unordered_dense::map<DWORD, UString>& pidNames)
 {
 	const size_t position = name.find(L"pid_");
-	if (position == std::wstring::npos) return true;
+	if (position == UString::npos) return true;
 
 	const size_t start = position + 4;
 	const size_t end = name.find(L'_', start);
-	if (end == std::wstring::npos || end == start) return true;
+	if (end == UString::npos || end == start) return true;
 
-	const std::wstring number = name.substr(start, end - start);
+	const UString number = name.substr(start, end - start);
 	WCHAR* stop = nullptr;
 	const DWORD pid = wcstoul(number.c_str(), &stop, 10);
 	if (stop == nullptr || *stop != L'\0') return true;
@@ -101,7 +101,7 @@ bool TranslatePid(std::wstring& name, ankerl::unordered_dense::map<DWORD, std::w
 class Collector
 {
 public:
-	explicit Collector(const std::wstring& category);
+	explicit Collector(const UString& category);
 	~Collector();
 
 	Collector(const Collector&) = delete;
@@ -116,7 +116,7 @@ public:
 	bool RemoveMeasure(const CounterOptions& options);
 
 	CounterInstance GetInstance(const CounterOptions& options, int index);
-	CounterInstance GetInstance(const CounterOptions& options, const std::wstring& name);
+	CounterInstance GetInstance(const CounterOptions& options, const UString& name);
 	CounterInstance GetSum(const CounterOptions& options);
 	CounterInstance GetAverage(const CounterOptions& options);
 	CounterInstance GetCount(const CounterOptions& options);
@@ -135,13 +135,13 @@ private:
 		bool hasValues = false;
 
 		// Every instance of the counter by name, including the ones that the block list leaves out
-		ankerl::unordered_dense::map<std::wstring, CounterInstance> byName[4];
+		ankerl::unordered_dense::map<UString, CounterInstance> byName[4];
 		bool byNameValid[4] = { false, false, false, false };
 
 		// The instances that the block list allows, sorted by value, keyed by block key
-		ankerl::unordered_dense::map<std::wstring, std::vector<CounterInstance>> byUsage;
-		ankerl::unordered_dense::map<std::wstring, double> sum;
-		ankerl::unordered_dense::map<std::wstring, double> average;
+		ankerl::unordered_dense::map<UString, std::vector<CounterInstance>> byUsage;
+		ankerl::unordered_dense::map<UString, double> sum;
+		ankerl::unordered_dense::map<UString, double> average;
 	};
 
 	struct CounterQuery
@@ -155,21 +155,21 @@ private:
 	void Collect();
 	bool BuildCounterInfo(const CounterQuery& counter, CounterInfo& info);
 
-	static void BuildByName(const CounterOptions& options, const PDH_RAW_COUNTER_ITEM* items, DWORD count, const std::vector<double>& values, ankerl::unordered_dense::map<std::wstring, CounterInstance>& byName);
+	static void BuildByName(const CounterOptions& options, const PDH_RAW_COUNTER_ITEM* items, DWORD count, const std::vector<double>& values, ankerl::unordered_dense::map<UString, CounterInstance>& byName);
 	static void BuildByUsage(const CounterOptions& options,
-		const ankerl::unordered_dense::map<std::wstring, CounterInstance>& byName, CounterInfo& info);
+		const ankerl::unordered_dense::map<UString, CounterInstance>& byName, CounterInfo& info);
 
 	// Must be called with the data lock held
 	static std::optional<double> GetTotal(const CounterInfo& info, const CounterOptions& options);
 
-	std::wstring m_Category;
+	UString m_Category;
 	PDH_HQUERY m_Query;
 	HANDLE m_Timer;
 	bool m_CollectFailed;
 
 	// Guards the query and the registered measures, and keeps collections from overlapping
 	CriticalSection m_UpdateLock;
-	ankerl::unordered_dense::map<std::wstring, CounterQuery> m_Counters;
+	ankerl::unordered_dense::map<UString, CounterQuery> m_Counters;
 
 	// Only ever touched by a collection, and kept between them so that reading a category does not
 	// have to go back to the heap for buffers that settle at a stable size
@@ -179,10 +179,10 @@ private:
 
 	// Guards the collected data, so that measures never have to wait for a collection
 	CriticalSection m_DataLock;
-	ankerl::unordered_dense::map<std::wstring, CounterInfo> m_Data;
+	ankerl::unordered_dense::map<UString, CounterInfo> m_Data;
 };
 
-Collector::Collector(const std::wstring& category) :
+Collector::Collector(const UString& category) :
 	m_Category(category),
 	m_Query(nullptr),
 	m_Timer(nullptr),
@@ -289,7 +289,7 @@ void Collector::Collect()
 
 	// Everything is built up on the side and only then swapped in, so that measures reading the
 	// previous collection are never held up for longer than the swap itself
-	ankerl::unordered_dense::map<std::wstring, CounterInfo> data;
+	ankerl::unordered_dense::map<UString, CounterInfo> data;
 	data.reserve(m_Counters.size());
 
 	for (const auto& counter : m_Counters)
@@ -346,14 +346,14 @@ bool Collector::BuildCounterInfo(const CounterQuery& counter, CounterInfo& info)
 	return true;
 }
 
-void Collector::BuildByName(const CounterOptions& options, const PDH_RAW_COUNTER_ITEM* items, DWORD count, const std::vector<double>& values, ankerl::unordered_dense::map<std::wstring, CounterInstance>& byName)
+void Collector::BuildByName(const CounterOptions& options, const PDH_RAW_COUNTER_ITEM* items, DWORD count, const std::vector<double>& values, ankerl::unordered_dense::map<UString, CounterInstance>& byName)
 {
 	byName.reserve(count);
 
 	// The names are only reused within this one build, so a process ID that has been handed to a
 	// new process since the last one is never named after the process that used to own it
-	ankerl::unordered_dense::map<DWORD, std::wstring> pidNames;
-	ankerl::unordered_dense::map<std::wstring, DWORD> instanceCounts;
+	ankerl::unordered_dense::map<DWORD, UString> pidNames;
+	ankerl::unordered_dense::map<UString, DWORD> instanceCounts;
 
 	// Process V2 names instances "exename:pid". Colons are common in other categories
 	// (e.g. LogicalDisk and PhysicalDisk), so only Process V2 is rolled up at one.
@@ -361,7 +361,7 @@ void Collector::BuildByName(const CounterOptions& options, const PDH_RAW_COUNTER
 
 	for (DWORD i = 0; i < count; ++i)
 	{
-		std::wstring name = items[i].szName;
+		UString name = items[i].szName;
 
 		// PDH arrays leave duplicate instance names unsuffixed, unlike counter paths.
 		if (!options.rollup)
@@ -369,7 +369,7 @@ void Collector::BuildByName(const CounterOptions& options, const PDH_RAW_COUNTER
 			const DWORD instanceIndex = instanceCounts[name]++;
 			if (instanceIndex > 0)
 			{
-				name += L'#' + std::to_wstring(instanceIndex);
+				name += L'#' + ToUString(instanceIndex);
 			}
 		}
 
@@ -379,7 +379,7 @@ void Collector::BuildByName(const CounterOptions& options, const PDH_RAW_COUNTER
 		if (options.rollup)
 		{
 			const size_t position = name.rfind(rollupSeparator);
-			if (position != std::wstring::npos && position > 0)
+			if (position != UString::npos && position > 0)
 			{
 				name.resize(position);
 			}
@@ -407,7 +407,7 @@ void Collector::BuildByName(const CounterOptions& options, const PDH_RAW_COUNTER
 }
 
 void Collector::BuildByUsage(const CounterOptions& options,
-	const ankerl::unordered_dense::map<std::wstring, CounterInstance>& byName, CounterInfo& info)
+	const ankerl::unordered_dense::map<UString, CounterInstance>& byName, CounterInfo& info)
 {
 	std::vector<CounterInstance> byUsage;
 	byUsage.reserve(byName.size());
@@ -476,7 +476,7 @@ CounterInstance Collector::GetInstance(const CounterOptions& options, int index)
 	return CounterInstance();
 }
 
-CounterInstance Collector::GetInstance(const CounterOptions& options, const std::wstring& name)
+CounterInstance Collector::GetInstance(const CounterOptions& options, const UString& name)
 {
 	CriticalSectionLock lock(m_DataLock);
 
@@ -576,13 +576,13 @@ bool Collector::HasCollected(const CounterOptions& options)
 }
 
 // Every category being monitored, which is only ever touched on the main thread
-ankerl::unordered_dense::map<std::wstring, std::unique_ptr<Collector>>& GetCollectors()
+ankerl::unordered_dense::map<UString, std::unique_ptr<Collector>>& GetCollectors()
 {
-	static ankerl::unordered_dense::map<std::wstring, std::unique_ptr<Collector>> s_Collectors;
+	static ankerl::unordered_dense::map<UString, std::unique_ptr<Collector>> s_Collectors;
 	return s_Collectors;
 }
 
-Collector* FindCollector(const std::wstring& category)
+Collector* FindCollector(const UString& category)
 {
 	auto& collectors = GetCollectors();
 	const auto found = collectors.find(category);
@@ -590,18 +590,18 @@ Collector* FindCollector(const std::wstring& category)
 }
 
 // Splits a "foo|bar|baz" list, trimming the whitespace around each entry
-std::vector<std::wstring> ParseBlockList(const std::wstring& value)
+std::vector<UString> ParseBlockList(const UString& value)
 {
-	std::vector<std::wstring> list;
+	std::vector<UString> list;
 
 	size_t start = 0;
 	while (true)
 	{
 		const size_t end = value.find(L'|', start);
-		std::wstring item = value.substr(start, (end == std::wstring::npos) ? std::wstring::npos : end - start);
+		UString item = value.substr(start, (end == UString::npos) ? UString::npos : end - start);
 
 		const size_t first = item.find_first_not_of(L" \t\r\n");
-		if (first == std::wstring::npos)
+		if (first == UString::npos)
 		{
 			item.clear();
 		}
@@ -611,7 +611,7 @@ std::vector<std::wstring> ParseBlockList(const std::wstring& value)
 		}
 		list.push_back(std::move(item));
 
-		if (end == std::wstring::npos) break;
+		if (end == UString::npos) break;
 		start = end + 1;
 	}
 
@@ -620,9 +620,9 @@ std::vector<std::wstring> ParseBlockList(const std::wstring& value)
 
 // Identifies option sets whose filtered instance lists are interchangeable. Everything that changes
 // which instances end up in the list, or under which name, has to be part of the key.
-std::wstring BuildBlockKey(const CounterOptions& options)
+UString BuildBlockKey(const CounterOptions& options)
 {
-	std::wstring key;
+	UString key;
 	key += options.rollup ? L'1' : L'0';
 	key += options.pidToName ? L'1' : L'0';
 	key += options.blockType == BlockType::None ? L'N' : (options.blockType == BlockType::Blacklist ? L'B' : L'W');
@@ -770,14 +770,14 @@ void MeasureUsageMonitor::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	// An alias that has already filled these in is only overridden by an option that says something
-	std::wstring category;
+	UString category;
 	reader.ReadString<"Category">(category, L"");
 	if (!category.empty())
 	{
 		options.category = std::move(category);
 	}
 
-	std::wstring counter;
+	UString counter;
 	reader.ReadString<"Counter">(counter, L"");
 	if (!counter.empty())
 	{
@@ -789,7 +789,7 @@ void MeasureUsageMonitor::ReadOptions(ConfigParser::OptionReader& reader)
 	m_IndexType = IndexType::Instance;
 	m_Index = 0;
 
-	const std::wstring& index = reader.ReadString<"Index">(L"");
+	const UString& index = reader.ReadString<"Index">(L"");
 	if (_wcsicmp(index.c_str(), L"SUM") == 0)
 	{
 		m_IndexType = IndexType::Sum;
@@ -814,7 +814,7 @@ void MeasureUsageMonitor::ReadOptions(ConfigParser::OptionReader& reader)
 	m_RawValue = reader.ReadBool<"RawValue">(false);
 	options.rollup = reader.ReadBool<"Rollup">(true);
 
-	const std::wstring& whitelist = reader.ReadString<"Whitelist">(L"");
+	const UString& whitelist = reader.ReadString<"Whitelist">(L"");
 	if (!whitelist.empty())
 	{
 		options.blockType = BlockType::Whitelist;
@@ -823,7 +823,7 @@ void MeasureUsageMonitor::ReadOptions(ConfigParser::OptionReader& reader)
 	else
 	{
 		// NOTE: This reuses the buffer that |whitelist| points at
-		const std::wstring& blacklist = reader.ReadString<"Blacklist">(L"_Total|Idle");
+		const UString& blacklist = reader.ReadString<"Blacklist">(L"_Total|Idle");
 		if (!blacklist.empty())
 		{
 			options.blockType = BlockType::Blacklist;
@@ -1048,7 +1048,7 @@ void MeasureUsageMonitor::UpdateValue()
 	m_Value = value;
 }
 
-std::optional<std::wstring_view> MeasureUsageMonitor::GetStringValue()
+std::optional<UStringView> MeasureUsageMonitor::GetStringValue()
 {
 	if (m_Options.category.empty() || m_Options.counter.empty()) return std::nullopt;
 

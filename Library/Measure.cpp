@@ -73,7 +73,7 @@ static const double g_TblScale[2][4] = {
 	}
 };
 
-Measure::Substitute::Substitute(std::wstring pattern, std::wstring replacement) :
+Measure::Substitute::Substitute(UString pattern, UString replacement) :
 	pattern(std::move(pattern)),
 	replacement(std::move(replacement))
 {
@@ -83,7 +83,7 @@ Measure::Substitute::~Substitute() = default;
 Measure::Substitute::Substitute(Substitute&&) noexcept = default;
 Measure::Substitute& Measure::Substitute::operator=(Substitute&&) noexcept = default;
 
-static int FormatValue(WCHAR* buffer, size_t size, double value, int decimals, std::wstring_view suffix = {})
+static int FormatValue(WCHAR* buffer, size_t size, double value, int decimals, UStringView suffix = {})
 {
 	if (size == 0) return 0;
 
@@ -165,7 +165,7 @@ void Measure::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	m_RegExpSubstitute = reader.ReadBool<"RegExpSubstitute">(false);
-	std::wstring subs = reader.ReadString<"Substitute">(L"");
+	UString subs = reader.ReadString<"Substitute">(L"");
 	if (!subs.empty())
 	{
 		if (!ParseSubstitute(subs))
@@ -185,7 +185,7 @@ void Measure::ReadOptions(ConfigParser::OptionReader& reader)
 // skin files.
 LocaleUtil::NumberFormat Measure::ReadNumberFormatOption(ConfigParser::OptionReader& reader)
 {
-	const std::wstring& option = reader.ReadString<"NumberConversionFormat">(L"");
+	const UString& option = reader.ReadString<"NumberConversionFormat">(L"");
 
 	if (_wcsicmp(option.c_str(), L"Locale") == 0) return LocaleUtil::NumberFormat::Locale;
 
@@ -230,13 +230,13 @@ void Measure::Unpause()
 }
 
 // Substitutes text using a straight find and replace method
-void Measure::MakePlainSubstitute(std::wstring& str, const std::wstring& pattern, const std::wstring& replacement)
+void Measure::MakePlainSubstitute(UString& str, const UString& pattern, const UString& replacement)
 {
 	size_t start = 0;
 	while (true)
 	{
 		const size_t pos = str.find(pattern, start);
-		if (pos == std::wstring::npos) break;
+		if (pos == UString::npos) break;
 
 		str.replace(pos, pattern.length(), replacement);
 		start = pos + replacement.length();
@@ -244,9 +244,9 @@ void Measure::MakePlainSubstitute(std::wstring& str, const std::wstring& pattern
 }
 
 // Substitutes part of the text
-std::wstring_view Measure::CheckSubstitute(std::wstring_view buffer)
+UStringView Measure::CheckSubstitute(UStringView buffer)
 {
-	static std::wstring str;
+	static UString str;
 
 	if (m_Substitute.empty())
 	{
@@ -292,7 +292,7 @@ std::wstring_view Measure::CheckSubstitute(std::wstring_view buffer)
 						break;
 					}
 
-					std::wstring result = substitute.replacement;
+					UString result = substitute.replacement;
 
 					if (rc > 1)
 					{
@@ -335,12 +335,12 @@ std::wstring_view Measure::CheckSubstitute(std::wstring_view buffer)
 
 // Reads the buffer for "Name":"Value"-pairs separated with comma and
 // fills the map with the parsed data.
-bool Measure::ParseSubstitute(std::wstring_view buffer)
+bool Measure::ParseSubstitute(UStringView buffer)
 {
 	if (buffer.empty()) return true;
 
 	auto isQuote = [](WCHAR ch) { return ch == L'"' || ch == L'\''; };
-	auto unquote = [isQuote](std::wstring_view value, bool missingClosingQuote = false) -> std::optional<std::wstring_view>
+	auto unquote = [isQuote](UStringView value, bool missingClosingQuote = false) -> std::optional<UStringView>
 	{
 		if (missingClosingQuote)
 		{
@@ -363,12 +363,12 @@ bool Measure::ParseSubstitute(std::wstring_view buffer)
 		(buffer.front() == L'"' && buffer.back() == L'\'') ||
 		(buffer.front() == L'\'' && buffer.back() == L'"');
 	const bool quotesStripped = !hasOuterQuotes;
-	std::optional<std::wstring_view> patternValue;
+	std::optional<UStringView> patternValue;
 	if (quotesStripped)
 	{
 		// The INI parser removed the opening quote. Find its closing quote and the pair separator.
 		const size_t closingQuote = buffer.find(L'"');
-		if (closingQuote == std::wstring_view::npos || closingQuote + 1 >= buffer.length()) return false;
+		if (closingQuote == UStringView::npos || closingQuote + 1 >= buffer.length()) return false;
 		patternValue = buffer.substr(0, closingQuote);
 		if (buffer[closingQuote + 1] == L':')
 		{
@@ -391,13 +391,13 @@ bool Measure::ParseSubstitute(std::wstring_view buffer)
 	{
 		if (!patternValue)
 		{
-			const std::wstring_view patternToken = parser.ConsumeUntil(L':', options);
+			const UStringView patternToken = parser.ConsumeUntil(L':', options);
 			if (patternToken.empty()) return false;
 			patternValue = unquote(patternToken);
 		}
 
-		std::wstring_view replacementToken = parser.Remaining();
-		const std::wstring_view parsedReplacementToken = parser.ConsumeUntilOrRest(L',', options);
+		UStringView replacementToken = parser.Remaining();
+		const UStringView parsedReplacementToken = parser.ConsumeUntilOrRest(L',', options);
 		const bool missingClosingQuote = quotesStripped && parser.IsConsumed();
 		if (!missingClosingQuote)
 		{
@@ -412,13 +412,13 @@ bool Measure::ParseSubstitute(std::wstring_view buffer)
 
 		if (*patternValue != *replacementValue)
 		{
-			std::wstring pattern(*patternValue);
+			UString pattern(*patternValue);
 			if (m_RegExpSubstitute && pattern.empty())
 			{
 				pattern = L"^$";
 			}
 
-			Substitute& substitute = m_Substitute.emplace_back(std::move(pattern), std::wstring(*replacementValue));
+			Substitute& substitute = m_Substitute.emplace_back(std::move(pattern), UString(*replacementValue));
 			if (m_RegExpSubstitute)
 			{
 				const char* error;
@@ -553,14 +553,14 @@ double Measure::GetValueRange()
 
 // Base implementation. Derivied classes can provide an alternative implementation if they have a
 // string value that is not based on m_Value.
-std::optional<std::wstring_view> Measure::GetStringValue()
+std::optional<UStringView> Measure::GetStringValue()
 {
 	return std::nullopt;
 }
 
-std::wstring_view Measure::GetStringOrFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual)
+UStringView Measure::GetStringOrFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual)
 {
-	const std::optional<std::wstring_view> stringValue = GetStringValue();
+	const std::optional<UStringView> stringValue = GetStringValue();
 	if (stringValue) return *stringValue;
 	return GetFormattedValue(autoScale, scale, decimals, percentual);
 }
@@ -572,7 +572,7 @@ std::wstring_view Measure::GetStringOrFormattedValue(AUTOSCALE autoScale, double
 // scale      The scale to use if autoScale is false.
 // decimals   Number of decimals used in the value. If -1, removes ".00000" for dynamic variables.
 // percentual Return the value as % from the maximum value.
-std::wstring_view Measure::GetFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual)
+UStringView Measure::GetFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual)
 {
 	static WCHAR buffer[128];
 
@@ -605,7 +605,7 @@ std::wstring_view Measure::GetFormattedValue(AUTOSCALE autoScale, double scale, 
 void Measure::GetScaledValue(AUTOSCALE autoScale, int decimals, double theValue, WCHAR* buffer, size_t sizeInWords)
 {
 	double value = 0;
-	std::wstring_view suffix;
+	UStringView suffix;
 
 	const double* tblScale =
 		g_TblScale[(autoScale == AUTOSCALE_1000 || autoScale == AUTOSCALE_1000K) ? AUTOSCALE_INDEX_1000 : AUTOSCALE_INDEX_1024];
@@ -666,7 +666,7 @@ void Measure::DoChangeAction(bool execute)
 	if (!m_OnChangeAction.empty() && m_ValueAssigned)
 	{
 		double newValue = GetValue();
-		const std::wstring_view newStringValue = GetStringValue().value_or(L"");
+		const UStringView newStringValue = GetStringValue().value_or(L"");
 
 		if (!m_OldValue)
 		{
@@ -870,7 +870,7 @@ Measure* Measure::Create(const WCHAR* measure, Skin* skin, const WCHAR* name)
 	return nullptr;
 }
 
-void Measure::Command(const std::wstring& command)
+void Measure::Command(const UString& command)
 {
 	LogWarningF(this, L"!CommandMeasure: Not supported");
 }

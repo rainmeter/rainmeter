@@ -85,33 +85,33 @@ EXTERN_C int SkinInstallerMain(LPWSTR lpCmdLine)
 			}
 			else
 			{
-				std::wstring error = L"SkinPath not found.\nMake sure that Rainmeter has been run at least once.";
+				UString error = L"SkinPath not found.\nMake sure that Rainmeter has been run at least once.";
 				WindowsTheme::ShowMessageBox(nullptr, error.c_str(), L"Rainmeter Skin Installer", MB_ERROR);
 				return 1;
 			}
 		}
 		else
 		{
-			std::wstring error = L"Rainmeter.ini not found.\nMake sure that Rainmeter has been run at least once.";
+			UString error = L"Rainmeter.ini not found.\nMake sure that Rainmeter has been run at least once.";
 			WindowsTheme::ShowMessageBox(nullptr, error.c_str(), L"Rainmeter Skin Installer", MB_ERROR);
 			return 1;
 		}
 	}
 
 	// Load the language before creating a dialog, since its controls use GetString().
-	const std::wstring languageDirectory = g_Data.programPath + L"Languages\\";
+	const UString languageDirectory = g_Data.programPath + L"Languages\\";
 	if (!GetLanguage().LoadFromSettings(languageDirectory, g_Data.iniFile))
 	{
 		WindowsTheme::ShowMessageBox(nullptr, L"Unable to load language file", L"Rainmeter", MB_ERROR);
 		return 1;
 	}
 
-	std::wstring layoutsPath = g_Data.settingsPath + L"Layouts\\";
+	UString layoutsPath = g_Data.settingsPath + L"Layouts\\";
 	if (_waccess_s(layoutsPath.c_str(), 0) != 0)
 	{
 		// Migrate Themes into Layouts for backwards compatibility and rename
 		// Rainmeter.thm to Rainmeter.ini and RainThemes.bmp to Wallpaper.bmp.
-		std::wstring themesPath = g_Data.settingsPath + L"Themes";
+		UString themesPath = g_Data.settingsPath + L"Themes";
 		if (_waccess_s(themesPath.c_str(), 0) == 0)
 		{
 			// Migrate Themes into Layouts for backwards compatibility and rename
@@ -131,20 +131,20 @@ EXTERN_C int SkinInstallerMain(LPWSTR lpCmdLine)
 						wcscmp(L".", fd.cFileName) != 0 &&
 						wcscmp(L"..", fd.cFileName) != 0)
 					{
-						std::wstring layoutFolder = layoutsPath + fd.cFileName;
+						UString layoutFolder = layoutsPath + fd.cFileName;
 						layoutFolder += L'\\';
 
-						std::wstring file = layoutFolder + L"Rainmeter.thm";
+						UString file = layoutFolder + L"Rainmeter.thm";
 						if (_waccess_s(file.c_str(), 0) == 0)
 						{
-							std::wstring newFile = layoutFolder + L"Rainmeter.ini";
+							UString newFile = layoutFolder + L"Rainmeter.ini";
 							MoveFile(file.c_str(), newFile.c_str());
 						}
 
 						file = layoutFolder + L"RainThemes.bmp";
 						if (_waccess_s(file.c_str(), 0) == 0)
 						{
-							std::wstring newFile = layoutFolder + L"Wallpaper.bmp";
+							UString newFile = layoutFolder + L"Wallpaper.bmp";
 							MoveFile(file.c_str(), newFile.c_str());
 						}
 					}
@@ -159,11 +159,11 @@ EXTERN_C int SkinInstallerMain(LPWSTR lpCmdLine)
 	if (_wcsnicmp(lpCmdLine, L"/LoadTheme ", 11) == 0)
 	{
 		// For backwards compatibility.
-		std::wstring args = L"!LoadLayout \"";
+		UString args = L"!LoadLayout \"";
 		args += &lpCmdLine[11];  // Skip "/LoadTheme ".
 		args += L'"';
 
-		std::wstring file = g_Data.programPath + L"Rainmeter.exe";
+		UString file = g_Data.programPath + L"Rainmeter.exe";
 		SHELLEXECUTEINFO si = { sizeof(SHELLEXECUTEINFO) };
 		si.fMask = SEE_MASK_UNICODE;
 		si.lpFile = file.c_str();

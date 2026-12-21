@@ -3,8 +3,7 @@
 #pragma once
 
 #include <windows.h>
-#include <string>
-#include <string_view>
+#include "../Common/String.h"
 #include "ConfigParser.h"
 #include "Group.h"
 #include "IniNameRegistry.h"
@@ -25,7 +24,7 @@ public:
 	virtual UINT GetBaseTypeID() = 0;
 
 	const WCHAR* GetName() const { return m_Name.c_str(); }
-	const std::wstring& GetOriginalName() const { return m_Name; }
+	const UString& GetOriginalName() const { return m_Name; }
 	IniSectionID GetSectionID() const { return m_ID; }
 
 	bool HasDynamicVariables() const { return m_DynamicVariables; }
@@ -37,7 +36,7 @@ public:
 	int GetUpdateCounter() const { return m_UpdateCounter; }
 	int GetUpdateDivider() const { return m_UpdateDivider; }
 
-	const std::wstring& GetOnUpdateAction() { return m_OnUpdateAction; }
+	const UString& GetOnUpdateAction() { return m_OnUpdateAction; }
 	void DoUpdateAction();
 
 	Skin* GetSkin() { return m_Skin; }
@@ -52,14 +51,14 @@ protected:
 
 	// Plugins may access this string through RmGetMeasureName(). This should never be modified to
 	// ensure thread-safety.
-	const std::wstring m_Name;
+	const UString m_Name;
 	const IniSectionID m_ID;
 
 	bool m_DynamicVariables;		// If true, the section contains dynamic variables
 	int m_UpdateDivider;			// Divider for the update
 	int m_UpdateCounter;			// Current update counter
 
-	std::wstring m_OnUpdateAction;
+	UString m_OnUpdateAction;
 
 	Skin* m_Skin;
 };

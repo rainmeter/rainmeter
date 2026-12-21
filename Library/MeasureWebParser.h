@@ -2,13 +2,14 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include "Net.h"
 
 struct ProxySetting
 {
-	std::wstring agent;
-	std::wstring server;
+	UString agent;
+	UString server;
 	HINTERNET handle;
 
 	ProxySetting() : handle() {}
@@ -25,14 +26,14 @@ public:
 
 	UINT GetTypeID() override { return TypeID<MeasureWebParser>(); }
 
-	std::optional<std::wstring_view> GetStringValue() override;
+	std::optional<UStringView> GetStringValue() override;
 
 	void AdvanceUpdateCounter(UINT count) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	void UpdateValue() override;
-	void Command(const std::wstring& command) override;
+	void Command(const UString& command) override;
 
 private:
 	void RequestRefetch();
@@ -47,11 +48,11 @@ private:
 	void HandleFetchResult(BYTE* data, DWORD dataSize, DWORD errorCode);
 
 	void StartDownloadTask();
-	void HandleDownloadResult(const std::wstring&, HRESULT result);
+	void HandleDownloadResult(const UString&, HRESULT result);
 
 	void ParseData(const BYTE* rawData, DWORD rawSize, bool utf16Data = false);
-	bool ParseRegExp(std::wstring_view data);
-	bool ParseJsonPointer(std::wstring_view data);
+	bool ParseRegExp(UStringView data);
+	bool ParseJsonPointer(UStringView data);
 
 	struct ReferenceMatch
 	{
@@ -63,19 +64,19 @@ private:
 	ReferenceMatch FindMeasureUrlReference(Measure* measure) const;
 
 	LocaleUtil::NumberFormat m_NumberFormat;
-	std::wstring m_Url;
-	std::wstring m_Expression;
-	std::wstring m_ResultString;
-	std::wstring m_ErrorString;
-	std::wstring m_FinishAction;
-	std::wstring m_OnRegExpErrAction;
-	std::wstring m_OnConnectErrAction;
-	std::wstring m_OnDownloadErrAction;
-	std::wstring m_DownloadFolder;
-	std::wstring m_DownloadFile;
-	std::wstring m_DownloadedFile;
-	std::wstring m_DebugFileLocation;
-	std::wstring m_Headers;
+	UString m_Url;
+	UString m_Expression;
+	UString m_ResultString;
+	UString m_ErrorString;
+	UString m_FinishAction;
+	UString m_OnRegExpErrAction;
+	UString m_OnConnectErrAction;
+	UString m_OnDownloadErrAction;
+	UString m_DownloadFolder;
+	UString m_DownloadFile;
+	UString m_DownloadedFile;
+	UString m_DebugFileLocation;
+	UString m_Headers;
 	std::unique_ptr<ProxySetting> m_Proxy;
 	ParseType m_ParseType;
 	int m_Codepage;

@@ -227,7 +227,7 @@ void MeasureRegistry::ReadOptions(ConfigParser::OptionReader& reader)
 
 // If the measured registry value is a string display it. Otherwise convert the
 // value to string as normal.
-std::optional<std::wstring_view> MeasureRegistry::GetStringValue()
+std::optional<UStringView> MeasureRegistry::GetStringValue()
 {
 	if (!m_StringValue.empty()) return CheckSubstitute(m_StringValue);
 	return std::nullopt;

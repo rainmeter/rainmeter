@@ -1,5 +1,6 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
+#include "String.h"
 #include "StringParser.h"
 #include "MathParser.h"
 #include "UnitTest.h"
@@ -332,9 +333,9 @@ public:
 	}
 
 private:
-	static void AssertValue(const WCHAR* expected, std::wstring_view actual)
+	static void AssertValue(const WCHAR* expected, UStringView actual)
 	{
-		Assert::AreEqual(expected, std::wstring(actual).c_str());
+		Assert::AreEqual(expected, UString(actual).c_str());
 	}
 
 	static void AssertHexByte(UINT expected, std::optional<UINT> actual)

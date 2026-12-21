@@ -23,7 +23,7 @@ bool IsSpace(WCHAR ch)
 	return ch == L' ' || ch == L'\t';
 }
 
-std::wstring Trim(const std::wstring& text)
+UString Trim(const UString& text)
 {
 	size_t start = 0;
 	while (start < text.size() && IsSpace(text[start])) ++start;
@@ -112,7 +112,7 @@ const OptionName c_Options[] =
 // what the box has always done with one: a size written as a formula Rainmeter cannot parse
 // collapses the box rather than quietly drawing it at some other size. The formula error reaches
 // the log either way, but a box that comes up wrong is what sends anyone looking for it.
-void ApplyOption(InputTextOptions& options, ConfigParser& parser, Option option, const std::wstring& value)
+void ApplyOption(InputTextOptions& options, ConfigParser& parser, Option option, const UString& value)
 {
 	switch (option)
 	{
@@ -166,7 +166,7 @@ void ApplyOption(InputTextOptions& options, ConfigParser& parser, Option option,
 
 	case Option::StringStyle:
 		{
-			const std::wstring style = Trim(value);
+			const UString style = Trim(value);
 			const bool boldItalic = _wcsicmp(style.c_str(), L"BOLDITALIC") == 0;
 			options.bold = boldItalic || _wcsicmp(style.c_str(), L"BOLD") == 0;
 			options.italic = boldItalic || _wcsicmp(style.c_str(), L"ITALIC") == 0;
@@ -175,7 +175,7 @@ void ApplyOption(InputTextOptions& options, ConfigParser& parser, Option option,
 
 	case Option::StringAlign:
 		{
-			const std::wstring align = Trim(value);
+			const UString align = Trim(value);
 			if (_wcsicmp(align.c_str(), L"CENTER") == 0) options.align = ES_CENTER;
 			else if (_wcsicmp(align.c_str(), L"RIGHT") == 0) options.align = ES_RIGHT;
 			else options.align = ES_LEFT;
@@ -202,7 +202,7 @@ void ApplyOption(InputTextOptions& options, ConfigParser& parser, Option option,
 		{
 			// Three states rather than two, so this one is read as written rather than as a
 			// number: anything that is neither is AUTO, and AUTO is the skin's own answer.
-			const std::wstring topMost = Trim(value);
+			const UString topMost = Trim(value);
 			if (topMost == L"1") options.topMost = true;
 			else if (topMost == L"0") options.topMost = false;
 			else options.topMost.reset();
@@ -213,20 +213,20 @@ void ApplyOption(InputTextOptions& options, ConfigParser& parser, Option option,
 
 // Where " Name=" starts in |line|, or npos. The leading space is what keeps a setting from being
 // found inside the bang it was written among.
-size_t TagLoc(const std::wstring& line, const WCHAR* name)
+size_t TagLoc(const UString& line, const WCHAR* name)
 {
-	std::wstring needle = L" ";
+	UString needle = L" ";
 	needle += name;
 	needle += L'=';
 
 	const size_t loc = StringUtil::CaseInsensitiveFind(line, needle);
-	return (loc == std::wstring::npos) ? std::wstring::npos : loc + 1;
+	return (loc == UString::npos) ? UString::npos : loc + 1;
 }
 
 // The value written at |loc|, which runs to the next space, or to the closing quote where it
 // opened with one. The quotes are left on: the caller has to know how much of the line the setting
 // took up in order to cut it back out.
-std::wstring TagData(const std::wstring& line, const WCHAR* name, size_t loc)
+UString TagData(const UString& line, const WCHAR* name, size_t loc)
 {
 	size_t i = loc + wcslen(name) + 1;
 
@@ -237,7 +237,7 @@ std::wstring TagData(const std::wstring& line, const WCHAR* name, size_t loc)
 		++i;
 	}
 
-	std::wstring data;
+	UString data;
 	for (; i < line.size(); ++i)
 	{
 		const WCHAR ch = line[i];
@@ -253,20 +253,20 @@ std::wstring TagData(const std::wstring& line, const WCHAR* name, size_t loc)
 
 // Takes the settings written among a Command line off it and into |options|, and hands back the
 // bang that is left standing.
-std::wstring ScanOverrides(ConfigParser& parser, std::wstring line, InputTextOptions& options)
+UString ScanOverrides(ConfigParser& parser, UString line, InputTextOptions& options)
 {
 	for (const OptionName& entry : c_Options)
 	{
 		const size_t loc = TagLoc(line, entry.name);
-		if (loc == std::wstring::npos) continue;
+		if (loc == UString::npos) continue;
 
-		const std::wstring tag = TagData(line, entry.name, loc);
+		const UString tag = TagData(line, entry.name, loc);
 
 		// Out goes " Name=Value", the space that found it included: what is left is the bang, and
 		// the settings are no part of what it does.
 		line.erase(loc - 1, 1 + wcslen(entry.name) + 1 + tag.size());
 
-		std::wstring value = tag;
+		UString value = tag;
 		if (value.size() >= 2 && value.front() == L'"') value = value.substr(1, value.size() - 2);
 
 		// The line itself is read with its section variables left alone, so that the bang keeps
@@ -296,12 +296,12 @@ private:
 	static LRESULT CALLBACK EditProc(HWND wnd, UINT msg, WPARAM wParam, LPARAM lParam,
 		UINT_PTR id, DWORD_PTR data);
 
-	static std::wstring GetControlText(HWND control);
+	static UString GetControlText(HWND control);
 
 	bool AcceptsChar(WCHAR ch) const;
 
 	void Complete();
-	std::optional<std::wstring> FinishClose();
+	std::optional<UString> FinishClose();
 	void RestoreSkinEnabledState();
 
 	std::shared_ptr<MeasureInputText*> m_Measure;
@@ -434,7 +434,7 @@ void MeasureInputText::InputBox::Abort()
 void MeasureInputText::InputBox::Complete()
 {
 	std::shared_ptr<MeasureInputText*> measureHandle = m_Measure;
-	std::optional<std::wstring> input = FinishClose();
+	std::optional<UString> input = FinishClose();
 	MeasureInputText* measure = measureHandle ? *measureHandle : nullptr;
 
 	if (measure && measure->m_Box.get() == this)
@@ -444,9 +444,9 @@ void MeasureInputText::InputBox::Complete()
 	}
 }
 
-std::optional<std::wstring> MeasureInputText::InputBox::FinishClose()
+std::optional<UString> MeasureInputText::InputBox::FinishClose()
 {
-	std::optional<std::wstring> input;
+	std::optional<UString> input;
 	if (m_Submitted)
 	{
 		// Trimmed, as the box has always trimmed it, so that a skin reading the text back does not
@@ -467,12 +467,12 @@ void MeasureInputText::InputBox::RestoreSkinEnabledState()
 	m_SkinDisabled = false;
 }
 
-std::wstring MeasureInputText::InputBox::GetControlText(HWND control)
+UString MeasureInputText::InputBox::GetControlText(HWND control)
 {
 	const int length = GetWindowTextLength(control);
-	if (length <= 0) return std::wstring();
+	if (length <= 0) return UString();
 
-	std::wstring text(length + 1, L'\0');
+	UString text(length + 1, L'\0');
 	const int copied = GetWindowText(control, text.data(), length + 1);
 	text.resize(copied);
 	return text;
@@ -673,7 +673,7 @@ bool MeasureInputText::InputBox::AcceptsChar(WCHAR ch) const
 	{
 		// One decimal point per field, counting the one already in it even where the selection
 		// about to be replaced is what holds it.
-		if (GetControlText(m_Edit).find(L'.') != std::wstring::npos) return false;
+		if (GetControlText(m_Edit).find(L'.') != UString::npos) return false;
 	}
 
 	if (ch == L'-')
@@ -719,12 +719,12 @@ void MeasureInputText::CloseBox()
 	if (m_Box) m_Box->Close(false);
 }
 
-std::optional<std::wstring_view> MeasureInputText::GetStringValue()
+std::optional<UStringView> MeasureInputText::GetStringValue()
 {
 	return CheckSubstitute(m_Input);
 }
 
-void MeasureInputText::Command(const std::wstring& command)
+void MeasureInputText::Command(const UString& command)
 {
 	// One box at a time: a second one over the same skin would be waiting for the same keyboard as
 	// the first, so a bang arriving while one is open is dropped rather than queued.
@@ -740,7 +740,7 @@ void MeasureInputText::Command(const std::wstring& command)
 		m_Options = InputTextOptions();
 		for (const OptionName& entry : c_Options)
 		{
-			const std::wstring value = reader.ReadString(entry.name, L"");
+			const UString value = reader.ReadString(entry.name, L"");
 			if (!value.empty()) ApplyOption(m_Options, parser, entry.option, value);
 		}
 
@@ -751,15 +751,15 @@ void MeasureInputText::Command(const std::wstring& command)
 	if (hasSteps) RunSteps();
 }
 
-bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const std::wstring& command)
+bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const UString& command)
 {
 	ConfigParser& parser = m_Skin->GetParser();
-	const std::wstring args = Trim(command);
+	const UString args = Trim(command);
 
 	// One word is the whole of the simple form, and the word names a variable: the box opens, and
 	// what is typed into it is what the variable is set to.
 	const size_t space = args.find(L' ');
-	if (space == std::wstring::npos)
+	if (space == UString::npos)
 	{
 		Step& step = m_Steps.emplace_back();
 		step.variable = args;
@@ -768,7 +768,7 @@ bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const std::
 		return true;
 	}
 
-	const std::wstring verb = args.substr(0, space);
+	const UString verb = args.substr(0, space);
 	if (_wcsicmp(verb.c_str(), L"ExecuteBatch") != 0)
 	{
 		LogWarningF(this, L"!CommandMeasure: Unknown command: %s", verb.c_str());
@@ -777,9 +777,9 @@ bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const std::
 
 	// ExecuteBatch [All|#|#-#]. A range that cannot be read is taken as All, which is what it has
 	// always fallen back to.
-	std::wstring range = args.substr(space + 1);
+	UString range = args.substr(space + 1);
 	const size_t rangeEnd = range.find(L' ');
-	if (rangeEnd != std::wstring::npos) range.erase(rangeEnd);
+	if (rangeEnd != UString::npos) range.erase(rangeEnd);
 	range = Trim(range);
 
 	int first = 1;
@@ -788,7 +788,7 @@ bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const std::
 	{
 		const size_t dash = range.find(L'-');
 		const int from = parser.ParseInt(range.substr(0, dash), 0);
-		const int to = (dash == std::wstring::npos) ? from : parser.ParseInt(range.substr(dash + 1), 0);
+		const int to = (dash == UString::npos) ? from : parser.ParseInt(range.substr(dash + 1), 0);
 		if (from > 0 && to > 0)
 		{
 			first = from;
@@ -798,15 +798,15 @@ bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const std::
 
 	for (int i = first; i <= last; ++i)
 	{
-		std::wstring name = L"Command";
-		name += std::to_wstring(i);
+		UString name = L"Command";
+		name += ToUString(i);
 		const auto& line = reader.ReadActionString(name);
 		if (line.empty()) break;
 
 		Step& step = m_Steps.emplace_back();
 		step.options = m_Options;
 		step.command = ScanOverrides(parser, line, step.options);
-		step.prompts = StringUtil::CaseInsensitiveFind(step.command, c_UserInputToken) != std::wstring::npos;
+		step.prompts = StringUtil::CaseInsensitiveFind(step.command, c_UserInputToken) != UString::npos;
 	}
 
 	return !m_Steps.empty();
@@ -839,7 +839,7 @@ void MeasureInputText::RunSteps()
 
 		// Taken out and stepped past before it runs, since neither the step nor the measure
 		// holding it is certain to be there afterwards.
-		const std::wstring command = step.command;
+		const UString command = step.command;
 		++m_StepIndex;
 
 		GetRainmeter().ExecuteCommand(command.c_str(), m_Skin);
@@ -849,7 +849,7 @@ void MeasureInputText::RunSteps()
 	EndRun(false);
 }
 
-void MeasureInputText::HandleInput(const std::optional<std::wstring>& input)
+void MeasureInputText::HandleInput(const std::optional<UString>& input)
 {
 	if (m_StepIndex >= m_Steps.size()) return;
 
@@ -872,9 +872,9 @@ void MeasureInputText::HandleInput(const std::optional<std::wstring>& input)
 	}
 	else
 	{
-		std::wstring command = step.command;
+		UString command = step.command;
 		auto tokenPos = StringUtil::CaseInsensitiveFind(command, c_UserInputToken);
-		if (tokenPos != std::wstring::npos) command.replace(tokenPos, wcslen(c_UserInputToken), m_Input);
+		if (tokenPos != UString::npos) command.replace(tokenPos, wcslen(c_UserInputToken), m_Input);
 		GetRainmeter().ExecuteCommand(command.c_str(), m_Skin);
 	}
 

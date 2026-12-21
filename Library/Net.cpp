@@ -14,7 +14,7 @@ enum class UrlComponent
 	ExtraInfo
 };
 
-void EncodeUrlComponent(std::wstring& url, UrlComponent component)
+void EncodeUrlComponent(UString& url, UrlComponent component)
 {
 	URL_COMPONENTS components = { 0 };
 	components.dwStructSize = sizeof(components);
@@ -41,7 +41,7 @@ namespace Net {
 // DownloadTask
 //
 
-DownloadTask* DownloadTask::Create(void* requestor, std::wstring url, std::wstring path, ResultCallback resultCallback)
+DownloadTask* DownloadTask::Create(void* requestor, UString url, UString path, ResultCallback resultCallback)
 {
 	auto* task = new DownloadTask(requestor, std::move(url), std::move(path), resultCallback);
 	if (!task->Start())
@@ -53,7 +53,7 @@ DownloadTask* DownloadTask::Create(void* requestor, std::wstring url, std::wstri
 	return task;
 }
 
-DownloadTask::DownloadTask(void* requestor, std::wstring url, std::wstring path, ResultCallback resultCallback) :
+DownloadTask::DownloadTask(void* requestor, UString url, UString path, ResultCallback resultCallback) :
 	AsyncTask(requestor),
 	m_Url(std::move(url)),
 	m_Path(std::move(path)),
@@ -87,7 +87,7 @@ void DownloadTask::FinishWorkOnMainThread()
 // FetchTask
 //
 
-FetchTask* FetchTask::Create(void* requestor, std::wstring url, std::wstring headers, HINTERNET internetHandle, DWORD internetFlags, ResultCallback resultCallback)
+FetchTask* FetchTask::Create(void* requestor, UString url, UString headers, HINTERNET internetHandle, DWORD internetFlags, ResultCallback resultCallback)
 {
 	auto* task = new FetchTask(requestor, std::move(url), std::move(headers), internetHandle, internetFlags, resultCallback);
 	if (!task->Start())
@@ -99,7 +99,7 @@ FetchTask* FetchTask::Create(void* requestor, std::wstring url, std::wstring hea
 	return task;
 }
 
-FetchTask::FetchTask(void* requestor, std::wstring url, std::wstring headers, HINTERNET internetHandle, DWORD internetFlags, ResultCallback resultCallback) :
+FetchTask::FetchTask(void* requestor, UString url, UString headers, HINTERNET internetHandle, DWORD internetFlags, ResultCallback resultCallback) :
 	AsyncTask(requestor),
 	m_Url(std::move(url)),
 	m_Headers(std::move(headers)),

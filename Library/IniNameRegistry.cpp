@@ -12,7 +12,7 @@ StringMap<IniSectionID> g_Sections;
 StringMap<IniOptionID> g_Options;
 
 template <typename ID>
-ID InternName(StringMap<ID>& names, std::wstring_view name)
+ID InternName(StringMap<ID>& names, UStringView name)
 {
 	auto iter = names.find(name);
 	if (iter != names.end()) return iter->second;
@@ -25,44 +25,44 @@ ID InternName(StringMap<ID>& names, std::wstring_view name)
 }
 
 template <typename ID>
-std::optional<ID> FindName(const StringMap<ID>& names, std::wstring_view name)
+std::optional<ID> FindName(const StringMap<ID>& names, UStringView name)
 {
 	auto iter = names.find(name);
 	return iter != names.end() ? std::optional<ID>(iter->second) : std::nullopt;
 }
 
-std::optional<std::wstring_view> NormalizeName(std::wstring_view name, WCHAR* buffer, size_t bufferCount)
+std::optional<UStringView> NormalizeName(UStringView name, WCHAR* buffer, size_t bufferCount)
 {
 	if (!StringUtil::ToUpperCase(name, buffer, bufferCount)) return std::nullopt;
-	return std::wstring_view(buffer, name.length());
+	return UStringView(buffer, name.length());
 }
 
 }  // namespace
 
 namespace IniNameRegistry {
 
-IniSectionID InternSection(std::wstring_view name)
+IniSectionID InternSection(UStringView name)
 {
 	WCHAR buffer[256];
 	const auto normalized = NormalizeName(name, buffer, _countof(buffer));
 	return normalized ? InternName(g_Sections, *normalized) : IniSectionID{};
 }
 
-IniOptionID InternOption(std::wstring_view name)
+IniOptionID InternOption(UStringView name)
 {
 	WCHAR buffer[256];
 	const auto normalized = NormalizeName(name, buffer, _countof(buffer));
 	return normalized ? InternName(g_Options, *normalized) : IniOptionID{};
 }
 
-std::optional<IniSectionID> FindSection(std::wstring_view name)
+std::optional<IniSectionID> FindSection(UStringView name)
 {
 	WCHAR buffer[256];
 	const auto normalized = NormalizeName(name, buffer, _countof(buffer));
 	return normalized ? FindName(g_Sections, *normalized) : std::nullopt;
 }
 
-std::optional<IniOptionID> FindOption(std::wstring_view name)
+std::optional<IniOptionID> FindOption(UStringView name)
 {
 	WCHAR buffer[256];
 	const auto normalized = NormalizeName(name, buffer, _countof(buffer));

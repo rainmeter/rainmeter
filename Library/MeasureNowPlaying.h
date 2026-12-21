@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 enum MeasureType;
@@ -21,9 +22,9 @@ public:
 
 	UINT GetTypeID() override { return TypeID<MeasureNowPlaying>(); }
 
-	std::optional<std::wstring_view> GetStringValue() override;
+	std::optional<UStringView> GetStringValue() override;
 
-	void Command(const std::wstring& command) override;
+	void Command(const UString& command) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;

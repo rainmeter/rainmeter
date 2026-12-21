@@ -159,7 +159,7 @@ INT_PTR DialogAbout::OnCommand(WPARAM wParam, LPARAM lParam)
 				GetRainmeter().GetBuildTime().c_str(),
 				GetRainmeter().GetBuildHash().c_str());
 
-			std::wstring text(tmpSz, len);
+			UString text(tmpSz, len);
 
 			_snwprintf_s(
 				tmpSz,
@@ -198,7 +198,7 @@ INT_PTR DialogAbout::OnNotify(WPARAM wParam, LPARAM lParam)
 	case NM_CLICK:
 		if (nm->idFrom == Id_BuildLink)
 		{
-			std::wstring hashLink = L"https://github.com/rainmeter/rainmeter/commit/" + GetRainmeter().GetBuildHash();
+			UString hashLink = L"https://github.com/rainmeter/rainmeter/commit/" + GetRainmeter().GetBuildHash();
 			CommandHandler::RunFile(hashLink);
 		}
 		else if (nm->idFrom == Id_HomeLink)

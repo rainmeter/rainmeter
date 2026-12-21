@@ -7,7 +7,7 @@
 #include "Measure.h"
 #include <memory>
 #include <optional>
-#include <string_view>
+#include "../Common/String.h"
 
 // Shared base for String, which formats a measure's value, and TextEdit, which lets the user
 // edit the text. Holds the font and case options common to both and the drawing built on them, but
@@ -31,8 +31,8 @@ public:
 	void SetNeedsTextMeasurement() { m_NeedsTextMeasurement = true; }
 
 	// The text before any of String's formatting. For TextEdit this is what the user typed.
-	const std::wstring& GetText() const { return m_Text; }
-	virtual void SetText(std::wstring_view text) { m_Text = text; }
+	const UString& GetText() const { return m_Text; }
+	virtual void SetText(UStringView text) { m_Text = text; }
 
 	static void InitializeStatic();
 	static void FinalizeStatic();
@@ -78,8 +78,8 @@ protected:
 	// offsets into the text survive them, which is what lets TextEdit convert what it edits rather
 	// than only what it draws. Left to the subclass to call: String converts the finished m_String,
 	// TextEdit the text itself.
-	void ApplyCase(std::wstring& text, TEXTCASE textCase) const;
-	void ApplyCase(std::wstring& text) const { ApplyCase(text, m_Case); }
+	void ApplyCase(UString& text, TEXTCASE textCase) const;
+	void ApplyCase(UString& text) const { ApplyCase(text, m_Case); }
 
 	// Returns |defaultCase| when the option is unset, and logs an unrecognised value.
 	TEXTCASE ReadStringCase(ConfigParser::OptionReader& reader, const WCHAR* option, TEXTCASE defaultCase);
@@ -90,12 +90,12 @@ protected:
 	// The bounds m_String needs, or nothing when it cannot be measured. Also decides, for CLIP_AUTO,
 	// whether the text needs clipping. |str| and |format| override what is measured, so a subclass
 	// can size itself from a second piece of text through the same rules.
-	std::optional<Gfx::Rect> MeasureStringBounds(Gfx::Canvas& canvas, const std::wstring* str = nullptr, Gfx::TextFormat* format = nullptr);
+	std::optional<Gfx::Rect> MeasureStringBounds(Gfx::Canvas& canvas, const UString* str = nullptr, Gfx::TextFormat* format = nullptr);
 
 	// Draws m_String. |str|, |format| and |color| override what is drawn, so a subclass can render a
 	// second piece of text through the same layout and clipping rules. Measure first: what is drawn
 	// is laid out in the meter's rect, which auto-sizing takes from MeasureStringBounds().
-	bool DrawString(Gfx::Canvas& canvas, const std::wstring* str = nullptr, Gfx::TextFormat* format = nullptr, const Gfx::Color* color = nullptr);
+	bool DrawString(Gfx::Canvas& canvas, const UString* str = nullptr, Gfx::TextFormat* format = nullptr, const Gfx::Color* color = nullptr);
 
 	// Anything that hit-tests the layout has to go through this too, or what it measures is not
 	// what is on screen.
@@ -126,12 +126,12 @@ protected:
 
 	// Recomputes whichever of m_W/m_H is not fixed by an option. |false| when the text could not
 	// be measured.
-	bool UpdateAutoSize(const std::wstring* str = nullptr, Gfx::TextFormat* format = nullptr);
+	bool UpdateAutoSize(const UString* str = nullptr, Gfx::TextFormat* format = nullptr);
 
 	Gfx::Color m_Color;
 	Gfx::Color m_EffectColor;
-	std::wstring m_Text;
-	std::wstring m_FontFace;
+	UString m_Text;
+	UString m_FontFace;
 	TEXTSTYLE m_Style;
 	TEXTEFFECT m_Effect;
 	FLOAT m_FontSize;
@@ -151,5 +151,5 @@ protected:
 	// The text as drawn. String rewrites it from m_Text and its formatting options; TextEdit
 	// keeps it the same length as m_Text - identical to it, or a mask of it - so that a caret
 	// offset is also an offset into the edited text.
-	std::wstring m_String;
+	UString m_String;
 };

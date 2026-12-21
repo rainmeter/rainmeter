@@ -117,7 +117,7 @@ void MeasureLoop::Reset()
 	}
 }
 
-void MeasureLoop::Command(const std::wstring& command)
+void MeasureLoop::Command(const UString& command)
 {
 	if (_wcsicmp(command.c_str(), L"Reset") == 0)
 	{

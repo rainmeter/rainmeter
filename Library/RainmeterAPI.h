@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include <stdint.h>
 
 #ifdef LIBRARY_EXPORTS
@@ -191,7 +192,7 @@ LIBRARY_EXPORT LPCWSTR __stdcall RmReplaceVariables(void* rm, LPCWSTR str);
 /// <code>
 /// PLUGIN_EXPORT void Reload(void* data, void* rm, double* maxValue)
 /// {
-/// 	std::wstring somePath = L"..\\SomeFolder";
+/// 	UString somePath = L"..\\SomeFolder";
 /// 	LPCWSTR path = RmPathToAbsolute(rm, somePath.c_str());
 /// }
 /// </code>
@@ -282,7 +283,7 @@ LIBRARY_EXPORT void __stdcall RmLog(void* rm, int level, LPCWSTR message);
 /// <returns>No return type</returns>
 /// <example>
 /// <code>
-/// std::wstring notice = L"notice";
+/// UString notice = L"notice";
 /// RmLogF(rm, LOG_NOTICE, L"I am a '%s' log message with a source", notice.c_str());
 /// </code>
 /// </example>

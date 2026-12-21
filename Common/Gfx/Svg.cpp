@@ -34,7 +34,7 @@ void SetAttributeRecursive(ID2D1SvgElement* element, const WCHAR* attribute, con
 
 namespace Gfx {
 
-Svg::Svg(const std::wstring& source) :
+Svg::Svg(const UString& source) :
 	m_Source(source),
 	m_InlineData(IsInlineData(source)),
 	m_Size(Gfx::Size(0.0f, 0.0f))
@@ -83,7 +83,7 @@ HRESULT Svg::Load(const Canvas& canvas)
 	return hr;
 }
 
-HRESULT Svg::SetAttribute(const std::wstring& selector, const std::wstring& attribute, const std::wstring& value)
+HRESULT Svg::SetAttribute(const UString& selector, const UString& attribute, const UString& value)
 {
 	if (!m_Document || selector.empty() || attribute.empty()) return E_INVALIDARG;
 

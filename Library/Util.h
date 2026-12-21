@@ -4,7 +4,7 @@
 
 #include <windows.h>
 #include <comdef.h>
-#include <string>
+#include "../Common/String.h"
 #include "../Common/StringUtil.h"
 
 UINT GetUniqueID();
@@ -13,7 +13,7 @@ template <typename T>
 UINT TypeID() { static UINT id = GetUniqueID(); return id; }
 
 const WCHAR* GetString(UINT id);
-std::wstring GetFormattedString(UINT id, ...);
+UString GetFormattedString(UINT id, ...);
 
 HICON GetIcon(UINT id, bool large = false);
 HICON GetIconBySize(UINT id, int size);

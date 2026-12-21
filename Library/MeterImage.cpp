@@ -50,7 +50,7 @@ void MeterImage::InvalidateDeviceResources()
 	m_MaskImage.InvalidateDeviceResources();
 }
 
-void MeterImage::LoadImage(const std::wstring& imageName, bool bLoadAlways)
+void MeterImage::LoadImage(const UString& imageName, bool bLoadAlways)
 {
 	m_Image.LoadImage(imageName);
 
@@ -112,7 +112,7 @@ void MeterImage::ReadOptions(ConfigParser::OptionReader& reader)
 	static const RECT defMargins = { 0 };
 	m_ScaleMargins = reader.ReadRECT<"ScaleMargins">(defMargins);
 
-	std::wstring path;
+	UString path;
 	if (m_Skin->GetSyntaxVersion() < 2)
 	{
 		path = reader.ReadString<"Path">(L"");
@@ -138,7 +138,7 @@ bool MeterImage::Update()
 		if (!m_Measures.empty() || m_DynamicVariables)
 		{
 			// Store the current values so we know if the image needs to be updated
-			std::wstring oldResult = m_ImageNameResult;
+			UString oldResult = m_ImageNameResult;
 
 			if (!m_Measures.empty())  // read from the measures
 			{

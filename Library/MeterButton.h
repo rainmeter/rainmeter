@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "../Common/Gfx/Types.h"
 #include "Meter.h"
 #include "GeneralImage.h"
@@ -42,10 +43,10 @@ protected:
 
 private:
 	GeneralImage m_Image;
-	std::wstring m_ImageName;
+	UString m_ImageName;
 
 	Gfx::Rect m_BitmapsRects[BUTTON_FRAMES];	// Cached bitmaps
-	std::wstring m_Command;
+	UString m_Command;
 	int m_State;
 	bool m_Clicked;
 	bool m_Focus;

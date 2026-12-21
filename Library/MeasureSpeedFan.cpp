@@ -36,12 +36,12 @@ void MeasureSpeedFan::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	const std::wstring type = reader.ReadString<"SpeedFanType">(L"TEMPERATURE");
+	const UString type = reader.ReadString<"SpeedFanType">(L"TEMPERATURE");
 	if (_wcsicmp(L"TEMPERATURE", type.c_str()) == 0)
 	{
 		m_Type = SensorType::Temperature;
 
-		const std::wstring scale = reader.ReadString<"SpeedFanScale">(L"C");
+		const UString scale = reader.ReadString<"SpeedFanScale">(L"C");
 		if (_wcsicmp(L"C", scale.c_str()) == 0)
 		{
 			m_Scale = ScaleType::Celsius;

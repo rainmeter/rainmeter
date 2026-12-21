@@ -7,8 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
-#include <string>
-#include <string_view>
+#include "../Common/String.h"
 
 struct IniSectionID
 {
@@ -54,7 +53,7 @@ struct FixedWString
 		}
 	}
 
-	constexpr std::wstring_view View() const { return std::wstring_view(value, N - 1); }
+	constexpr UStringView View() const { return UStringView(value, N - 1); }
 };
 
 namespace std {
@@ -75,8 +74,8 @@ struct hash<IniOptionID>
 
 namespace IniNameRegistry {
 
-IniSectionID InternSection(std::wstring_view name);
-IniOptionID InternOption(std::wstring_view name);
+IniSectionID InternSection(UStringView name);
+IniOptionID InternOption(UStringView name);
 
 // These overloads cache the ID because the name is fixed at compile time.
 template<FixedWString Name>
@@ -93,7 +92,7 @@ IniOptionID InternOption()
 	return id;
 }
 
-std::optional<IniSectionID> FindSection(std::wstring_view name);
-std::optional<IniOptionID> FindOption(std::wstring_view name);
+std::optional<IniSectionID> FindSection(UStringView name);
+std::optional<IniOptionID> FindOption(UStringView name);
 
 }  // namespace IniNameRegistry

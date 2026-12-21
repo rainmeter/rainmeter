@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "../Common/Gfx/Types.h"
 #include "Measure.h"
 #include "Mouse.h"
@@ -28,24 +29,24 @@ public:
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	void UpdateValue() override {}
-	void Command(const std::wstring& command) override;
+	void Command(const UString& command) override;
 
 private:
 	void StartCapture();
 	void StopCapture();
 	bool IsActive();
 	bool ShouldRunMoveAction();
-	void ReplaceMouseVariables(std::wstring& result, POINT screenPos) const;
+	void ReplaceMouseVariables(UString& result, POINT screenPos) const;
 
 	Mouse m_Mouse;
 	MOUSECURSOR m_CaptureOverlayCursor = MOUSECURSOR_ARROW;
 	Gfx::Color m_CaptureOverlayColor;
-	std::wstring m_MouseMoveAction;
-	std::wstring m_LeftDragAction;
-	std::wstring m_MiddleDragAction;
-	std::wstring m_RightDragAction;
-	std::wstring m_X1DragAction;
-	std::wstring m_X2DragAction;
+	UString m_MouseMoveAction;
+	UString m_LeftDragAction;
+	UString m_MiddleDragAction;
+	UString m_RightDragAction;
+	UString m_X1DragAction;
+	UString m_X2DragAction;
 
 	bool m_RelativeToSkin;
 	bool m_RequireDragging;

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../../Common/String.h"
 #include "taglib\fileref.h"
 #include "taglib\tag.h"
 #include "Cover.h"
@@ -65,7 +66,7 @@ public:
 	virtual void SetVolume(int volume) {}			// volume: 0 - 100
 	virtual void SetShuffle(bool state) {}			// state: off = 0, on = 1
 	virtual void SetRepeat(bool state) {}			// state: off = 0, on = 1
-	virtual void OpenPlayer(std::wstring& path) {}
+	virtual void OpenPlayer(UString& path) {}
 	virtual void ClosePlayer() {}
 
 	INT GetMeasures() const { return m_Measures; }
@@ -95,18 +96,18 @@ protected:
 	UINT m_InstanceCount;
 	UINT m_UpdateCount;
 	UINT m_TrackCount;
-	std::wstring m_TempCoverPath;
+	UString m_TempCoverPath;
 
 	INT m_Measures;
 
 	StateType m_State;
-	std::wstring m_Artist;
-	std::wstring m_Title;
-	std::wstring m_Album;
-	std::wstring m_Genre;
-	std::wstring m_Lyrics;
-	std::wstring m_CoverPath;		// Path to cover art image
-	std::wstring m_FilePath;		// Path to playing file
+	UString m_Artist;
+	UString m_Title;
+	UString m_Album;
+	UString m_Genre;
+	UString m_Lyrics;
+	UString m_CoverPath;		// Path to cover art image
+	UString m_FilePath;		// Path to playing file
 	UINT m_Duration;				// Track duration in seconds
 	UINT m_Position;				// Current position in seconds
 	UINT m_Rating;					// Track rating from 0 to 100

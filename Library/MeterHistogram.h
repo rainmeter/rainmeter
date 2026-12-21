@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "../Common/Gfx/Types.h"
 #include "Meter.h"
 #include "GeneralImage.h"
@@ -40,9 +41,9 @@ private:
 	bool m_Autoscale;
 	bool m_Flip;
 
-	std::wstring m_PrimaryImageName;
-	std::wstring m_SecondaryImageName;
-	std::wstring m_OverlapImageName;
+	UString m_PrimaryImageName;
+	UString m_SecondaryImageName;
+	UString m_OverlapImageName;
 
 	GeneralImage m_PrimaryImage;
 	GeneralImage m_SecondaryImage;

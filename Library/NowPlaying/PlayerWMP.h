@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../../Common/String.h"
 #include "Player.h"
 #include <wmp.h>
 #include <wrl/client.h>
@@ -23,7 +24,7 @@ public:
 	virtual void SetPosition(int position);
 	virtual void SetRating(int rating);
 	virtual void SetVolume(int volume);
-	virtual void OpenPlayer(std::wstring& path);
+	virtual void OpenPlayer(UString& path);
 	virtual void ClosePlayer();
 
 protected:

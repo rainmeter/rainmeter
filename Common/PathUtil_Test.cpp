@@ -1,5 +1,6 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
+#include "String.h"
 #include "PathUtil.h"
 #include "UnitTest.h"
 #include <Shlobj.h>
@@ -40,15 +41,15 @@ public:
 
 	TEST_METHOD(TestAppendBackslashIfMissing)
 	{
-		std::wstring path;
+		UString path;
 		AppendBackslashIfMissing(path);
 		Assert::IsTrue(path.empty());
 
-		std::wstring path2 = L"C:\\test";
+		UString path2 = L"C:\\test";
 		AppendBackslashIfMissing(path2);
 		Assert::IsTrue(path2 == L"C:\\test\\");
 
-		std::wstring path3 = L"C:\\test\\";
+		UString path3 = L"C:\\test\\";
 		AppendBackslashIfMissing(path3);
 		Assert::IsTrue(path3 == L"C:\\test\\");
 	}
@@ -80,17 +81,17 @@ public:
 		WCHAR windirPath[MAX_PATH];
 		ExpandEnvironmentStrings(L"%WINDIR%", windirPath, MAX_PATH);
 
-		std::wstring test = L"%APPDATA%";
+		UString test = L"%APPDATA%";
 		PathUtil::ExpandEnvironmentVariables(test);
 		Assert::IsTrue(test == appdataPath);
 
-		std::wstring test2 = L"%APPDATA%%WINDIR%";
+		UString test2 = L"%APPDATA%%WINDIR%";
 		PathUtil::ExpandEnvironmentVariables(test2);
-		Assert::IsTrue(test2 == ((std::wstring)appdataPath + windirPath));
+		Assert::IsTrue(test2 == ((UString)appdataPath + windirPath));
 
-		std::wstring test3 = L"%APPDATA%%WINDIR%%APPDATA%";
+		UString test3 = L"%APPDATA%%WINDIR%%APPDATA%";
 		PathUtil::ExpandEnvironmentVariables(test3);
-		Assert::IsTrue(test3 == ((std::wstring)appdataPath + windirPath + appdataPath));
+		Assert::IsTrue(test3 == ((UString)appdataPath + windirPath + appdataPath));
 	}
 };
 

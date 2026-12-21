@@ -43,7 +43,7 @@ DialogInstall::DialogInstall(const WCHAR* file) : Dialog(),
 	m_SystemFonts(false),
 	m_ArchivePlugins()
 {
-	std::wstring settingsFile = g_Data.settingsPath;
+	UString settingsFile = g_Data.settingsPath;
 	settingsFile += L"\\Rainmeter.data";
 	m_ArchivePlugins = IniFile::ReadIntKey(settingsFile, L"SkinInstaller", L"ArchivePlugins", 1) != 0;
 }
@@ -69,7 +69,7 @@ void DialogInstall::Create(HINSTANCE hInstance, LPWSTR lpCmdLine)
 	(void)hInstance;
 
 	// Prompt to select .rmskin file if needed
-	std::optional<std::wstring> selectedFile;
+	std::optional<UString> selectedFile;
 	if (!*lpCmdLine)
 	{
 		const COMDLG_FILTERSPEC filters[] = { { GetString(IDS_SkinFileRmskin), L"*.rmskin;*.zip" } };
@@ -305,7 +305,7 @@ INT_PTR DialogInstall::OnNotify(WPARAM wParam, LPARAM lParam)
 	return TRUE;
 }
 
-bool DialogInstall::ExtractCurrentFile(const std::wstring& fileName)
+bool DialogInstall::ExtractCurrentFile(const UString& fileName)
 {
 	// Some archives don't explicity list directories, so create them recursively
 	if (!CreateDirectoryRecursive(fileName))
@@ -401,7 +401,7 @@ bool DialogInstall::ReadPackage()
 	// Get temporary file to extract the options file and header bitmap
 	GetTempPath(MAX_PATH, buffer);
 	GetTempFileName(buffer, L"dat", 0, buffer);
-	std::wstring tempFile = buffer;
+	UString tempFile = buffer;
 	const WCHAR* tempFileSz = tempFile.c_str();
 
 	// Helper to sets buffer with current file name
@@ -511,7 +511,7 @@ bool DialogInstall::ReadPackage()
 		if (pos)
 		{
 			// Component with subfolders
-			const std::wstring item(path, pos - path);
+			const UString item(path, pos - path);
 			const WCHAR* itemSz = item.c_str();
 
 			if (_wcsicmp(component, L"Skins") == 0 &&
@@ -536,7 +536,7 @@ bool DialogInstall::ReadPackage()
 				_wcsicmp(extension, L".dll") == 0 &&
 				!wcschr(pos + 1, L'\\'))
 			{
-				const std::wstring plugin(pos + 1);
+				const UString plugin(pos + 1);
 				if (!IsIgnoredPlugin(plugin.c_str()))
 				{
 					m_PackagePlugins.insert(plugin);
@@ -546,7 +546,7 @@ bool DialogInstall::ReadPackage()
 		else
 		{
 			// Component with subfiles
-			const std::wstring item = path;
+			const UString item = path;
 			const WCHAR* itemSz = item.c_str();
 
 			if (_wcsicmp(component, L"Fonts") == 0 &&
@@ -591,14 +591,14 @@ bool DialogInstall::ReadOptions(const WCHAR* file)
 
 	m_MergeSkins = options.GetIntKey(newFormat ? L"MergeSkins" : L"Merge", 0) != 0;
 
-	const std::wstring variableFiles = options.GetKey(newFormat ? L"VariableFiles" : L"KeepVar", L"");
+	const UString variableFiles = options.GetKey(newFormat ? L"VariableFiles" : L"KeepVar", L"");
 	m_VariablesFiles = Tokenize(variableFiles, L"|");
 
-	const std::wstring minimumRainmeter = options.GetKey(newFormat ? L"MinimumRainmeter" : L"MinRainmeterVer", L"");
+	const UString minimumRainmeter = options.GetKey(newFormat ? L"MinimumRainmeter" : L"MinRainmeterVer", L"");
 	if (!minimumRainmeter.empty())
 	{
-		std::wstring rainmeterDll = g_Data.programPath + L"Rainmeter.dll";
-		std::wstring rainmeterVersion = GetFileVersionString(rainmeterDll.c_str());
+		UString rainmeterDll = g_Data.programPath + L"Rainmeter.dll";
+		UString rainmeterVersion = GetFileVersionString(rainmeterDll.c_str());
 		if (CompareVersions(minimumRainmeter, rainmeterVersion) == 1)
 		{
 			m_ErrorMessage = GetFormattedString(IDS_MinimumRainmeterRequired, minimumRainmeter.c_str());
@@ -606,12 +606,12 @@ bool DialogInstall::ReadOptions(const WCHAR* file)
 		}
 	}
 
-	const std::wstring loadType = options.GetKey(newFormat ? L"LoadType" : L"LaunchType", L"");
+	const UString loadType = options.GetKey(newFormat ? L"LoadType" : L"LaunchType", L"");
 	if (!loadType.empty())
 	{
 		bool loadSkin = _wcsicmp(loadType.c_str(), newFormat ? L"Skin" : L"Load") == 0;
 
-		const std::wstring load = options.GetKey(newFormat ? L"Load" : L"LaunchCommand", L"");
+		const UString load = options.GetKey(newFormat ? L"Load" : L"LaunchCommand", L"");
 		if (loadSkin)
 		{
 			if (newFormat)
@@ -631,7 +631,7 @@ bool DialogInstall::ReadOptions(const WCHAR* file)
 
 	if (newFormat)
 	{
-		const std::wstring minimumWindows = options.GetKey(L"MinimumWindows", L"");
+		const UString minimumWindows = options.GetKey(L"MinimumWindows", L"");
 		if (!minimumWindows.empty() && CompareVersions(minimumWindows, GetWindowsVersionString()) == 1)
 		{
 			m_ErrorMessage = GetString(IDS_UnsupportedWindowsPackage);
@@ -649,7 +649,7 @@ bool DialogInstall::InstallPackage()
 		// Move skins into backup folder
 		for (auto iter = m_PackageSkins.cbegin(); iter != m_PackageSkins.cend(); ++iter)
 		{
-			std::wstring from = g_Data.skinsPath + *iter;
+			UString from = g_Data.skinsPath + *iter;
 			if (_waccess_s(from.c_str(), 0) != 0)
 			{
 				continue;
@@ -673,7 +673,7 @@ bool DialogInstall::InstallPackage()
 			}
 			else
 			{
-				std::wstring to = g_Data.skinsPath + L"@Backup\\";
+				UString to = g_Data.skinsPath + L"@Backup\\";
 				CreateDirectory(to.c_str(), nullptr);
 
 				// Delete current backup
@@ -739,21 +739,21 @@ bool DialogInstall::InstallPackage()
 		}
 
 		bool error = false;
-		std::wstring targetPath;
+		UString targetPath;
 
 		WCHAR* pos = wcschr(path, L'\\');
 		WCHAR* extension = PathFindExtension(pos ? pos : path);
 		if (pos)
 		{
-			const std::wstring item(path, pos - path);
+			const UString item(path, pos - path);
 
 			if (_wcsicmp(component, L"Plugins") == 0 &&
 				m_ArchivePlugins &&
 				_wcsicmp(extension, L".dll") == 0 &&
 				!wcschr(pos + 1, L'\\'))
 			{
-				std::wstring plugin(pos + 1);
-				const std::wstring folder(path, pos - path);
+				UString plugin(pos + 1);
+				const UString folder(path, pos - path);
 				ArchivePlugin(folder, plugin);
 			}
 
@@ -774,7 +774,7 @@ bool DialogInstall::InstallPackage()
 				_wcsicmp(extension, L".dll") == 0 &&
 				!wcschr(pos + 1, L'\\'))
 			{
-				const std::wstring plugin(pos + 1);
+				const UString plugin(pos + 1);
 				if (m_PackagePlugins.find(plugin) != m_PackagePlugins.end())
 				{
 					path = pos + 1;
@@ -878,7 +878,7 @@ void DialogInstall::BeginInstall()
 		{
 			ListView_GetItem(item, &lvi);
 
-			std::set<std::wstring>* component = nullptr;
+			std::set<UString>* component = nullptr;
 			switch (lvi.iGroupId)
 			{
 			case 0: component = &m_PackageSkins;   break;
@@ -890,7 +890,7 @@ void DialogInstall::BeginInstall()
 			BOOL checked = ListView_GetCheckState(item, lvi.iItem);
 			if (component && !checked)
 			{
-				component->erase(*(std::wstring*)lvi.lParam);
+				component->erase(*(UString*)lvi.lParam);
 			}
 		}
 	}
@@ -950,12 +950,12 @@ void DialogInstall::KeepVariables()
 {
 	for (const auto& file : m_VariablesFiles)
 	{
-		std::wstring fromPath = g_Data.skinsPath + L"@Backup\\";
+		UString fromPath = g_Data.skinsPath + L"@Backup\\";
 		fromPath.append(file);
-		std::wstring toPath = g_Data.skinsPath + file;
+		UString toPath = g_Data.skinsPath + file;
 
-		StringMap<std::wstring> fromVariables;
-		StringMap<std::wstring> toVariables;
+		StringMap<UString> fromVariables;
+		StringMap<UString> toVariables;
 
 		if (_waccess_s(fromPath.c_str(), 0) != 0 || _waccess_s(toPath.c_str(), 0) != 0) continue;	// Both files need to exist
 
@@ -984,16 +984,16 @@ void DialogInstall::KeepVariables()
 	}
 }
 
-void DialogInstall::ArchivePlugin(const std::wstring& folder, const std::wstring& name)
+void DialogInstall::ArchivePlugin(const UString& folder, const UString& name)
 {
 	// Extract name without ".dll" extension
 	size_t pos = name.rfind(L'.');
-	if (pos == std::wstring::npos) return;
+	if (pos == UString::npos) return;
 
-	std::wstring finalName = name.substr(0, pos);
+	UString finalName = name.substr(0, pos);
 	if (finalName.empty()) return;
 
-	std::wstring finalPath = g_Data.skinsPath + L"@Vault\\Plugins\\";
+	UString finalPath = g_Data.skinsPath + L"@Vault\\Plugins\\";
 	finalPath += finalName + L'\\';
 
 	WCHAR tempFolder[MAX_PATH] = { 0 };
@@ -1032,12 +1032,12 @@ void DialogInstall::ArchivePlugin(const std::wstring& folder, const std::wstring
 		System::RemoveFolder(tempFolder);
 	}
 
-	std::wstring plugin = tempFolder;
+	UString plugin = tempFolder;
 	plugin += name;
 
 	if (ExtractCurrentFile(plugin))
 	{
-		const std::wstring version = GetFileVersionString(plugin.c_str());
+		const UString version = GetFileVersionString(plugin.c_str());
 		if (!version.empty())
 		{
 			finalPath += version + L'\\';
@@ -1056,8 +1056,8 @@ void DialogInstall::LaunchRainmeter()
 	// Execute Rainmeter and wait until it is ready to process messages
 	// Note: There may be a small delay between the time Rainmeter restarts,
 	// and any skins from the rmskin get loaded (if selected).
-	std::wstring rainmeterExe = g_Data.programPath + L"Rainmeter.exe";
-	std::wstring args;
+	UString rainmeterExe = g_Data.programPath + L"Rainmeter.exe";
+	UString args;
 	if (!m_LoadLayout.empty())
 	{
 		args += L"!LoadLayout \"";
@@ -1083,13 +1083,13 @@ void DialogInstall::LaunchRainmeter()
 	if (!m_LoadSkins.empty())
 	{
 		size_t pos = 0;
-		std::wstring bang;
+		UString bang;
 
 		for (size_t i = 0, isize = m_LoadSkins.size(); i < isize; ++i)
 		{
-			const std::wstring& skinName = m_LoadSkins[i];
+			const UString& skinName = m_LoadSkins[i];
 			pos = skinName.find_last_of(L"\\");
-			if (pos != std::wstring::npos)
+			if (pos != UString::npos)
 			{
 				// Append with [!ActivateConfig "Config" "File.ini"]
 				bang += L"[!ActivateConfig \"";
@@ -1198,22 +1198,22 @@ bool DialogInstall::IsIgnoredPlugin(const WCHAR* name)
 	return IsIgnoredName(name, s_Plugins, _countof(s_Plugins));
 }
 
-std::vector<std::wstring> DialogInstall::Tokenize(const std::wstring& str, const std::wstring& delimiters)
+std::vector<UString> DialogInstall::Tokenize(const UString& str, const UString& delimiters)
 {
 	// Modified from http://www.digitalpeer.com/id/simple
-	std::vector<std::wstring> tokens;
-	std::wstring::size_type lastPos = str.find_first_not_of(delimiters, 0);	// Skip delimiters at beginning
-	std::wstring::size_type pos = str.find_first_of(delimiters, lastPos);	// Find first "non-delimiter"
+	std::vector<UString> tokens;
+	UString::size_type lastPos = str.find_first_not_of(delimiters, 0);	// Skip delimiters at beginning
+	UString::size_type pos = str.find_first_of(delimiters, lastPos);	// Find first "non-delimiter"
 
-	while (std::wstring::npos != pos || std::wstring::npos != lastPos)
+	while (UString::npos != pos || UString::npos != lastPos)
 	{
-		std::wstring tmpStr = str.substr(lastPos, pos - lastPos);
-		std::wstring::size_type tmpPos = tmpStr.find_first_not_of(L" \t");
-		if (tmpPos != std::wstring::npos)
+		UString tmpStr = str.substr(lastPos, pos - lastPos);
+		UString::size_type tmpPos = tmpStr.find_first_not_of(L" \t");
+		if (tmpPos != UString::npos)
 		{
 			tmpStr.erase(0, tmpPos);
 			tmpPos = tmpStr.find_last_not_of(L" \t");
-			if (tmpPos != std::wstring::npos)
+			if (tmpPos != UString::npos)
 			{
 				tmpStr.resize(tmpPos + 1);
 			}
@@ -1231,14 +1231,14 @@ std::vector<std::wstring> DialogInstall::Tokenize(const std::wstring& str, const
 }
 
 // Compares two version strings. Returns 0 if equal, 1 if A > B and -1 if A < B.
-int DialogInstall::CompareVersions(const std::wstring& strA, const std::wstring& strB)
+int DialogInstall::CompareVersions(const UString& strA, const UString& strB)
 {
 	if (strA.empty() && strB.empty()) return 0;
 	if (strA.empty()) return -1;
 	if (strB.empty()) return 1;
 
-	std::vector<std::wstring> arrayA = Tokenize(strA, L".");
-	std::vector<std::wstring> arrayB = Tokenize(strB, L".");
+	std::vector<UString> arrayA = Tokenize(strA, L".");
+	std::vector<UString> arrayB = Tokenize(strB, L".");
 
 	size_t len = std::max(arrayA.size(), arrayB.size());
 	for (size_t i = 0; i < len; ++i)
@@ -1261,15 +1261,15 @@ int DialogInstall::CompareVersions(const std::wstring& strA, const std::wstring&
 	return 0;
 }
 
-bool DialogInstall::CreateDirectoryRecursive(const std::wstring& path)
+bool DialogInstall::CreateDirectoryRecursive(const UString& path)
 {
 	// Dirty...
-	std::wstring& directory = (std::wstring&)path;
+	UString& directory = (UString&)path;
 	const WCHAR* directorySz = directory.c_str();
 
 	bool failed = true;
-	std::wstring::size_type pos = std::wstring::npos;
-	while ((pos = failed ? directory.find_last_of(L'\\', pos) : directory.find_first_of(L'\\', pos)) != std::wstring::npos)
+	UString::size_type pos = UString::npos;
+	while ((pos = failed ? directory.find_last_of(L'\\', pos) : directory.find_first_of(L'\\', pos)) != UString::npos)
 	{
 		// Temporarily terminate string
 		directory[pos] = L'\0';
@@ -1285,13 +1285,13 @@ bool DialogInstall::CreateDirectoryRecursive(const std::wstring& path)
 	return !failed;
 }
 
-std::wstring DialogInstall::GetFileVersionString(const WCHAR* fileName)
+UString DialogInstall::GetFileVersionString(const WCHAR* fileName)
 {
 	DWORD bufSize = GetFileVersionInfoSize(fileName, 0);
 	void* versionInfo = new WCHAR[bufSize];
 	void* fileVersion = nullptr;
 	UINT valueSize = 0;
-	std::wstring result;
+	UString result;
 
 	if (GetFileVersionInfo(fileName, 0, bufSize, versionInfo))
 	{
@@ -1317,7 +1317,7 @@ std::wstring DialogInstall::GetFileVersionString(const WCHAR* fileName)
 	return result;
 }
 
-std::wstring DialogInstall::GetWindowsVersionString()
+UString DialogInstall::GetWindowsVersionString()
 {
 	WCHAR buffer[16] = { 0 };
 	OSVERSIONINFOEX osvi = { sizeof(OSVERSIONINFOEX) };
@@ -1327,15 +1327,15 @@ std::wstring DialogInstall::GetWindowsVersionString()
 	return buffer;
 }
 
-int DialogInstall::IsPluginNewer(const std::wstring& item, const std::wstring& itemPath)
+int DialogInstall::IsPluginNewer(const UString& item, const UString& itemPath)
 {
-	std::wstring itemVersion;
+	UString itemVersion;
 	WCHAR buffer[MAX_PATH] = { 0 };
 
 	// Get temporary file to extract the plugin file
 	GetTempPath(MAX_PATH, buffer);
 	GetTempFileName(buffer, L"dat", 0, buffer);
-	std::wstring tempFile = buffer;
+	UString tempFile = buffer;
 	const WCHAR* tempFileSz = tempFile.c_str();
 
 	// Helper to sets buffer with current file name
@@ -1487,7 +1487,7 @@ void DialogInstall::TabInstall::Initialize()
 	lvi.mask = LVIF_TEXT | LVIF_GROUPID | LVIF_PARAM;
 	lvi.iSubItem = 0;
 
-	auto addComponent = [&](const WCHAR* name, const std::set<std::wstring>& items, const std::wstring& path, int groupId)
+	auto addComponent = [&](const WCHAR* name, const std::set<UString>& items, const UString& path, int groupId)
 	{
 		lvg.iGroupId = groupId;
 		lvg.pszHeader = (WCHAR*)name;
@@ -1502,7 +1502,7 @@ void DialogInstall::TabInstall::Initialize()
 			ListView_InsertItem(item, &lvi);
 			ListView_SetCheckState(item, lvi.iItem, TRUE);
 
-			std::wstring itemPath = path + *iter;
+			UString itemPath = path + *iter;
 			const WCHAR* text = GetString(IDS_Add);
 			bool disablePlugin = false;
 			if (_waccess_s(itemPath.c_str(), 0) == 0)
