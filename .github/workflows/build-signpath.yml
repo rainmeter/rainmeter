@@ -105,4 +105,4 @@ jobs:
           }
           $password = ConvertTo-SecureString $env:HTTP_PASSWORD -AsPlainText -Force
           $credential = [pscredential]::new($env:HTTP_USER, $password)
-          Invoke-RestMethod -Method Put -Uri "https://admin.rainmeter.net/UploadBuild.php?name=$name" -Authentication Basic -Credential $credential -Headers $headers -InFile $installer.FullName -ContentType 'application/octet-stream' -MaximumRedirection 0
+          Invoke-RestMethod -Method Put -Uri "https://rainmeter.osuosl.org/UploadBuild.php?name=$name" -Authentication Basic -Credential $credential -Headers $headers -InFile $installer.FullName -ContentType 'application/octet-stream' -MaximumRedirection 0
