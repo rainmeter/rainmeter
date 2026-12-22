@@ -288,7 +288,11 @@ static int WriteTextFile(lua_State* L)
 		{
 			encoding = FileUtil::Encoding::UTF8;
 		}
-		else if (_wcsicmp(name.c_str(), L"UTF-16") != 0)
+		else if (_wcsicmp(name.c_str(), L"UTF-16") == 0)
+		{
+			encoding = FileUtil::Encoding::UTF16LE;
+		}
+		else
 		{
 			lua_pushboolean(L, 0);
 			LuaHelper::PushWide(fmt::format(L"Unknown encoding: {}", std::wstring_view(name)));
