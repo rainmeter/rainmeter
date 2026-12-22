@@ -150,13 +150,13 @@ INT_PTR DialogAbout::OnCommand(WPARAM wParam, LPARAM lParam)
 			int len = _snwprintf_s(
 				tmpSz,
 				_TRUNCATE,
-				L"Rainmeter %s.%i (%s)\nLanguage: %s (%lu)\nBuild time: %s\nBuild commit: %s\n",
+				L"Rainmeter %s.%i (%s)\nLanguage: %s (%lu)\nBuild date: %s\nBuild commit: %s\n",
 				VersionInfo::GetAppVersion(),
 				VersionInfo::GetRevision(),
 				APPBITS,
 				lang,
 				lcid,
-				GetRainmeter().GetBuildTime().c_str(),
+				GetRainmeter().GetBuildDate().c_str(),
 				GetRainmeter().GetBuildHash().c_str());
 
 			std::wstring text(tmpSz, len);
@@ -253,7 +253,7 @@ void DialogAbout::Initialize()
 	item = GetControl(Id_VersionLabel);
 	SetWindowText(item, tmpSz);
 
-	_snwprintf_s(tmpSz, _TRUNCATE, L"Build time: %s (<a>%s</a>)", GetRainmeter().GetBuildTime().c_str(), GetRainmeter().GetBuildHash().c_str());
+	_snwprintf_s(tmpSz, _TRUNCATE, L"%s (<a>%s</a>)", GetRainmeter().GetBuildDate().c_str(), GetRainmeter().GetBuildHash().c_str());
 	item = GetControl(Id_BuildLink);
 	SetWindowText(item, tmpSz);
 

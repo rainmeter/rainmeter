@@ -422,25 +422,25 @@ int Rainmeter::Initialize(LPCWSTR iniPath, LPCWSTR layout, LPCWSTR startupComman
 	// Ensure that the Skins directory is kept available locally in case it's in e.g. OneDrive.
 	FileUtil::SetFilePinnedAttribute(m_SkinPath.c_str());
 
-	const auto buildTime = VersionInfo::GetBuildTime();
-	if (buildTime)
+	const auto buildDate = VersionInfo::GetBuildDate();
+	if (buildDate)
 	{
-		m_BuildTime = buildTime;
+		m_BuildDate = buildDate;
 	}
-	else if (m_BuildTime.empty())
+	else if (m_BuildDate.empty())
 	{
 		time_t now;
 		time(&now);
-		WCHAR timestamp[MAX_PATH];
-		wcsftime(timestamp, MAX_PATH, L"%F %T", gmtime(&now));
-		m_BuildTime = timestamp;
+		WCHAR date[MAX_PATH];
+		wcsftime(date, MAX_PATH, L"%F", gmtime(&now));
+		m_BuildDate = date;
 	}
 
 	WCHAR lang[LOCALE_NAME_MAX_LENGTH];
 	GetLocaleInfo(GetLanguage().GetLCID(), LOCALE_SENGLISHLANGUAGENAME, lang, _countof(lang));
 	LogNoticeF(L"Rainmeter %s.%i (%s)", VersionInfo::GetAppVersion(), VersionInfo::GetRevision(), APPBITS);
 	LogNoticeF(L"Language: %s (%lu)", lang, GetLanguage().GetLCID());
-	LogNoticeF(L"Build time: %s", m_BuildTime.c_str());
+	LogNoticeF(L"Build date: %s", m_BuildDate.c_str());
 	LogNoticeF(L"Build commit: %s", m_BuildHash.c_str());
 
 	LogNoticeF(L"OS: %s - %s (%hu)",

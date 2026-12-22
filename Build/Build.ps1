@@ -204,7 +204,7 @@ if ($requiresVersion) {
 
 $now = Get-Date
 $buildYear = $now.ToString('yyyy')
-$buildTime = $now.ToString('yyyy-MM-dd HH:mm:ss')
+$buildDate = $now.ToString('yyyy-MM-dd')
 
 Add-VisualStudioBuildToolsToPath
 
@@ -228,7 +228,7 @@ if ($BuildTypes -contains 'rainmeter') {
 		'#define STRPRODUCTVER STRFILEVER',
 		"#define APPVERSION L`"$versionShort`"",
 		"#define RAINMETER_VERSION (($versionMajor * 1000000) + ($versionMinor * 1000) + $versionSubminor)",
-		"#define BUILD_TIME L`"$buildTime`"",
+		"#define BUILD_DATE L`"$buildDate`"",
 		"#define STRCOPYRIGHT `"\xA9 $buildYear Rainmeter Team`"",
 		"const int revision_number = $versionRevision;"
 	)

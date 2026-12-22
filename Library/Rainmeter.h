@@ -197,7 +197,7 @@ public:
 
 	D2D1_COLOR_F& GetDefaultSelectionColor() { return m_DefaultSelectedColor; }
 
-	const std::wstring& GetBuildTime() { return m_BuildTime; }
+	const std::wstring& GetBuildDate() { return m_BuildDate; }
 	const std::wstring& GetBuildHash() { return m_BuildHash; }
 
 	static const std::vector<std::wstring_view>& GetOldDefaultPlugins();
@@ -312,7 +312,7 @@ private:
 
 	GlobalOptions m_GlobalOptions;
 
-	std::wstring m_BuildTime;
+	std::wstring m_BuildDate;
 	std::wstring m_BuildHash;
 };
 

@@ -7,7 +7,7 @@ namespace VersionInfo {
 const wchar_t* GetAppVersion();
 int GetRevision();
 unsigned int GetRainmeterVersion();
-const wchar_t* GetBuildTime();
+const wchar_t* GetBuildDate();
 const wchar_t* GetCommitHash();
 
 }
