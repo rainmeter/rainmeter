@@ -25,11 +25,8 @@ void LuaHelper::LogAndPopError()
 {
 	auto currentScope = LuaStateScope::GetCurrent();
 	lua_State* L = currentScope->GetState();
-	const char* error = lua_tostring(L, -1);
+	const auto str = ToWide(-1);
 	lua_pop(L, 1);
-
-	WideBuffer str;
-	StringUtil::Widen(error, -1, currentScope->IsUnicode() ? CP_UTF8 : CP_ACP, str);
 	LogErrorF(L"Script: %s", str.c_str());
 }
 
