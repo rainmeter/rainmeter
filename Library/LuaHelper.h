@@ -28,6 +28,7 @@ public:
 	lua_State* GetState() { return m_State; }
 
 	int GetRef() { return m_Ref; }
+	void SetRef(int ref) { m_Ref = ref; }
 	bool IsUnicode() { return m_Unicode; }
 
 private:

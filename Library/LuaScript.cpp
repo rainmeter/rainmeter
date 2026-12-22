@@ -44,6 +44,7 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 	{
 		// Initialize Lua
 		m_State = luaL_newstate();
+		if (!m_State) return false;
 
 		luaL_openlibs(m_State);
 
@@ -113,6 +114,7 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 		// Stack: [script, table]
 		// Put the table into the global table
 		m_Ref = luaL_ref(L, LUA_GLOBALSINDEX);
+		L.SetRef(m_Ref);
 
 		// Stack: [script]
 		lua_rawgeti(L, LUA_GLOBALSINDEX, m_Ref);
@@ -135,7 +137,6 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 		{
 			// Stack: [error]
 			LuaHelper::LogAndPopError();
-			Uninitialize();
 		}
 	}
 	else
@@ -144,6 +145,7 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 		LuaHelper::LogAndPopError();
 	}
 
+	Uninitialize();
 	return false;
 }
 
@@ -154,6 +156,7 @@ void LuaScript::Uninitialize()
 		lua_close(m_State);
 		m_State = nullptr;
 		m_File.clear();
+		m_Ref = LUA_NOREF;
 	}
 }
 
