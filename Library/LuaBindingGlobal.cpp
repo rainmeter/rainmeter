@@ -86,11 +86,15 @@ static int Dofile(lua_State* L)
 
 	if (scriptLoaded)
 	{
-		LuaStateScope script(L, unicode, currentRef);
-		lua_rawgeti(L, LUA_GLOBALSINDEX, script.GetRef());
-		lua_setfenv(L, -2);
+		int result;
+		{
+			LuaStateScope script(L, unicode, currentRef);
+			lua_rawgeti(L, LUA_GLOBALSINDEX, script.GetRef());
+			lua_setfenv(L, -2);
 
-		lua_call(L, 0, -1);
+			result = lua_pcall(L, 0, LUA_MULTRET, 0);
+		}
+		if (result != 0) return lua_error(L);
 		return lua_gettop(L) - n;
 	}
 	else
