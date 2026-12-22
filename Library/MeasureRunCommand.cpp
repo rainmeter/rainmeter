@@ -340,8 +340,10 @@ void MeasureRunCommand::RunCommandTask::StartWorkOnWorkerThread()
 
 	ResumeThread(processInfo.hThread);
 
+	// Keep the previous write limit to reduce the risk of blocking on the pipe.
+	const DWORD commandBytes = (DWORD)std::min(m_Command.size() * sizeof(WCHAR), (size_t)MAX_LINE_LENGTH);
 	DWORD written = 0UL;
-	WriteFile(pipes->inputWrite, &m_Command[0], MAX_LINE_LENGTH, &written, nullptr);
+	WriteFile(pipes->inputWrite, m_Command.c_str(), commandBytes, &written, nullptr);
 
 	const std::chrono::system_clock::time_point start = std::chrono::system_clock::now();
 	if (m_AbortRequested || !m_Data->active)
