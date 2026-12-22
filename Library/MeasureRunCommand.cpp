@@ -29,6 +29,8 @@ struct PipeHandles
 {
 	HANDLE outputReadTmp = INVALID_HANDLE_VALUE;
 	HANDLE inputWriteTmp = INVALID_HANDLE_VALUE;
+	HANDLE outputWrite = INVALID_HANDLE_VALUE;
+	HANDLE inputRead = INVALID_HANDLE_VALUE;
 	HANDLE errorWrite = INVALID_HANDLE_VALUE;
 	HANDLE outputRead = INVALID_HANDLE_VALUE;
 	HANDLE inputWrite = INVALID_HANDLE_VALUE;
@@ -47,6 +49,8 @@ void ClosePipeHandles(PipeHandles& pipes)
 {
 	CloseHandleIfValid(pipes.outputReadTmp);
 	CloseHandleIfValid(pipes.inputWriteTmp);
+	CloseHandleIfValid(pipes.outputWrite);
+	CloseHandleIfValid(pipes.inputRead);
 	CloseHandleIfValid(pipes.errorWrite);
 	CloseHandleIfValid(pipes.inputWrite);
 	CloseHandleIfValid(pipes.outputRead);
@@ -66,12 +70,14 @@ std::optional<PipeHandles> CreateProcessPipes(STARTUPINFO& startupInfo)
 	const HANDLE currentProcess = GetCurrentProcess();
 
 	if (
-		CreatePipe(&pipes.outputReadTmp, &startupInfo.hStdOutput, &security, 0) &&
-		DuplicateHandle(currentProcess, startupInfo.hStdOutput, currentProcess, &pipes.errorWrite, 0, TRUE, DUPLICATE_SAME_ACCESS) &&
-		CreatePipe(&startupInfo.hStdInput, &pipes.inputWriteTmp, &security, 0) &&
+		CreatePipe(&pipes.outputReadTmp, &pipes.outputWrite, &security, 0) &&
+		DuplicateHandle(currentProcess, pipes.outputWrite, currentProcess, &pipes.errorWrite, 0, TRUE, DUPLICATE_SAME_ACCESS) &&
+		CreatePipe(&pipes.inputRead, &pipes.inputWriteTmp, &security, 0) &&
 		DuplicateHandle(currentProcess, pipes.outputReadTmp, currentProcess, &pipes.outputRead, 0, FALSE, DUPLICATE_SAME_ACCESS) &&
 		DuplicateHandle(currentProcess, pipes.inputWriteTmp, currentProcess, &pipes.inputWrite, 0, FALSE, DUPLICATE_SAME_ACCESS))
 	{
+		startupInfo.hStdOutput = pipes.outputWrite;
+		startupInfo.hStdInput = pipes.inputRead;
 		startupInfo.hStdError = pipes.errorWrite;
 		return pipes;
 	}
