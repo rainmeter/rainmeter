@@ -4756,10 +4756,10 @@ void Skin::NudgeWindowCenterFromMonitorBoundary()
 	int dx = 0;
 	int dy = 0;
 
-	if (centerX - bounds.left < 2) dx = 2 - (centerX - bounds.left);
-	if (bounds.right - centerX < 2) dx = -(2 - (bounds.right - centerX));
-	if (centerY - bounds.top < 2) dy = 2 - (centerY - bounds.top);
-	if (bounds.bottom - centerY < 2) dy = -(2 - (bounds.bottom - centerY));
+	if (abs(centerX - bounds.left) < 2) dx = 2 - (centerX - bounds.left);
+	if (abs(bounds.right - centerX) < 2) dx = -(2 - (bounds.right - centerX));
+	if (abs(centerY - bounds.top) < 2) dy = 2 - (centerY - bounds.top);
+	if (abs(bounds.bottom - centerY) < 2) dy = -(2 - (bounds.bottom - centerY));
 
 	if (dx != 0 || dy != 0)
 	{
