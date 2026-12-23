@@ -6219,29 +6219,24 @@ LRESULT Skin::OnDelayedMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	m_PreventWindowMove = false;
 	m_Position.ResetCache();
 
-	if (UpdateWindowMonitor())
+	UpdateWindowMonitor();
+
+	// The intended monitor may have returned even if the skin's current monitor is unchanged.
+	m_Position.RestoreAuthoredWindowOptions();
+
+	ComputePositionFromOptions(true);
+	ResizeWindow(false);
+
+	if (m_KeepOnScreen)
 	{
-		// Use the options as authored instead of any value that was rewritten from a position
-		// that had been clamped or resolved against another monitor while the intended monitor
-		// was unavailable.
-		m_Position.RestoreAuthoredWindowOptions();
+		ClampPositionToScreenBounds(m_Position.GetSpace());
+	}
 
-		// Resolve the configured logical position against the new monitor metrics, then resize
-		// and reposition the window ourselves.
-		ComputePositionFromOptions(true);
-		ResizeWindow(false);
+	UpdateWindowBounds(SWP_NOSENDCHANGING);
 
-		if (m_KeepOnScreen)
-		{
-			ClampPositionToScreenBounds(m_Position.GetSpace());
-		}
-
-		UpdateWindowBounds(SWP_NOSENDCHANGING);
-
-		if (m_State == STATE_RUNNING)
-		{
-			Redraw();
-		}
+	if (m_State == STATE_RUNNING)
+	{
+		Redraw();
 	}
 
 	if (!m_OnDisplayMetricsChangeAction.empty())
