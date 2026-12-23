@@ -1295,6 +1295,8 @@ void ApplyToWindow(HWND window)
 
 	const BOOL enabled = IsUsingDarkMode();
 	DwmSetWindowAttribute(window, GetPlatform().GetBuildNumber() >= 19041 ? 20 : 19, &enabled, sizeof(enabled));
+	SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+
 	SetWindowSubclass(window, WindowProc, 0, 0);
 	EnableDialogTexture(window, (GetWindowLongPtr(window, GWL_STYLE) & WS_CHILD) != 0);
 	EnumChildWindows(window, ApplyControl, 0);
