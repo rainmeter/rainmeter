@@ -1294,11 +1294,21 @@ void ApplyToWindow(HWND window)
 	ApplyToControl(window);
 
 	const BOOL enabled = IsUsingDarkMode();
+	DWORD_PTR previous;
+	const bool themeChanged = !GetWindowSubclass(window, WindowProc, 0, &previous) || previous != (DWORD_PTR)enabled;
 	DwmSetWindowAttribute(window, GetPlatform().GetBuildNumber() >= 19041 ? 20 : 19, &enabled, sizeof(enabled));
-	SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 
-	SetWindowSubclass(window, WindowProc, 0, 0);
-	EnableDialogTexture(window, (GetWindowLongPtr(window, GWL_STYLE) & WS_CHILD) != 0);
+	const auto style = GetWindowLongPtr(window, GWL_STYLE);
+	if (themeChanged && !(style & WS_CHILD) && (style & WS_CAPTION) == WS_CAPTION && IsWindowVisible(window))
+	{
+		// The title bar color may not update until the activation state changes.
+		const bool active = GetActiveWindow() == window;
+		DefWindowProc(window, WM_NCACTIVATE, !active, 0);
+		DefWindowProc(window, WM_NCACTIVATE, active, 0);
+	}
+
+	SetWindowSubclass(window, WindowProc, 0, (DWORD_PTR)enabled);
+	EnableDialogTexture(window, (style & WS_CHILD) != 0);
 	EnumChildWindows(window, ApplyControl, 0);
 }
 
