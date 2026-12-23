@@ -98,6 +98,9 @@ EXTERN_C int SkinInstallerMain(LPWSTR lpCmdLine)
 		}
 	}
 
+	const int uiTheme = IniFile::ReadIntKey(g_Data.iniFile, L"Rainmeter", L"UITheme", 0);
+	WindowsTheme::SetMode((WindowsTheme::Mode)std::clamp(uiTheme, 0, 2));
+
 	// Load the language before creating a dialog, since its controls use GetString().
 	const std::wstring languageDirectory = g_Data.programPath + L"Languages\\";
 	if (!GetLanguage().LoadFromSettings(languageDirectory, g_Data.iniFile))
