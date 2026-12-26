@@ -162,6 +162,7 @@ protected:
 
 	METER_POSITION m_RelativeX;
 	METER_POSITION m_RelativeY;
+	bool m_RelativeYToBounds;
 
 	BEVELTYPE m_SolidBevel;
 	Gfx::Color m_BevelColor;
