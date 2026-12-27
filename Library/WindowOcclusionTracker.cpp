@@ -93,12 +93,32 @@ bool WindowCanOccludeOtherWindows(HWND hwnd, RECT* rect)
 		IsWindowCloaked(hwnd) ||
 		!GetWindowRect(hwnd, rect) ||
 		rect->left >= rect->right ||
-		rect->top >= rect->bottom)
+		rect->top >= rect->bottom ||
+		!IsWindowFullyOpaque(hwnd))
 	{
 		return false;
 	}
 
-	return IsWindowFullyOpaque(hwnd);
+	// Match Chromium and clip maximized windows to the work area.
+	if (IsZoomed(hwnd))
+	{
+		if (HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST))
+		{
+			MONITORINFO monitorInfo = { sizeof(monitorInfo) };
+			if (GetMonitorInfo(monitor, &monitorInfo))
+			{
+				if (!IntersectRect(rect, rect, &monitorInfo.rcWork))
+				{
+					// Somehow, the window rect didn't overlap with the work area?
+					// `rect` is now {0, 0, 0, 0} so `left >= right` and `top >= bottom`!
+					// Return false here just in case.
+					return false;
+				}
+			}
+		}
+	}
+
+	return true;
 }
 
 bool IsThumbnailPreviewWindow(HWND hwnd)
