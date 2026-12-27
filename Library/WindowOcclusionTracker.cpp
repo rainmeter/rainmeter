@@ -44,20 +44,12 @@ bool IsWindowCloaked(HWND hwnd)
 bool IsWindowFullyOpaque(HWND hwnd)
 {
 	const LONG_PTR exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
-	if ((exStyle & WS_EX_TRANSPARENT) != 0)
+	// Shell and capture overlays (TOOLWINDOW) can have transparent areas inside their window bounds.
+	// We intentionally diverge from Chromium and _include_ the Windows Taskbar (`Shell_TrayWnd`) here
+	// as some users have skins beneath the taskbar.
+	if ((exStyle & (WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW)) != 0)
 	{
 		return false;
-	}
-
-	if ((exStyle & WS_EX_TOOLWINDOW) != 0)
-	{
-		// Shell and capture overlays can have transparent areas inside their window bounds.
-		WCHAR className[64];
-		if (GetClassName(hwnd, className, _countof(className)) <= 0 ||
-			wcscmp(className, L"Shell_TrayWnd") != 0)
-		{
-			return false;
-		}
 	}
 
 	if ((exStyle & WS_EX_LAYERED) != 0)
