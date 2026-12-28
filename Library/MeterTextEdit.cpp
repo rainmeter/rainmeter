@@ -364,12 +364,9 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 
 	// The default is the system highlight at half alpha, since the highlight is drawn behind the
 	// text rather than under a recolored run of it.
-	const COLORREF highlight = GetSysColor(COLOR_HIGHLIGHT);
-	m_SelectionColor = reader.ReadColor<"SelectionColor">(Gfx::Color(
-		GetRValue(highlight) / 255.0f,
-		GetGValue(highlight) / 255.0f,
-		GetBValue(highlight) / 255.0f,
-		0.5f));
+	Gfx::Color highlight = InputUtil::GetSelectionColor();
+	highlight.a = 0.5f;
+	m_SelectionColor = reader.ReadColor<"SelectionColor">(highlight);
 
 	// Without AccurateText the renderer emulates GDI+ by nudging the draw origin and by adding
 	// per-character spacing to the layout. Editing only has to be correct in one of the two text
@@ -679,13 +676,11 @@ void MeterTextEdit::DrawFocusBorder(Gfx::Canvas& canvas)
 
 bool MeterTextEdit::IsCaretVisible() const
 {
-	const UINT blinkTime = GetCaretBlinkTime();
-
-	// GetCaretBlinkTime() returns INFINITE when the user has turned caret blinking off.
-	if (blinkTime == 0U || blinkTime == INFINITE) return true;
+	const UINT blinkTime = InputUtil::GetCaretBlinkTime();
+	if (blinkTime == 0U) return true;
 
 	const ULONGLONG elapsed = TimeUtil::GetTick() - m_CaretBlinkStart;
-	return ((elapsed / blinkTime) % 2ULL) == 0ULL;
+	return ((elapsed / blinkTime) % 2) == 0;
 }
 
 void MeterTextEdit::SetFocus(bool focus)
@@ -709,9 +704,9 @@ void MeterTextEdit::SetFocus(bool focus)
 	EnsureCaretVisible();
 }
 
-bool MeterTextEdit::IsSubmitKey(WPARAM key) const
+bool MeterTextEdit::IsSubmitKey(Key key) const
 {
-	return key == VK_RETURN && m_SubmitOnEnter;
+	return key == Key::Return && m_SubmitOnEnter;
 }
 
 void MeterTextEdit::Submit()
@@ -1306,7 +1301,7 @@ bool MeterTextEdit::HandleChar(WCHAR ch)
 	return true;
 }
 
-bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
+bool MeterTextEdit::HandleKeyDown(Key key, bool ctrl, bool shift)
 {
 	if (!m_AcceptsInput) return false;
 
@@ -1315,41 +1310,41 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 
 	switch (key)
 	{
-	case 'A':
+	case Key::A:
 		if (!ctrl) return false;
 		SelectAll();
 		return true;
 
-	case 'C':
+	case Key::C:
 		if (!ctrl) return false;
 		return CopySelection(false);
 
-	case 'X':
+	case Key::X:
 		if (!ctrl || m_ReadOnly) return false;
 		return CopySelection(true);
 
-	case 'V':
+	case Key::V:
 		if (!ctrl || m_ReadOnly) return false;
 		return Paste();
 
-	case 'Z':
+	case Key::Z:
 		if (!ctrl || m_ReadOnly) return false;
 		return shift ? Redo() : Undo();
 
-	case 'Y':
+	case Key::Y:
 		if (!ctrl || m_ReadOnly) return false;
 		return Redo();
 
-	case VK_INSERT:
+	case Key::Insert:
 		// The older bindings for the same three operations.
 		if (ctrl) return CopySelection(false);
 		if (shift && !m_ReadOnly) return Paste();
 		return false;
 
-	case VK_LEFT:
-	case VK_RIGHT:
+	case Key::Left:
+	case Key::Right:
 		{
-			const bool forward = key == VK_RIGHT;
+			const bool forward = key == Key::Right;
 
 			// An unshifted arrow against a selection collapses it to that side rather than moving.
 			if (!shift && HasSelection())
@@ -1372,8 +1367,8 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		}
 		return true;
 
-	case VK_UP:
-	case VK_DOWN:
+	case Key::Up:
+	case Key::Down:
 		{
 			ApplyTextState(canvas);
 
@@ -1388,7 +1383,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 			// Step a whole line height above/below the caret and hit-test there, which keeps the
 			// caret in roughly the same column the way an edit control does.
 			const FLOAT lineHeight = caretRect.bottom - caretRect.top;
-			const FLOAT y = key == VK_UP ?
+			const FLOAT y = key == Key::Up ?
 				caretRect.top - lineHeight / 2.0f : caretRect.bottom + lineHeight / 2.0f;
 
 			UINT32 caretPos = 0U;
@@ -1401,10 +1396,10 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		}
 		return true;
 
-	case VK_HOME:
-	case VK_END:
+	case Key::Home:
+	case Key::End:
 		{
-			const bool end = key == VK_END;
+			const bool end = key == Key::End;
 			if (ctrl)
 			{
 				MoveCaretTo(end ? len : 0U, shift, end);
@@ -1423,7 +1418,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		}
 		return true;
 
-	case VK_RETURN:
+	case Key::Return:
 		// The skin handles the submit. Shift+Enter still adds a line, where there may be one, as it
 		// does in a chat box that sends on Enter.
 		if (!shift && m_SubmitOnEnter) return false;
@@ -1442,7 +1437,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		ReplaceSelection(UString(1U, USTR('\n')));
 		return true;
 
-	case VK_BACK:
+	case Key::Backspace:
 		if (m_ReadOnly) return false;
 
 		if (ctrl)
@@ -1454,7 +1449,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		DeleteSelectionOr(false);
 		return true;
 
-	case VK_DELETE:
+	case Key::Delete:
 		if (m_ReadOnly) return false;
 
 		// Shift+Delete is cut, which has to be checked before the deletion bindings.
@@ -1469,7 +1464,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		DeleteSelectionOr(true);
 		return true;
 
-	case VK_ESCAPE:
+	case Key::Escape:
 		// Handled by the skin, which drops the focus.
 		return false;
 	}
@@ -1482,20 +1477,16 @@ void MeterTextEdit::DrawCaret(Gfx::Canvas& canvas)
 	m_CaretDrawnVisible = IsCaretVisible();
 	if (!m_CaretDrawnVisible) return;
 
-	DWORD caretWidth = 1UL;
-	if (!SystemParametersInfo(SPI_GETCARETWIDTH, 0U, &caretWidth, 0U) || caretWidth == 0UL)
-	{
-		caretWidth = 1UL;
-	}
+	const FLOAT caretWidth = InputUtil::GetCaretWidth();
 
 	Gfx::Rect caretRect = { 0 };
-	if (canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, (FLOAT)caretWidth, caretRect))
+	if (canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, caretWidth, caretRect))
 	{
 		// A caret on the right edge would be clipped, even though its text position is visible.
 		const Gfx::Rect box = GetMeterRectPadding();
 		if (caretRect.left <= box.right && caretRect.right > box.right)
 		{
-			caretRect.left = std::max(box.right - (FLOAT)caretWidth, box.left);
+			caretRect.left = std::max(box.right - caretWidth, box.left);
 			caretRect.right = box.right;
 		}
 

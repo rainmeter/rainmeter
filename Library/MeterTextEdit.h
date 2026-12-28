@@ -4,6 +4,7 @@
 
 #include "../Common/String.h"
 #include "../Common/Gfx/Types.h"
+#include "../Common/InputUtil.h"
 #include "MeterStringBase.h"
 
 class Pcre;
@@ -35,7 +36,9 @@ public:
 	// |false| when configured in a way editing cannot support: still draws, takes no input.
 	bool AcceptsInput() const { return m_AcceptsInput; }
 
-	bool IsSubmitKey(WPARAM key) const;
+	using Key = InputUtil::Key;
+
+	bool IsSubmitKey(Key key) const;
 
 	// Runs OnSubmitAction. Nothing may be touched afterwards: the action may refresh or close the
 	// skin, which destroys this meter, so the caller redraws before calling.
@@ -66,7 +69,7 @@ public:
 	// Routed here by the skin while this meter holds the caret. Return true if the input was
 	// consumed and a redraw is needed.
 	bool HandleChar(WCHAR ch);
-	bool HandleKeyDown(WPARAM key, bool ctrl, bool shift);
+	bool HandleKeyDown(Key key, bool ctrl, bool shift);
 
 	// Selects the word (or, failing that, the run of whitespace) around the caret.
 	bool SelectWordAtCaret();

@@ -50,6 +50,7 @@
     <ClCompile Include="Gfx\Util\Geometry.cpp" />
     <ClCompile Include="HardwareUtil_Win.cpp" />
     <ClCompile Include="IniFile.cpp" />
+    <ClCompile Include="InputUtil_Win.cpp" />
     <ClCompile Include="MathParser.cpp" />
     <ClCompile Include="MenuModifier.cpp" />
     <ClCompile Include="MenuTemplate.cpp" />
@@ -99,6 +100,7 @@
     <ClInclude Include="Gfx\Util\Geometry.h" />
     <ClInclude Include="HardwareUtil.h" />
     <ClInclude Include="IniFile.h" />
+    <ClInclude Include="InputUtil.h" />
     <ClInclude Include="Map.h" />
     <ClInclude Include="MathParser.h" />
     <ClInclude Include="MenuModifier.h" />

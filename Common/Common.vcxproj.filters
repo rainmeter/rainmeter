@@ -44,6 +44,7 @@
     <ClCompile Include="StringParser.cpp" />
     <ClCompile Include="FileUtil.cpp" />
     <ClCompile Include="IniFile.cpp" />
+    <ClCompile Include="InputUtil_Win.cpp" />
     <ClCompile Include="Gfx\Canvas.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
@@ -123,6 +124,7 @@
     <ClInclude Include="CrashDump.h" />
     <ClInclude Include="FileUtil.h" />
     <ClInclude Include="IniFile.h" />
+    <ClInclude Include="InputUtil.h" />
     <ClInclude Include="ScopedFunction.h" />
     <ClInclude Include="Gfx\Canvas.h">
       <Filter>Gfx</Filter>

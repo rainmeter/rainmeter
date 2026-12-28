@@ -1,6 +1,7 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Common/InputUtil.h"
 #include "../Common/IniFile.h"
 #include "Skin.h"
 #include "SkinDropTarget.h"
@@ -5676,8 +5677,8 @@ bool Skin::SetInputFocus(MeterTextEdit* meter, UString* dismissCommand)
 		// The caret is drawn by the normal redraw path, which only runs on skin updates, so it
 		// needs a timer of its own to blink. The timer is polled faster than the blink interval
 		// and only redraws on the ticks where the phase actually flipped.
-		const UINT blinkTime = GetCaretBlinkTime();
-		if (blinkTime != 0U && blinkTime != INFINITE)
+		const UINT blinkTime = InputUtil::GetCaretBlinkTime();
+		if (blinkTime != 0U)
 		{
 			SetTimer(m_Window, TIMER_CARET, std::max(blinkTime / 4U, 25U), nullptr);
 		}
@@ -6070,20 +6071,21 @@ LRESULT Skin::OnKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	// the same time since Select() drops the caret.
 	if (m_InputFocusMeter)
 	{
-		if (wParam == VK_ESCAPE)
+		const auto key = (InputUtil::Key)wParam;
+		if (key == InputUtil::Key::Escape)
 		{
 			DismissInputFocus();
 			return 0;
 		}
 
-		if (!IsShiftKeyDown() && m_InputFocusMeter->IsSubmitKey(wParam))
+		if (!IsShiftKeyDown() && m_InputFocusMeter->IsSubmitKey(key))
 		{
 			// Note that this may refresh or close the skin.
 			m_InputFocusMeter->Submit();
 			return 0;
 		}
 
-		if (m_InputFocusMeter->HandleKeyDown(wParam, IsCtrlKeyDown(), IsShiftKeyDown()))
+		if (m_InputFocusMeter->HandleKeyDown(key, IsCtrlKeyDown(), IsShiftKeyDown()))
 		{
 			if (m_DynamicWindowSize)
 			{
