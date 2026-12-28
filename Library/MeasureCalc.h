@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include "../Common/MathParser.h"
 
@@ -26,7 +27,7 @@ private:
 	void FormulaReplace();
 	int GetRandom();
 
-	std::wstring m_Formula;
+	UString m_Formula;
 	bool m_ParseError;
 	MathParser m_MathParser;
 

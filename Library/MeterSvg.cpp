@@ -37,7 +37,7 @@ void MeterSvg::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Meter::ReadOptions(reader);
 
-	const std::wstring svgImage = reader.ReadString<"SvgImage">(L"");
+	const UString svgImage = reader.ReadString<"SvgImage">(USTR(""));
 	const bool sourceChanged = svgImage != m_SvgImage;
 	m_SvgImage = svgImage;
 
@@ -45,21 +45,21 @@ void MeterSvg::ReadOptions(ConfigParser::OptionReader& reader)
 	for (size_t i = 1; ; ++i)
 	{
 		WCHAR option[64];
-		_snwprintf_s(option, _TRUNCATE, i == 1 ? L"Attribute" : L"Attribute%zu", i);
-		const std::wstring& value = reader.ReadString(option, L"");
+		_snwprintf_s(option, _TRUNCATE, i == 1 ? USTR("Attribute") : USTR("Attribute%zu"), i);
+		const UString& value = reader.ReadString(option, USTR(""));
 		if (value.empty()) break;
 
 		StringParser stringParser(value);
-		const std::wstring_view selector = stringParser.ConsumeUntil(L'|', StringParser::SkipWhitespace);
-		const std::wstring_view attribute = stringParser.ConsumeUntil(L'|', StringParser::SkipWhitespace);
-		const std::wstring_view attributeValue = stringParser.ConsumeRest(StringParser::SkipWhitespace);
+		const UStringView selector = stringParser.ConsumeUntil(USTR('|'), StringParser::SkipWhitespace);
+		const UStringView attribute = stringParser.ConsumeUntil(USTR('|'), StringParser::SkipWhitespace);
+		const UStringView attributeValue = stringParser.ConsumeRest(StringParser::SkipWhitespace);
 		if (selector.empty() || attribute.empty())
 		{
-			LogErrorF(this, L"Invalid parameters: %s", option);
+			LogErrorF(this, USTR("Invalid parameters: %s"), option);
 			continue;
 		}
 
-		svgAttributes.push_back({ std::wstring(selector), std::wstring(attribute), std::wstring(attributeValue) });
+		svgAttributes.push_back({ UString(selector), UString(attribute), UString(attributeValue) });
 	}
 
 	bool attributesRequireReload = m_SvgAttributes.size() > svgAttributes.size();
@@ -107,7 +107,7 @@ bool MeterSvg::LoadSvg()
 
 	if (!m_Svg && !m_SvgImage.empty())
 	{
-		std::wstring source = m_SvgImage;
+		UString source = m_SvgImage;
 		if (!Gfx::Svg::IsInlineData(source))
 		{
 			m_Skin->MakePathAbsolute(source);
@@ -126,11 +126,11 @@ bool MeterSvg::LoadSvg()
 	{
 		if (Gfx::Svg::IsInlineData(m_Svg->GetSource()))
 		{
-			LogErrorF(this, L"Unable to load inline SVG data, error: %s (0x%08x)", _com_error(hr).ErrorMessage(), hr);
+			LogErrorF(this, USTR("Unable to load inline SVG data, error: %s (0x%08x)"), _com_error(hr).ErrorMessage(), hr);
 		}
 		else
 		{
-			LogErrorF(this, L"Unable to load SVG file: %s, error: %s (0x%08x)",
+			LogErrorF(this, USTR("Unable to load SVG file: %s, error: %s (0x%08x)"),
 				m_Svg->GetSource().c_str(), _com_error(hr).ErrorMessage(), hr);
 		}
 		UpdateSize();
@@ -150,7 +150,7 @@ void MeterSvg::ApplySvgAttributes()
 		const HRESULT hr = m_Svg->SetAttribute(svgAttribute.selector, svgAttribute.attribute, svgAttribute.value);
 		if (FAILED(hr))
 		{
-			LogErrorF(this, L"Unable to apply Attribute for selector '%s', attribute '%s', error: %s (0x%08x)",
+			LogErrorF(this, USTR("Unable to apply Attribute for selector '%s', attribute '%s', error: %s (0x%08x)"),
 				svgAttribute.selector.c_str(), svgAttribute.attribute.c_str(), _com_error(hr).ErrorMessage(), hr);
 		}
 	}
@@ -200,12 +200,12 @@ bool MeterSvg::Draw(Gfx::Canvas& canvas)
 	if (!Meter::Draw(canvas)) return false;
 	if ((!m_Svg || !m_Svg->HasDeviceResources()) && !LoadSvg()) return true;
 
-	D2D1_RECT_F meterRect = GetMeterRectPadding();
+	Gfx::Rect meterRect = GetMeterRectPadding();
 	FLOAT drawW = meterRect.right - meterRect.left;
 	FLOAT drawH = meterRect.bottom - meterRect.top;
 	if (drawW <= 0.0f || drawH <= 0.0f || m_Svg->GetWidth() <= 0.0f || m_Svg->GetHeight() <= 0.0f) return true;
 
-	D2D1_RECT_F clipRect = meterRect;
+	Gfx::Rect clipRect = meterRect;
 	bool clip = false;
 	if (m_AspectRatioMode != AspectRatioMode::Stretch)
 	{

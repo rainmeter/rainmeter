@@ -25,15 +25,12 @@ void LuaHelper::LogAndPopError()
 {
 	auto currentScope = LuaStateScope::GetCurrent();
 	lua_State* L = currentScope->GetState();
-	const char* error = lua_tostring(L, -1);
+	const auto str = ToWide(-1);
 	lua_pop(L, 1);
-
-	WideBuffer str;
-	StringUtil::Widen(error, -1, currentScope->IsUnicode() ? CP_UTF8 : CP_ACP, str);
-	LogErrorF(L"Script: %s", str.c_str());
+	LogErrorF(USTR("Script: %s"), str.c_str());
 }
 
-void LuaHelper::PushWide(std::wstring_view str)
+void LuaHelper::PushWide(UStringView str)
 {
 	auto currentScope = LuaStateScope::GetCurrent();
 	lua_State* L = currentScope->GetState();
@@ -58,7 +55,7 @@ LuaHelper::WideBuffer LuaHelper::ToWide(int narg)
 	});
 }
 
-std::wstring LuaHelper::ToWideString(int narg)
+UString LuaHelper::ToWideString(int narg)
 {
 	auto currentScope = LuaStateScope::GetCurrent();
 	lua_State* L = currentScope->GetState();
@@ -82,7 +79,7 @@ void LuaHelper::StackDump()
 	const int cp = currentScope->IsUnicode() ? CP_UTF8 : CP_ACP;
 	WideBuffer buffer;
 
-	LogDebug(L"--------------- Lua Stack Dump Start ------------------");
+	LogDebug(USTR("--------------- Lua Stack Dump Start ------------------"));
 	for (int i = lua_gettop(L); i > 0; --i)
 	{
 		int t = lua_type(L, i);
@@ -90,22 +87,22 @@ void LuaHelper::StackDump()
 		{
 		case LUA_TSTRING:
 			StringUtil::Widen(lua_tostring(L, i), -1, cp, buffer);
-			LogDebugF(L"%d:'%s'", i, buffer.c_str());
+			LogDebugF(USTR("%d:'%s'"), i, buffer.c_str());
 			break;
 
 		case LUA_TBOOLEAN:
-			LogDebugF(L"%d: %s", i, lua_toboolean(L, i) ? L"true" : L"false");
+			LogDebugF(USTR("%d: %s"), i, lua_toboolean(L, i) ? USTR("true") : USTR("false"));
 			break;
 
 		case LUA_TNUMBER:
-			LogDebugF(L"%d: %g", i, lua_tonumber(L, i));
+			LogDebugF(USTR("%d: %g"), i, lua_tonumber(L, i));
 			break;
 
 		default:
 			StringUtil::Widen(lua_typename(L, t), -1, cp, buffer);
-			LogDebugF(L"%d: %s", i, buffer.c_str());
+			LogDebugF(USTR("%d: %s"), i, buffer.c_str());
 			break;
 		}
 	}
-	LogDebug(L"--------------- Lua Stack Dump Finished ---------------");
+	LogDebug(USTR("--------------- Lua Stack Dump Finished ---------------"));
 }

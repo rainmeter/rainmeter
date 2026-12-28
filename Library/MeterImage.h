@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Meter.h"
 #include "GeneralImage.h"
 #include "AspectRatioMode.h"
@@ -29,14 +30,14 @@ protected:
 	virtual bool IsFixedSize(bool overwrite = false) { return overwrite ? true : m_ImageName.empty(); }
 
 private:
-	void LoadImage(const std::wstring& imageName, bool bLoadAlways);
+	void LoadImage(const UString& imageName, bool bLoadAlways);
 
 	GeneralImage m_Image;
-	std::wstring m_ImageName;
-	std::wstring m_ImageNameResult;
+	UString m_ImageName;
+	UString m_ImageNameResult;
 
 	GeneralImage m_MaskImage;
-	std::wstring m_MaskImageName;
+	UString m_MaskImageName;
 
 	bool m_NeedsRedraw;
 	bool m_Tile;

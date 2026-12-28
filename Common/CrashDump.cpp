@@ -8,13 +8,13 @@
 
 namespace {
 
-std::wstring g_DumpPath;
-std::wstring g_DumpComment;
+UString g_DumpPath;
+UString g_DumpComment;
 bool g_RepeatedCrashesFound = false;
 LONG g_HandlingCrash = 0;
 LPTOP_LEVEL_EXCEPTION_FILTER g_PreviousExceptionHandler = nullptr;
 
-bool DeleteOldDumps(const std::wstring& dumpFolderPath)
+bool DeleteOldDumps(const UString& dumpFolderPath)
 {
 	constexpr ULONGLONG fileTimeTicksPerWeek = 7ULL * 24 * 60 * 60 * 10000000;
 	constexpr ULONGLONG fileTimeTicksPerFiveMinutes = 5ULL * 60 * 10000000;
@@ -114,7 +114,7 @@ LONG WINAPI HandleUnhandledException(EXCEPTION_POINTERS* exceptionPointers)
 
 namespace CrashDump {
 
-void Initialize(std::wstring dumpFolderPath, std::wstring comment)
+void Initialize(UString dumpFolderPath, UString comment)
 {
 	assert(!dumpFolderPath.empty());
 	g_DumpPath = std::move(dumpFolderPath);

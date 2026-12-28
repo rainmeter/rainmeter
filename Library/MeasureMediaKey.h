@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureMediaKey : public Measure
@@ -17,5 +18,5 @@ public:
 
 protected:
 	void UpdateValue() override {};
-	void Command(const std::wstring& command) override;
+	void Command(const UString& command) override;
 };

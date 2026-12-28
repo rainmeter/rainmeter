@@ -2,12 +2,14 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include <windows.h>
 #include <vector>
-#include <string>
+#include "../Common/String.h"
 #include <memory>
 #include "ConfigParser.h"
 #include "Skin.h"
+#include "TypeID.h"
 #include "Section.h"
 #include "Measure.h"
 #include "../Common/Gfx/RenderTexture.h"
@@ -40,7 +42,7 @@ public:
 	virtual int GetH() { return m_Hidden ? 0 : m_H; }
 
 	RECT GetMeterRect();
-	D2D1_RECT_F GetMeterRectPadding();
+	Gfx::Rect GetMeterRectPadding();
 	int GetWidthPadding() { return (int)m_Padding.right; }
 	int GetHeightPadding() { return (int)m_Padding.bottom; }
 
@@ -68,10 +70,10 @@ public:
 
 	const Mouse& GetMouse() { return m_Mouse; }
 	bool HasMouseAction() { return m_Mouse.HasButtonAction() || m_Mouse.HasScrollAction(); }
-	void DisableMouseAction(const std::wstring& options) { m_Mouse.DisableMouseAction(options); }
-	void ClearMouseAction(const std::wstring& options) { m_Mouse.ClearMouseAction(options); }
-	void EnableMouseAction(const std::wstring& options) { m_Mouse.EnableMouseAction(options); }
-	void ToggleMouseAction(const std::wstring& options) { m_Mouse.ToggleMouseAction(options); }
+	void DisableMouseAction(const UString& options) { m_Mouse.DisableMouseAction(options); }
+	void ClearMouseAction(const UString& options) { m_Mouse.ClearMouseAction(options); }
+	void EnableMouseAction(const UString& options) { m_Mouse.EnableMouseAction(options); }
+	void ToggleMouseAction(const UString& options) { m_Mouse.ToggleMouseAction(options); }
 
 	void UpdateToolTip();
 	void DisableToolTip() { m_ToolTipDisabled = true; UpdateToolTip(); }
@@ -81,7 +83,7 @@ public:
 	void Show();
 	bool IsHidden() { return m_Hidden; }
 
-	const D2D1_MATRIX_3X2_F& GetTransformationMatrix() { return m_Transformation; }
+	const Gfx::Transform& GetTransformationMatrix() { return m_Transformation; }
 
 	virtual bool HitTest(int x, int y);
 
@@ -90,7 +92,7 @@ public:
 
 	static Meter* Create(const WCHAR* meter, Skin* skin, const WCHAR* name);
 
-	static void DrawBevel(Gfx::Canvas& canvas, const D2D1_RECT_F& rect, const D2D1_COLOR_F& light, const D2D1_COLOR_F& dark, const bool offsetMode);
+	static void DrawBevel(Gfx::Canvas& canvas, const Gfx::Rect& rect, const Gfx::Color& light, const Gfx::Color& dark, const bool offsetMode);
 
 protected:
 
@@ -116,9 +118,9 @@ protected:
 
 	struct ToolTipData
 	{
-		std::wstring text;
-		std::wstring title;
-		std::wstring icon;
+		UString text;
+		UString title;
+		UString icon;
 		unsigned int width = 0;
 		bool type = false;
 		bool hidden = false;
@@ -139,7 +141,7 @@ protected:
 	HWND GetToolTipWindow() { return m_ToolTip ? m_ToolTip->handle : nullptr; }
 	void CreateToolTip();
 
-	bool ReplaceMeasures(std::wstring& str, AUTOSCALE autoScale = AUTOSCALE_ON, double scale = 1.0, int decimals = 0, bool percentual = false);
+	bool ReplaceMeasures(UString& str, AUTOSCALE autoScale = AUTOSCALE_ON, double scale = 1.0, int decimals = 0, bool percentual = false);
 
 	std::vector<Measure*> m_Measures;
 	int m_X;
@@ -151,7 +153,7 @@ protected:
 	bool m_HDefined;
 	Meter* m_RelativeMeter;
 
-	D2D1_MATRIX_3X2_F m_Transformation;
+	Gfx::Transform m_Transformation;
 
 	std::unique_ptr<ToolTipData> m_ToolTip;
 	bool m_ToolTipDisabled;  // Selected skins disable all tooltips
@@ -163,13 +165,13 @@ protected:
 	METER_POSITION m_RelativeY;
 
 	BEVELTYPE m_SolidBevel;
-	D2D1_COLOR_F m_BevelColor;
-	D2D1_COLOR_F m_BevelColor2;
+	Gfx::Color m_BevelColor;
+	Gfx::Color m_BevelColor2;
 
-	D2D1_COLOR_F m_SolidColor;
-	D2D1_COLOR_F m_SolidColor2;
+	Gfx::Color m_SolidColor;
+	Gfx::Color m_SolidColor2;
 	FLOAT m_SolidAngle;
-	D2D1_RECT_F m_Padding;
+	Gfx::Rect m_Padding;
 	bool m_AntiAlias;
 	bool m_Initialized;
 

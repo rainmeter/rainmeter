@@ -12,6 +12,35 @@ public:
 
 	void Update();
 
+	static int HitTestZoomDragRect(const RECT& rect, POINT screenPos);
+	static POINT GetDragPosition(POINT origin, POINT offset, UINT startDpi, UINT dpi);
+
+	enum class DragAnchor : BYTE
+	{
+		None,
+		Left,
+		Right,
+		Top,
+		Bottom
+	};
+
+	static DragAnchor GetDragAnchor(const RECT& dragged, const RECT& other);
+	static POINT GetAnchoredPosition(POINT pos, DragAnchor anchor, const RECT& dragged, SIZE size);
+
+	struct Nudge
+	{
+		Skin* skin;
+		RECT bounds;
+		RECT resized = {};
+		const Nudge* left = nullptr;
+		const Nudge* above = nullptr;
+		bool adjacent = false;
+		bool moved = false;
+
+		void CheckSharedEdge(const Nudge& other);
+		std::optional<POINT> GetPosition(int dx, int dy) const;
+	};
+
 private:
 	LRESULT OnNcHitTest(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnSetCursor(UINT uMsg, WPARAM wParam, LPARAM lParam);

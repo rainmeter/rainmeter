@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Meter.h"
 #include "AspectRatioMode.h"
 #include <memory>
@@ -38,9 +39,9 @@ protected:
 private:
 	struct SvgAttribute
 	{
-		std::wstring selector;
-		std::wstring attribute;
-		std::wstring value;
+		UString selector;
+		UString attribute;
+		UString value;
 
 		bool operator==(const SvgAttribute&) const = default;
 	};
@@ -49,7 +50,7 @@ private:
 	void ApplySvgAttributes();
 	void UpdateSize();
 
-	std::wstring m_SvgImage;
+	UString m_SvgImage;
 	std::vector<SvgAttribute> m_SvgAttributes;
 	std::unique_ptr<Gfx::Svg> m_Svg;
 	AspectRatioMode m_AspectRatioMode;

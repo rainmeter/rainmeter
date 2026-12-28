@@ -13,7 +13,7 @@ bool IsValidStatus(DWORD status)
 
 // Lets PDH build the "\Object(Instance)\Counter" path, which matters since object and counter
 // names may contain the path separators themselves
-static bool MakePath(const std::wstring& object, const std::wstring& counter, const WCHAR* instance,
+static bool MakePath(const UString& object, const UString& counter, const WCHAR* instance,
 	WCHAR (&path)[PDH_MAX_COUNTER_PATH])
 {
 	PDH_COUNTER_PATH_ELEMENTS elements = { 0 };
@@ -25,7 +25,7 @@ static bool MakePath(const std::wstring& object, const std::wstring& counter, co
 	return PdhMakeCounterPath(&elements, path, &size, 0) == ERROR_SUCCESS;
 }
 
-bool AddEnglishCounter(PDH_HQUERY query, const std::wstring& object, const std::wstring& counter,
+bool AddEnglishCounter(PDH_HQUERY query, const UString& object, const UString& counter,
 	const WCHAR* instance, PDH_HCOUNTER* handle)
 {
 	WCHAR path[PDH_MAX_COUNTER_PATH] = { 0 };
@@ -34,7 +34,7 @@ bool AddEnglishCounter(PDH_HQUERY query, const std::wstring& object, const std::
 	return PdhAddEnglishCounter(query, path, 0, handle) == ERROR_SUCCESS;
 }
 
-bool AddCounter(PDH_HQUERY query, const std::wstring& object, const std::wstring& counter,
+bool AddCounter(PDH_HQUERY query, const UString& object, const UString& counter,
 	const WCHAR* instance, PDH_HCOUNTER* handle)
 {
 	if (AddEnglishCounter(query, object, counter, instance, handle)) return true;
@@ -88,7 +88,7 @@ void MatchValues(const PDH_RAW_COUNTER_ITEM* rawItems, DWORD rawCount, const PDH
 	if (i == rawCount) return;
 
 	// The names point into the buffer the caller still owns, so nothing is copied here either
-	ankerl::unordered_dense::map<std::wstring_view, std::vector<double>> byName;
+	ankerl::unordered_dense::map<UStringView, std::vector<double>> byName;
 	byName.reserve(count);
 
 	// PDH can return several instances with the same name. Keep each occurrence, including
@@ -96,13 +96,13 @@ void MatchValues(const PDH_RAW_COUNTER_ITEM* rawItems, DWORD rawCount, const PDH
 	for (DWORD j = count; j > i; --j)
 	{
 		const auto& item = items[j - 1];
-		byName[std::wstring_view(item.szName)].push_back(
+		byName[UStringView(item.szName)].push_back(
 			IsValidStatus(item.FmtValue.CStatus) ? item.FmtValue.doubleValue : 0.0);
 	}
 
 	for ( ; i < rawCount; ++i)
 	{
-		const auto found = byName.find(std::wstring_view(rawItems[i].szName));
+		const auto found = byName.find(UStringView(rawItems[i].szName));
 		if (found != byName.end() && !found->second.empty())
 		{
 			values[i] = found->second.back();

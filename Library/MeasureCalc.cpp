@@ -36,7 +36,7 @@ void MeasureCalc::UpdateValue()
 	{
 		if (!m_ParseError)
 		{
-			LogErrorF(this, L"Calc: %s", errMsg);
+			LogErrorF(this, USTR("Calc: %s"), errMsg);
 			m_ParseError = true;
 		}
 	}
@@ -56,8 +56,8 @@ void MeasureCalc::ReadOptions(ConfigParser::OptionReader& reader)
 	bool oldUpdateRandom = m_UpdateRandom;
 	bool oldUniqueRandom = m_UniqueRandom;
 
-	std::wstring oldFormula = m_Formula;
-	reader.ReadString<"Formula">(m_Formula, L"");
+	UString oldFormula = m_Formula;
+	reader.ReadString<"Formula">(m_Formula, USTR(""));
 
 	m_LowBound = reader.ReadInt<"LowBound">(DEFAULT_LOWER_BOUND);
 	m_HighBound = reader.ReadInt<"HighBound">(DEFAULT_UPPER_BOUND);
@@ -81,7 +81,7 @@ void MeasureCalc::ReadOptions(ConfigParser::OptionReader& reader)
 		if (m_LowBound > m_HighBound &&
 			(oldLowBound != m_LowBound || oldHighBound != m_HighBound))
 		{
-			LogErrorF(this, L"\"LowBound\" (%i) must be less then or equal to \"HighBound\" (%i)", m_LowBound, m_HighBound);
+			LogErrorF(this, USTR("\"LowBound\" (%i) must be less then or equal to \"HighBound\" (%i)"), m_LowBound, m_HighBound);
 		}
 
 		// Reset the list if the bounds are changed
@@ -100,7 +100,7 @@ void MeasureCalc::ReadOptions(ConfigParser::OptionReader& reader)
 		const WCHAR* errMsg = m_MathParser.Check(m_Formula.c_str());
 		if (errMsg != nullptr)
 		{
-			LogErrorF(this, L"Calc: %s", errMsg);
+			LogErrorF(this, USTR("Calc: %s"), errMsg);
 			m_Formula.clear();
 		}
 	}
@@ -112,10 +112,10 @@ void MeasureCalc::FormulaReplace()
 	size_t start = 0, pos;
 	do
 	{
-		pos = m_Formula.find_first_of(L"Rr", start);
-		if (pos != std::wstring::npos)
+		pos = m_Formula.find_first_of(USTR("Rr"), start);
+		if (pos != UString::npos)
 		{
-			if (_wcsnicmp(L"random", m_Formula.c_str() + pos, 6) == 0 &&
+			if (_wcsnicmp(USTR("random"), m_Formula.c_str() + pos, 6) == 0 &&
 				(pos == 0 || m_MathParser.IsDelimiter((*(m_Formula.c_str() + pos - 1))) &&
 				(pos == (m_Formula.length() - 6) || m_MathParser.IsDelimiter((*(m_Formula.c_str() + pos + 6))))))
 			{
@@ -134,32 +134,32 @@ void MeasureCalc::FormulaReplace()
 			}
 		}
 	}
-	while (pos != std::wstring::npos);
+	while (pos != UString::npos);
 }
 
 bool MeasureCalc::GetMeasureValue(const WCHAR* str, int len, double* value, void* context)
 {
 	auto calc = (MeasureCalc*)context;
-	if (auto* measure = calc->m_Skin->GetMeasure(std::wstring_view(str, len)))
+	if (auto* measure = calc->m_Skin->GetMeasure(UStringView(str, len)))
 	{
 		*value = measure->GetValue();
 		return true;
 	}
 
-	if (_wcsnicmp(str, L"counter", len) == 0)
+	if (_wcsnicmp(str, USTR("counter"), len) == 0)
 	{
 		*value = calc->m_Skin->GetUpdateCounter();
 		return true;
 	}
-	else if (_wcsnicmp(str, L"random", len) == 0)
+	else if (_wcsnicmp(str, USTR("random"), len) == 0)
 	{
 		*value = calc->GetRandom();
 		return true;
 	}
 
 	// Skin::GetMathParserValue does this first, but we do it later here for BWC.
-	std::wstring_view variable(str, len);
-	if (!variable.empty() && variable[0] == L'$')
+	UStringView variable(str, len);
+	if (!variable.empty() && variable[0] == USTR('$'))
 	{
 		variable.remove_prefix(1);
 		if (const auto result = calc->m_Skin->GetParser().GetDollarVariable(variable))
@@ -167,7 +167,7 @@ bool MeasureCalc::GetMeasureValue(const WCHAR* str, int len, double* value, void
 			errno = 0;
 			WCHAR* end = nullptr;
 			const double parsedValue = wcstod(result->c_str(), &end);
-			if (errno != ERANGE && end && *end == L'\0')
+			if (errno != ERANGE && end && *end == USTR('\0'))
 			{
 				*value = parsedValue;
 				return true;

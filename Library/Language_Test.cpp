@@ -16,7 +16,7 @@ public:
 		const DWORD length = GetModuleFileNameW((HMODULE)&__ImageBase, modulePath, _countof(modulePath));
 		Assert::IsTrue(length > 0 && length < _countof(modulePath));
 
-		std::wstring languageDirectory(modulePath, length);
+		UString languageDirectory(modulePath, length);
 		languageDirectory.resize(languageDirectory.find_last_of(L"\\/") + 1);
 		languageDirectory += L"Languages\\";
 

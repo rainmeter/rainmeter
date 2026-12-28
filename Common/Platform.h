@@ -3,7 +3,7 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
+#include "String.h"
 
 class Platform
 {
@@ -13,13 +13,13 @@ public:
 	bool Is64Bit() { return m_Is64Bit; }
 	bool IsEmulatedOnArm64() { return m_IsEmulatedOnArm64; }
 
-	std::wstring GetName() { return m_Name; }
-	std::wstring GetFriendlyName() { return m_FriendlyName; }
-	std::wstring GetReleaseID() { return m_DisplayVersion; }  // Can be empty
-	std::wstring GetRawVersion() { return m_RawVersion; }  // ex. 10.0.10240
+	UString GetName() { return m_Name; }
+	UString GetFriendlyName() { return m_FriendlyName; }
+	UString GetReleaseID() { return m_DisplayVersion; }  // Can be empty
+	UString GetRawVersion() { return m_RawVersion; }  // ex. 10.0.10240
 	uint32_t GetBuildNumber();
-	std::wstring GetProductName() { return m_ProductName; }
-	std::wstring GetUserLanguage() { return m_UserLanguage; }
+	UString GetProductName() { return m_ProductName; }
+	UString GetUserLanguage() { return m_UserLanguage; }
 
 private:
 	Platform();
@@ -33,12 +33,12 @@ private:
 	bool m_Is64Bit;
 	bool m_IsEmulatedOnArm64;
 
-	std::wstring m_Name;
-	std::wstring m_FriendlyName;
-	std::wstring m_DisplayVersion;
-	std::wstring m_RawVersion;
-	std::wstring m_ProductName;
-	std::wstring m_UserLanguage;
+	UString m_Name;
+	UString m_FriendlyName;
+	UString m_DisplayVersion;
+	UString m_RawVersion;
+	UString m_ProductName;
+	UString m_UserLanguage;
 };
 
 // Convenience function.

@@ -125,7 +125,7 @@ void PlayerAIMP::UpdateData()
 
 		stringData += info->nDateLen;
 
-		std::wstring filepath(stringData, info->nFileNameLen);
+		UString filepath(stringData, info->nFileNameLen);
 		stringData += info->nFileNameLen;
 
 		m_Genre.assign(stringData, info->nGenreLen);
@@ -216,11 +216,11 @@ void PlayerAIMP::ClosePlayer()
 	SendMessage(m_Window, WM_CLOSE, 0, 0);
 }
 
-void PlayerAIMP::OpenPlayer(std::wstring& path)
+void PlayerAIMP::OpenPlayer(UString& path)
 {
 	if (path.empty())
 	{
-		const auto registry_key = [&]() -> std::wstring
+		const auto registry_key = [&]() -> UString
 		{
 			UINT retVal = GetSystemWow64Directory(nullptr, 0);
 			if (retVal == 0 || GetLastError() == ERROR_CALL_NOT_IMPLEMENTED)
@@ -238,7 +238,7 @@ void PlayerAIMP::OpenPlayer(std::wstring& path)
 			DWORD size = sizeof(data);
 			DWORD type = 0;
 
-			std::wstring key = registry_key;
+			UString key = registry_key;
 			key += version;
 
 			if (RegGetValue(HKEY_LOCAL_MACHINE, key.c_str(), L"DisplayIcon", RRF_RT_REG_SZ, &type, data, &size) == ERROR_SUCCESS)

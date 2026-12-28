@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureLoop : public Measure
@@ -13,7 +14,7 @@ public:
 	MeasureLoop(const MeasureLoop& other) = delete;
 	MeasureLoop& operator=(MeasureLoop other) = delete;
 
-	virtual void Command(const std::wstring& command);
+	virtual void Command(const UString& command);
 
 	virtual UINT GetTypeID() { return TypeID<MeasureLoop>(); }
 

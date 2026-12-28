@@ -2,13 +2,12 @@
 
 #pragma once
 
-#include "Util/D2DUtil.h"
+#include "Types.h"
+#include "../String.h"
 #include <Windows.h>
 #include <algorithm>
-#include <string>
 #include <variant>
 #include <vector>
-#include <d2d1_1.h>
 #include <dwrite_1.h>
 
 namespace Gfx {
@@ -44,29 +43,31 @@ struct CharacterSpacing
 
 struct Color
 {
-	D2D1_COLOR_F color;
-	bool operator==(const Color& other) const { return Util::ColorFEquals(color, other.color); }
+	Gfx::Color color;
+	bool operator==(const Color& other) const { return color == other.color; }
 };
 
 struct Face
 {
-	std::wstring face;
+	UString face;
 	bool operator==(const Face& other) const = default;
 };
 
 struct GradientColor
 {
 	FLOAT angle;
-	std::vector<D2D1_GRADIENT_STOP> stops;
+	std::vector<Gfx::GradientStop> stops;
 	bool altGamma;
 
 	bool operator==(const GradientColor& other) const
 	{
 		return angle == other.angle && altGamma == other.altGamma &&
 			std::equal(stops.begin(), stops.end(), other.stops.begin(), other.stops.end(),
-				[](const D2D1_GRADIENT_STOP& lhs, const D2D1_GRADIENT_STOP& rhs)
+				[](const auto& lhs, const auto& rhs)
 				{
-					return lhs.position == rhs.position && Util::ColorFEquals(lhs.color, rhs.color);
+					return lhs.position == rhs.position &&
+						lhs.color.r == rhs.color.r && lhs.color.g == rhs.color.g &&
+						lhs.color.b == rhs.color.b && lhs.color.a == rhs.color.a;
 				});
 	}
 };
@@ -89,13 +90,13 @@ struct Oblique
 struct Shadow
 {
 	FLOAT blur;
-	D2D1_POINT_2F offset;
-	D2D1_COLOR_F color;
+	Gfx::Point offset;
+	Gfx::Color color;
 
 	bool operator==(const Shadow& other) const
 	{
 		return blur == other.blur && offset.x == other.offset.x && offset.y == other.offset.y &&
-			Util::ColorFEquals(color, other.color);
+			color == other.color;
 	}
 };
 
@@ -156,7 +157,7 @@ using TextInlineSetting = std::variant<
 struct TextInlineOption
 {
 	// The text the setting applies to. Never empty - ".*" is the pattern that matches everything.
-	std::wstring pattern;
+	UString pattern;
 	TextInlineSetting setting;
 
 	bool operator==(const TextInlineOption& other) const = default;

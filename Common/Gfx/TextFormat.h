@@ -2,13 +2,14 @@
 
 #pragma once
 
+#include "Types.h"
 #include "TextInlineOption.h"
 #include <Windows.h>
 #include <memory>
-#include <string>
-#include <string_view>
+#include "../String.h"
 #include <variant>
 #include <vector>
+#include <d2d1_1.h>
 #include <dwrite_1.h>
 #include <wrl/client.h>
 
@@ -36,7 +37,7 @@ struct InlineShadowCache
 {
 	Microsoft::WRL::ComPtr<ID2D1Bitmap> bitmap;
 	Microsoft::WRL::ComPtr<ID2D1BitmapRenderTarget> bitmapTarget;
-	D2D1_RECT_F previousPosition = D2D1::RectF(-1.0f, -1.0f, -1.0f, -1.0f);
+	Gfx::Rect previousPosition = Gfx::Rect(-1.0f, -1.0f, -1.0f, -1.0f);
 };
 
 // An inline option as it is used: the option itself, the ranges of the text it applies to, and the
@@ -104,7 +105,7 @@ public:
 	void SetInlineRanges(const std::vector<std::vector<TextInlineRange>>& ranges);
 
 	size_t GetInlineOptionCount() const { return m_InlineOptions.size(); }
-	const std::wstring& GetInlinePattern(const size_t index) const { return m_InlineOptions[index].option.pattern; }
+	const UString& GetInlinePattern(const size_t index) const { return m_InlineOptions[index].option.pattern; }
 
 private:
 	friend class Canvas;
@@ -121,14 +122,14 @@ private:
 	// Creates a new DirectWrite text layout if |str| has changed since last call. Since creating
 	// the layout is costly, it is more efficient to keep reusing the text layout until the text
 	// changes. Returns true if the layout is valid for use.
-	bool CreateLayout(ID2D1DeviceContext* target, const std::wstring& srcStr, float maxW, float maxH, bool gdiEmulation);
+	bool CreateLayout(ID2D1DeviceContext* target, const UString& srcStr, float maxW, float maxH, bool gdiEmulation);
 
-	DWRITE_TEXT_METRICS GetMetrics(std::wstring_view str, bool gdiEmulation, float maxWidth = 10000.0f);
+	DWRITE_TEXT_METRICS GetMetrics(UStringView str, bool gdiEmulation, float maxWidth = 10000.0f);
 
 	// DirectWrite puts the font's line gap in every line it reports, and GetMetrics() takes it back
 	// off a single-line string for GDI+ compatibility. Anything drawn to match the height of the
 	// text - the caret, or the highlight behind a selection - has to take it off as well.
-	float GetLineGapAdjustment(std::wstring_view str) const;
+	float GetLineGapAdjustment(UStringView str) const;
 
 	// Applies the options that are part of the layout. The rest are drawn (color, gradient and
 	// shadow) or change the text itself (case), and are applied through the functions below.
@@ -140,16 +141,16 @@ private:
 		const InlineSetting::Face& setting) const;
 	void ApplyInlineTypography(IDWriteTextLayout* layout, const std::vector<DWRITE_TEXT_RANGE>& ranges,
 		const InlineSetting::Typography& setting) const;
-	void ApplyInlineColoring(ID2D1DeviceContext* target, const D2D1_POINT_2F* point);
+	void ApplyInlineColoring(ID2D1DeviceContext* target, const Gfx::Point* point);
 
 	// Returns |srcStr| as-is unless an inline case option applies, in which case the transformed
 	// text is built in |buffer| and that is returned instead. The returned reference is only valid
 	// for as long as both |srcStr| and |buffer| are.
-	const std::wstring& ApplyInlineCase(const std::wstring& srcStr, std::wstring& buffer);
+	const UString& ApplyInlineCase(const UString& srcStr, UString& buffer);
 
 	void ApplyInlineShadow(ID2D1DeviceContext* target, ID2D1SolidColorBrush* solidBrush,
-		const UINT32 strLen, const D2D1_RECT_F& drawRect);
-	void ResetGradientPosition(const D2D1_POINT_2F* point);
+		const UINT32 strLen, const Gfx::Rect& drawRect);
+	void ResetGradientPosition(const Gfx::Point* point);
 	void ResetInlineColoring(ID2D1SolidColorBrush* solidColor, const UINT32 strLen);
 
 	HorizontalAlignment m_HorizontalAlignment;
@@ -161,7 +162,7 @@ private:
 	Microsoft::WRL::ComPtr<IDWriteTextLayout> m_TextLayout;
 	Microsoft::WRL::ComPtr<IDWriteInlineObject> m_InlineEllipsis;
 
-	std::wstring m_LastString;
+	UString m_LastString;
 
 	int m_FontWeight;
 	bool m_HasWeightChanged;

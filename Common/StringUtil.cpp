@@ -40,9 +40,9 @@ std::string Narrow(const WCHAR* str, int strLen, int cp)
 	return narrowStr;
 }
 
-std::wstring Widen(const char* str, int strLen, int cp)
+UString Widen(const char* str, int strLen, int cp)
 {
-	std::wstring wideStr;
+	UString wideStr;
 
 	if (str && *str)
 	{
@@ -61,14 +61,14 @@ std::wstring Widen(const char* str, int strLen, int cp)
 	return wideStr;
 }
 
-std::wstring_view StripLeadingAndTrailingQuotes(std::wstring_view str, bool single)
+UStringView StripLeadingAndTrailingQuotes(UStringView str, bool single)
 {
 	if (str.size() > 1)
 	{
 		WCHAR first = str.front();
 		WCHAR last = str.back();
-		if ((first == L'"' && last == L'"') ||				// "some string"
-			(single && first == L'\'' && last == L'\''))	// 'some string'
+		if ((first == USTR('"') && last == USTR('"')) ||				// "some string"
+			(single && first == USTR('\'') && last == USTR('\'')))	// 'some string'
 		{
 			str.remove_prefix(1);
 			str.remove_suffix(1);
@@ -77,16 +77,16 @@ std::wstring_view StripLeadingAndTrailingQuotes(std::wstring_view str, bool sing
 	return str;
 }
 
-bool ToUpperCase(std::wstring_view str, WCHAR* dstBuffer, size_t dstCount)
+bool ToUpperCase(UStringView str, WCHAR* dstBuffer, size_t dstCount)
 {
 	if (dstCount <= str.length()) return false;
 	for (size_t i = 0; i < str.length(); ++i)
 	{
 		WCHAR ch = str[i];
-		if (ch >= L'a' && ch <= L'z') ch = (WCHAR)(ch - 0x20);
+		if (ch >= USTR('a') && ch <= USTR('z')) ch = (WCHAR)(ch - 0x20);
 		dstBuffer[i] = ch;
 	}
-	dstBuffer[str.length()] = L'\0';
+	dstBuffer[str.length()] = USTR('\0');
 	return true;
 }
 
@@ -124,17 +124,17 @@ void ToSentenceCase(WCHAR* str, size_t count)
 	}
 }
 
-void EscapeRegExp(std::wstring& str)
+void EscapeRegExp(UString& str)
 {
 	size_t start = 0;
-	while ((start = str.find_first_of(L"\\^$|()[{.+*?", start)) != std::wstring::npos)
+	while ((start = str.find_first_of(USTR("\\^$|()[{.+*?"), start)) != UString::npos)
 	{
-		str.insert(start, L"\\");
+		str.insert(start, USTR("\\"));
 		start += 2;
 	}
 }
 
-void EncodeUrl(std::wstring& str, bool doReserved, size_t start, size_t length)
+void EncodeUrl(UString& str, bool doReserved, size_t start, size_t length)
 {
 	if (start >= str.size()) return;
 
@@ -149,7 +149,7 @@ void EncodeUrl(std::wstring& str, bool doReserved, size_t start, size_t length)
 		{
 			char buffer[3];
 			_snprintf_s(buffer, _countof(buffer), "%.2X", ch);
-			utf8[pos] = L'%';
+			utf8[pos] = USTR('%');
 			utf8.insert(pos + 1, buffer);
 			pos += 2;
 		}
@@ -157,19 +157,19 @@ void EncodeUrl(std::wstring& str, bool doReserved, size_t start, size_t length)
 	str.replace(start, length, WidenUTF8(utf8));
 }
 
-std::wstring TruncateWithEllipsis(std::wstring_view str, size_t maxLength)
+UString TruncateWithEllipsis(UStringView str, size_t maxLength)
 {
 	if (str.length() <= maxLength)
 	{
-		return std::wstring(str);
+		return UString(str);
 	}
 
 	if (!maxLength) return {};
 
-	std::wstring truncated;
+	UString truncated;
 	truncated.reserve(maxLength);
 	truncated.assign(str.substr(0, maxLength - 1));
-	truncated += L"\u2026";
+	truncated += USTR("\u2026");
 	return truncated;
 }
 
@@ -179,7 +179,7 @@ struct IsEqualCaseInsensitive
 	bool operator()(wchar_t ch1, wchar_t ch2) { return std::toupper(ch1) == std::toupper(ch2); }
 };
 
-std::size_t CaseInsensitiveFind(const std::wstring& str1, const std::wstring& str2)
+std::size_t CaseInsensitiveFind(const UString& str1, const UString& str2)
 {
 	const auto iter = std::search(str1.begin(), str1.end(), str2.begin(), str2.end(), IsEqualCaseInsensitive());
 	if (iter != str1.end())

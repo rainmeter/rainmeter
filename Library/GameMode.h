@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "../Common/String.h"
+
 class GameMode
 {
 public:
@@ -16,12 +18,12 @@ public:
 	bool IsLayoutEnabled() { return m_State == State::LayoutEnabled; }
 	bool IsForcedExit() { return m_State == State::ForcedExit; }
 
-	std::wstring& GetOnStartAction() { return m_OnStartAction; }
-	void SetOnStartAction(const std::wstring& action);
+	UString& GetOnStartAction() { return m_OnStartAction; }
+	void SetOnStartAction(const UString& action);
 	void SetOnStartAction(UINT index);
 
-	std::wstring& GetOnStopAction() { return m_OnStopAction; }
-	void SetOnStopAction(const std::wstring& action);
+	UString& GetOnStopAction() { return m_OnStopAction; }
+	void SetOnStopAction(const UString& action);
 	void SetOnStopAction(UINT index);
 
 	bool GetFullScreenMode() { return m_FullScreenMode; }
@@ -30,8 +32,8 @@ public:
 	bool GetProcessListMode() { return m_ProcessListMode; }
 	void SetProcessListMode(bool mode);
 
-	std::wstring& GetProcessList() { return m_ProcessListOriginal; }
-	void SetProcessList(const std::wstring& list);
+	UString& GetProcessList() { return m_ProcessListOriginal; }
+	void SetProcessList(const UString& list);
 
 	void ChangeStateManual(bool disable);
 	void ForceExit();
@@ -60,24 +62,24 @@ private:
 	void StartTimer();
 	void StopTimer();
 
-	void SetSettings(const std::wstring& onStart, const std::wstring& onStop, bool fullScreenMode,
-		bool processListMode, std::wstring processList, bool init = false);
+	void SetSettings(const UString& onStart, const UString& onStop, bool fullScreenMode,
+		bool processListMode, UString processList, bool init = false);
 	void ReadSettings();
 	void WriteSettings();
 
 	void EnterGameMode();
 	void ExitGameMode(bool force = false);
 
-	void LoadLayout(const std::wstring& layout);
+	void LoadLayout(const UString& layout);
 
 	State m_State;
 
-	std::wstring m_OnStartAction;
-	std::wstring m_OnStopAction;
+	UString m_OnStartAction;
+	UString m_OnStopAction;
 	bool m_FullScreenMode;
 	bool m_ProcessListMode;
-	std::vector<std::wstring> m_ProcessList;
-	std::wstring m_ProcessListOriginal;
+	std::vector<UString> m_ProcessList;
+	UString m_ProcessListOriginal;
 
 	static const UINT s_TimerInterval;
 	static const UINT_PTR s_TimerEventID;

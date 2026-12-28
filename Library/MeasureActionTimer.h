@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "../Common/CriticalSection.h"
 #include "Measure.h"
 
@@ -21,7 +22,7 @@ public:
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	void UpdateValue() override {};
-	void Command(const std::wstring& command) override;
+	void Command(const UString& command) override;
 
 private:
 	void ExecuteBang(const WCHAR* index);
@@ -31,7 +32,7 @@ private:
 
 	struct Action
 	{
-		std::vector<std::wstring> commands;
+		std::vector<UString> commands;
 		ActionTimerTask* task = nullptr;
 		size_t generation = 0;
 	};

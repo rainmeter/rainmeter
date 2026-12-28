@@ -488,7 +488,7 @@ void PlayerITunes::ClosePlayer()
 	SetTimer(m_CallbackWindow, TIMER_CHECKACTIVE, 500, nullptr);
 }
 
-void PlayerITunes::OpenPlayer(std::wstring& path)
+void PlayerITunes::OpenPlayer(UString& path)
 {
 	ShellExecute(nullptr, L"open", path.empty() ? L"iTunes.exe" : path.c_str(), nullptr, nullptr, SW_SHOW);
 }

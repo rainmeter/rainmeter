@@ -97,7 +97,7 @@ void MeasureCoreTemp::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureCoreTemp::GetStringValue()
+std::optional<UStringView> MeasureCoreTemp::GetStringValue()
 {
 	static WCHAR s_Buffer[32];
 	s_Buffer[0] = L'\0';

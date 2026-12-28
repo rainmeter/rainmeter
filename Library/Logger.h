@@ -4,7 +4,7 @@
 
 #include <Windows.h>
 #include <cstdarg>
-#include <string>
+#include "../Common/String.h"
 #include <list>
 #include <chrono>
 #include "../Common/CriticalSection.h"
@@ -28,14 +28,14 @@ public:
 	struct Entry
 	{
 		Level level;
-		std::wstring timestamp;
-		std::wstring source;
-		std::wstring message;
+		UString timestamp;
+		UString source;
+		UString message;
 	};
 
 	static Logger& GetInstance();
 
-	void SetLogFilePath(std::wstring path) { m_LogFilePath = path; }
+	void SetLogFilePath(UString path) { m_LogFilePath = path; }
 
 	void StartLogFile();
 	void StopLogFile();
@@ -53,7 +53,7 @@ public:
 	void LogSectionVF(Logger::Level level, Section* section, const WCHAR* format, va_list args);
 	void LogMeasureVF(Logger::Level level, Measure* section, const WCHAR* format, va_list args);
 
-	const std::wstring& GetLogFilePath() { return m_LogFilePath; }
+	const UString& GetLogFilePath() { return m_LogFilePath; }
 
 	const std::list<Entry>& GetEntries() { return m_Entries; }
 
@@ -68,7 +68,7 @@ private:
 	Logger& operator=(Logger other) = delete;
 
 	bool m_LogToFile;
-	std::wstring m_LogFilePath;
+	UString m_LogFilePath;
 
 	std::list<Entry> m_Entries;
 
@@ -82,14 +82,14 @@ inline Logger& GetLogger() { return Logger::GetInstance(); }
 #define RM_LOGGER_DEFINE_LOG_FUNCTIONS(name) \
 	inline void Log ## name(const WCHAR* msg) \
 	{ \
-		GetLogger().Log(Logger::Level::name, L"", msg); \
+		GetLogger().Log(Logger::Level::name, USTR(""), msg); \
 	} \
 	\
 	inline void Log ## name ## F(const WCHAR* format, ...) \
 	{ \
 		va_list args; \
 		va_start(args, format); \
-		GetLogger().LogVF(Logger::Level::name, L"", format, args); \
+		GetLogger().LogVF(Logger::Level::name, USTR(""), format, args); \
 		va_end(args); \
 	} \
 	inline void Log ## name ## SF(Skin* skin, const WCHAR* section, const WCHAR* format, ...) \

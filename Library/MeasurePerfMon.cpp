@@ -98,7 +98,7 @@ void MeasurePerfMon::ReadOptions(ConfigParser::OptionReader& reader)
 
 	bool changed = false;
 
-	std::wstring value = reader.ReadString<"PerfMonObject">(L"");
+	UString value = reader.ReadString<"PerfMonObject">(L"");
 	if (_wcsicmp(value.c_str(), m_ObjectName.c_str()) != 0)
 	{
 		m_ObjectName = value;

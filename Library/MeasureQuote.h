@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "../Common/String.h"
+#include "../Common/FileUtil.h"
 #include "Measure.h"
 
 class MeasureQuote : public Measure
@@ -13,21 +15,19 @@ public:
 	MeasureQuote(const MeasureQuote& other) = delete;
 	MeasureQuote& operator=(MeasureQuote other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeasureQuote>(); }
+	UINT GetTypeID() override { return TypeID<MeasureQuote>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	std::optional<UStringView> GetStringValue() override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
-	virtual void UpdateValue();
+	void UpdateValue() override;
 
 private:
-	static void ScanFolder(std::vector<std::wstring>& files, std::vector<std::wstring>& filters, bool subfolders, const std::wstring& path);
-
-	std::wstring m_PathName;
-	std::wstring m_Separator;
-	std::vector<std::wstring> m_Files;
-	std::optional<std::wstring> m_FileText;
-	WIN32_FILE_ATTRIBUTE_DATA m_FileData;
-	std::wstring m_StringValue;
+	UString m_PathName;
+	UString m_Separator;
+	std::vector<UString> m_Files;
+	std::optional<UString> m_FileText;
+	FileUtil::FileInfo m_FileData;
+	UString m_StringValue;
 };

@@ -296,6 +296,7 @@
     <ClInclude Include="StdAfx.h" />
     <ClInclude Include="System.h" />
     <ClInclude Include="TrayIcon.h" />
+    <ClInclude Include="TypeID.h" />
     <ClInclude Include="UpdateCheck.h" />
     <ClInclude Include="Util.h" />
     <ClInclude Include="VersionInfo.h" />

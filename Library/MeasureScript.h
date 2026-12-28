@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include "LuaScript.h"
 #include "Skin.h"
@@ -17,12 +18,12 @@ public:
 
 	virtual UINT GetTypeID() { return TypeID<MeasureScript>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
-	virtual void Command(const std::wstring& command);
+	virtual std::optional<UStringView> GetStringValue();
+	virtual void Command(const UString& command);
 
-	bool CommandWithReturn(std::wstring_view command, std::wstring& strValue, void* delayedLogEntry = nullptr);
+	bool CommandWithReturn(UStringView command, UString& strValue, void* delayedLogEntry = nullptr);
 
-	const std::wstring& GetScriptFile() { return m_LuaScript.GetFile(); }
+	const UString& GetScriptFile() { return m_LuaScript.GetFile(); }
 
 	void UninitializeLuaScript();
 
@@ -39,5 +40,5 @@ private:
 
 	int m_ValueType;
 
-	std::wstring m_StringValue;
+	UString m_StringValue;
 };

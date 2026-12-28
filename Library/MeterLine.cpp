@@ -12,9 +12,9 @@ MeterLine::MeterLine(Skin* skin, const WCHAR* name) : Meter(skin, name),
 	m_HorizontalLines(false),
 	m_Flip(false),
 	m_LineWidth(1.0),
-	m_HorizontalColor(D2D1::ColorF(D2D1::ColorF::Black)),
-	m_StrokeType(D2D1_STROKE_TRANSFORM_TYPE_NORMAL),
-	m_LineJoin(D2D1_LINE_JOIN_MITER),
+	m_HorizontalColor(Gfx::Color(Gfx::Color::Black)),
+	m_StrokeType(Gfx::StrokeTransform::Normal),
+	m_LineJoin(Gfx::LineJoin::Miter),
 	m_MiterLimit(10.0f),
 	m_CurrentPos(0),
 	m_GraphStartLeft(false),
@@ -90,22 +90,22 @@ void MeterLine::ReadOptions(ConfigParser::OptionReader& reader)
 	{
 		if (i == 0)
 		{
-			wcsncpy_s(tmpName, L"LineColor", _TRUNCATE);
+			wcsncpy_s(tmpName, USTR("LineColor"), _TRUNCATE);
 		}
 		else
 		{
-			_snwprintf_s(tmpName, _TRUNCATE, L"LineColor%i", i + 1);
+			_snwprintf_s(tmpName, _TRUNCATE, USTR("LineColor%i"), i + 1);
 		}
 
-		m_Colors.push_back(reader.ReadColor(tmpName, D2D1::ColorF(D2D1::ColorF::White)));
+		m_Colors.push_back(reader.ReadColor(tmpName, Gfx::Color(Gfx::Color::White)));
 
 		if (i == 0)
 		{
-			wcsncpy_s(tmpName, L"Scale", _TRUNCATE);
+			wcsncpy_s(tmpName, USTR("Scale"), _TRUNCATE);
 		}
 		else
 		{
-			_snwprintf_s(tmpName, _TRUNCATE, L"Scale%i", i + 1);
+			_snwprintf_s(tmpName, _TRUNCATE, USTR("Scale%i"), i + 1);
 		}
 
 		m_ScaleValues.push_back(reader.ReadFloat(tmpName, 1.0));
@@ -117,59 +117,59 @@ void MeterLine::ReadOptions(ConfigParser::OptionReader& reader)
 	m_LineWidth = std::max(1.0, m_LineWidth);
 	m_HorizontalLines = reader.ReadBool<"HorizontalLines">(false);
 
-	D2D1_COLOR_F color = reader.ReadColor<"HorizontalColor">(D2D1::ColorF(D2D1::ColorF::Black));		// This is left here for backwards compatibility
+	Gfx::Color color = reader.ReadColor<"HorizontalColor">(Gfx::Color(Gfx::Color::Black));		// This is left here for backwards compatibility
 	m_HorizontalColor = reader.ReadColor<"HorizontalLineColor">(color);	// This is what it should be
 
 	static constexpr ConfigParser::EnumOption<bool> s_GraphStarts[] =
 	{
-		{ L"RIGHT", false },
-		{ L"LEFT", true },
+		{ USTR("RIGHT"), false },
+		{ USTR("LEFT"), true },
 	};
 	m_GraphStartLeft = reader.ReadEnum<"GraphStart">(false, s_GraphStarts);
 
 	static constexpr ConfigParser::EnumOption<bool> s_GraphOrientations[] =
 	{
-		{ L"VERTICAL", false },
-		{ L"HORIZONTAL", true },
+		{ USTR("VERTICAL"), false },
+		{ USTR("HORIZONTAL"), true },
 	};
 	m_GraphHorizontalOrientation = reader.ReadEnum<"GraphOrientation">(false, s_GraphOrientations);
 
-	const std::wstring& join = reader.ReadString<"LineJoin">(L"MITER");
-	if (_wcsicmp(join.c_str(), L"MITER") == 0)
+	const UString& join = reader.ReadString<"LineJoin">(USTR("MITER"));
+	if (_wcsicmp(join.c_str(), USTR("MITER")) == 0)
 	{
-		m_LineJoin = D2D1_LINE_JOIN_MITER;
+		m_LineJoin = Gfx::LineJoin::Miter;
 	}
-	else if (_wcsicmp(join.c_str(), L"BEVEL") == 0)
+	else if (_wcsicmp(join.c_str(), USTR("BEVEL")) == 0)
 	{
-		m_LineJoin = D2D1_LINE_JOIN_BEVEL;
+		m_LineJoin = Gfx::LineJoin::Bevel;
 	}
-	else if (_wcsicmp(join.c_str(), L"ROUND") == 0)
+	else if (_wcsicmp(join.c_str(), USTR("ROUND")) == 0)
 	{
-		m_LineJoin = D2D1_LINE_JOIN_ROUND;
+		m_LineJoin = Gfx::LineJoin::Round;
 	}
-	else if (_wcsicmp(join.c_str(), L"MITERORBEVEL") == 0)
+	else if (_wcsicmp(join.c_str(), USTR("MITERORBEVEL")) == 0)
 	{
-		m_LineJoin = D2D1_LINE_JOIN_MITER_OR_BEVEL;
+		m_LineJoin = Gfx::LineJoin::MiterOrBevel;
 	}
 	else
 	{
-		m_LineJoin = D2D1_LINE_JOIN_MITER;
-		LogErrorF(this, L"LineJoin=%s is not valid", join.c_str());
+		m_LineJoin = Gfx::LineJoin::Miter;
+		LogErrorF(this, USTR("LineJoin=%s is not valid"), join.c_str());
 	}
 
 	m_MiterLimit = (FLOAT)reader.ReadFloat<"MiterLimit">(10.0);
 	if (m_MiterLimit <= 0.0f)
 	{
-		LogErrorF(this, L"MiterLimit must be positive");
+		LogErrorF(this, USTR("MiterLimit must be positive"));
 		m_MiterLimit = 10.0f;
 	}
 
-	static constexpr ConfigParser::EnumOption<D2D1_STROKE_TRANSFORM_TYPE> s_StrokeTypes[] =
+	static constexpr ConfigParser::EnumOption<Gfx::StrokeTransform> s_StrokeTypes[] =
 	{
-		{ L"NORMAL", D2D1_STROKE_TRANSFORM_TYPE_NORMAL },
-		{ L"FIXED", D2D1_STROKE_TRANSFORM_TYPE_FIXED },
+		{ USTR("NORMAL"), Gfx::StrokeTransform::Normal },
+		{ USTR("FIXED"), Gfx::StrokeTransform::Fixed },
 	};
-	m_StrokeType = reader.ReadEnum<"TransformStroke">(D2D1_STROKE_TRANSFORM_TYPE_NORMAL, s_StrokeTypes);
+	m_StrokeType = reader.ReadEnum<"TransformStroke">(Gfx::StrokeTransform::Normal, s_StrokeTypes);
 
 	if (m_Initialized)
 	{
@@ -262,7 +262,7 @@ bool MeterLine::Draw(Gfx::Canvas& canvas)
 		}
 	}
 
-	D2D1_RECT_F meterRect = GetMeterRectPadding();
+	Gfx::Rect meterRect = GetMeterRectPadding();
 	int drawW = (int)(meterRect.right - meterRect.left);
 	int drawH = (int)(meterRect.bottom - meterRect.top);
 
@@ -302,8 +302,8 @@ bool MeterLine::Draw(Gfx::Canvas& canvas)
 	// Draw all the lines
 	auto draw = [&](Gfx::Shape& path, int& counter) -> void
 	{
-		path.ClosePath(D2D1_FIGURE_END_OPEN);
-		path.SetFill(Gfx::Util::c_Transparent_Color_F);
+		path.ClosePath(Gfx::FigureEnd::Open);
+		path.SetFill(Gfx::Color{});
 		path.SetStrokeFill(m_Colors[counter]);
 		path.SetStrokeWidth((FLOAT)m_LineWidth);
 		auto& strokeProperties = path.GetStrokeProperties();
@@ -347,7 +347,7 @@ bool MeterLine::Draw(Gfx::Canvas& canvas)
 			FLOAT oldX = 0.0f;
 			calcX(oldX);
 
-			auto path = Gfx::Shape::Path(oldX, !m_Flip ? meterRect.top : meterRect.bottom, D2D1_FILL_MODE_WINDING);
+			auto path = Gfx::Shape::Path(oldX, !m_Flip ? meterRect.top : meterRect.bottom, Gfx::FillMode::Winding);
 			if (!path) return false;
 
 			if (!m_Flip)
@@ -417,7 +417,7 @@ bool MeterLine::Draw(Gfx::Canvas& canvas)
 			FLOAT oldY = 0.0f;
 			calcY(oldY);
 
-			auto path = Gfx::Shape::Path(!m_GraphStartLeft ? meterRect.left : meterRect.right, oldY, D2D1_FILL_MODE_WINDING);
+			auto path = Gfx::Shape::Path(!m_GraphStartLeft ? meterRect.left : meterRect.right, oldY, Gfx::FillMode::Winding);
 			if (!path) return false;
 
 			if (!m_GraphStartLeft)

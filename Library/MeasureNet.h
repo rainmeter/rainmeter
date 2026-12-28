@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <Iphlpapi.h>
@@ -16,8 +17,8 @@ public:
 
 	static void UpdateStats();
 	static void ResetStats();
-	static void ReadStats(const std::wstring& iniFile, std::wstring& statsDate);
-	static void WriteStats(const WCHAR* iniFile, const std::wstring& statsDate);
+	static void ReadStats(const UString& iniFile, UString& statsDate);
+	static void WriteStats(const WCHAR* iniFile, const UString& statsDate);
 
 	static void FinalizeStatic();
 

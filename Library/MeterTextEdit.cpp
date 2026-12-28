@@ -4,8 +4,9 @@
 #include "MeterTextEdit.h"
 #include "Pcre.h"
 #include "Rainmeter.h"
-#include "System.h"
+#include "../Common/Clipboard.h"
 #include "../Common/Gfx/Canvas.h"
+#include "../Common/TimeUtil.h"
 
 namespace {
 
@@ -32,7 +33,7 @@ CharClass ClassifyChar(WCHAR ch)
 	// Underscore counts as part of a word, as it does in most editors. Lone surrogates are alpha
 	// in neither half, so a pair classifies as punctuation in both halves and stays in one run,
 	// which keeps a word boundary from landing inside it.
-	if ((type & (C1_ALPHA | C1_DIGIT)) != 0 || ch == L'_') return CharClass::Word;
+	if ((type & (C1_ALPHA | C1_DIGIT)) != 0 || ch == USTR('_')) return CharClass::Word;
 	return CharClass::Punctuation;
 }
 
@@ -77,10 +78,10 @@ public:
 
 private:
 	MeterTextEdit* m_Outgoing = nullptr;
-	std::wstring m_DismissCommand;
+	UString m_DismissCommand;
 
 	MeterTextEdit* m_Incoming = nullptr;
-	std::wstring m_FocusCommand;
+	UString m_FocusCommand;
 };
 
 }  // namespace
@@ -89,7 +90,7 @@ void MeterTextEdit::FocusBang()
 {
 	if (!AcceptsInput())
 	{
-		LogWarningF(m_Skin, L"!TextEdit:Focus: [%s] does not accept input", GetName());
+		LogWarningF(m_Skin, USTR("!TextEdit:Focus: [%s] does not accept input"), GetName());
 		return;
 	}
 
@@ -145,14 +146,14 @@ MeterTextEdit::MeterTextEdit(Skin* skin, const WCHAR* name) : MeterStringBase(sk
 	m_RegExpError(false),
 	m_InputCase(TEXTCASE_NONE),
 	m_CaretDrawnVisible(false),
-	m_CaretColor(D2D1::ColorF(D2D1::ColorF::Black)),
-	m_SelectionColor(D2D1::ColorF(D2D1::ColorF::SteelBlue, 0.5f)),
-	m_FocusBorderColor(D2D1::ColorF(D2D1::ColorF::Black, 0.0f)),
+	m_CaretColor(Gfx::Color(Gfx::Color::Black)),
+	m_SelectionColor(Gfx::Color(Gfx::Color::SteelBlue, 0.5f)),
+	m_FocusBorderColor(Gfx::Color{}),
 	m_FocusBorderWidth(1.0f),
 	m_CaretPos(0U),
 	m_SelectionAnchor(0U),
 	m_CaretTrailing(false),
-	m_PlaceholderColor(D2D1::ColorF(D2D1::ColorF::Black)),
+	m_PlaceholderColor(Gfx::Color(Gfx::Color::Black)),
 	m_PlaceholderFontSize(10.0f),
 	m_PlaceholderStyle(NORMAL),
 	m_PlaceholderFormat(),
@@ -162,16 +163,16 @@ MeterTextEdit::MeterTextEdit(Skin* skin, const WCHAR* name) : MeterStringBase(sk
 {
 	static const bool s_BangsRegistered = []()
 	{
-		REGISTER_METER_BANG(MeterTextEdit, FocusBang, L"TextEdit:Focus");
-		REGISTER_SKIN_BANG(DismissInputFocus, L"TextEdit:Dismiss");
-		REGISTER_METER_BANG(MeterTextEdit, Submit, L"TextEdit:Submit");
-		REGISTER_METER_BANG(MeterTextEdit, SelectBang, L"TextEdit:Select");
-		REGISTER_METER_BANG(MeterTextEdit, SelectAllBang, L"TextEdit:SelectAll");
-		REGISTER_METER_BANG(MeterTextEdit, SetTextBang, L"TextEdit:SetText");
-		REGISTER_METER_BANG(MeterTextEdit, ScrollByLineBang, L"TextEdit:ScrollByLine");
-		REGISTER_METER_BANG(MeterTextEdit, ResetScroll, L"TextEdit:ResetScroll");
-		REGISTER_METER_BANG(MeterTextEdit, ClearBang, L"TextEdit:Clear");
-		REGISTER_METER_BANG(MeterTextEdit, ResetBang, L"TextEdit:Reset");
+		REGISTER_METER_BANG(MeterTextEdit, FocusBang, USTR("TextEdit:Focus"));
+		REGISTER_SKIN_BANG(DismissInputFocus, USTR("TextEdit:Dismiss"));
+		REGISTER_METER_BANG(MeterTextEdit, Submit, USTR("TextEdit:Submit"));
+		REGISTER_METER_BANG(MeterTextEdit, SelectBang, USTR("TextEdit:Select"));
+		REGISTER_METER_BANG(MeterTextEdit, SelectAllBang, USTR("TextEdit:SelectAll"));
+		REGISTER_METER_BANG(MeterTextEdit, SetTextBang, USTR("TextEdit:SetText"));
+		REGISTER_METER_BANG(MeterTextEdit, ScrollByLineBang, USTR("TextEdit:ScrollByLine"));
+		REGISTER_METER_BANG(MeterTextEdit, ResetScroll, USTR("TextEdit:ResetScroll"));
+		REGISTER_METER_BANG(MeterTextEdit, ClearBang, USTR("TextEdit:Clear"));
+		REGISTER_METER_BANG(MeterTextEdit, ResetBang, USTR("TextEdit:Reset"));
 		return true;
 	} ();
 }
@@ -232,13 +233,13 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 
 	if (m_TrackInitialText)
 	{
-		reader.ReadString<"InitialText">(m_Text, L"");
+		reader.ReadString<"InitialText">(m_Text, USTR(""));
 
 		// The caret, the scroll and the undo history all point into the text this replaced. Put
 		// back to where a new field has them, rather than clamped: nothing here is the user's.
 		m_SelectionAnchor = m_CaretPos = 0U;
 		m_CaretTrailing = false;
-		m_TextOffset = D2D1::Point2F();
+		m_TextOffset = Gfx::Point();
 		ClearUndoHistory();
 	}
 
@@ -262,41 +263,41 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	// [0-9] and not \d, which would also take the digits of other scripts, and those are not what
 	// a skin reading the field back as a number can parse. No pattern needs ^ or $, since
 	// AcceptsReplacement() anchors both ends itself.
-	const std::wstring& filterOption = reader.ReadString<"InputFilter">(L"NONE");
+	const UString& filterOption = reader.ReadString<"InputFilter">(USTR("NONE"));
 	const WCHAR* filter = filterOption.c_str();
-	if (_wcsicmp(filter, L"NONE") == 0)
+	if (_wcsicmp(filter, USTR("NONE")) == 0)
 	{
-		SetInputRegExp(L"");
+		SetInputRegExp(USTR(""));
 	}
-	else if (_wcsicmp(filter, L"NUMERIC") == 0)
+	else if (_wcsicmp(filter, USTR("NUMERIC")) == 0)
 	{
-		SetInputRegExp(L"[0-9]*");
+		SetInputRegExp(USTR("[0-9]*"));
 	}
-	else if (_wcsicmp(filter, L"INTEGER") == 0)
+	else if (_wcsicmp(filter, USTR("INTEGER")) == 0)
 	{
-		SetInputRegExp(L"-?[0-9]*");
+		SetInputRegExp(USTR("-?[0-9]*"));
 	}
-	else if (_wcsicmp(filter, L"DECIMAL") == 0)
+	else if (_wcsicmp(filter, USTR("DECIMAL")) == 0)
 	{
-		SetInputRegExp(L"-?[0-9]*\\.?[0-9]*");
+		SetInputRegExp(USTR("-?[0-9]*\\.?[0-9]*"));
 	}
-	else if (_wcsicmp(filter, L"REGEXP") == 0)
+	else if (_wcsicmp(filter, USTR("REGEXP")) == 0)
 	{
-		SetInputRegExp(reader.ReadString<"InputRegExp">(L".*"));
+		SetInputRegExp(reader.ReadString<"InputRegExp">(USTR(".*")));
 	}
 	else
 	{
-		LogErrorF(this, L"InputFilter=%s is not valid", filter);
-		SetInputRegExp(L"");
+		LogErrorF(this, USTR("InputFilter=%s is not valid"), filter);
+		SetInputRegExp(USTR(""));
 	}
 
 	// PROPER is not offered here: it is a property of whole words, and the text is converted a
 	// keystroke at a time, with no way to know whether more of the word is still coming. StringCase
 	// converts the whole text and does support it.
-	m_InputCase = ReadStringCase(reader, L"InputCase", TEXTCASE_NONE);
+	m_InputCase = ReadStringCase(reader, USTR("InputCase"), TEXTCASE_NONE);
 	if (m_InputCase == TEXTCASE_PROPER)
 	{
-		LogErrorF(this, L"InputCase=PROPER is not valid");
+		LogErrorF(this, USTR("InputCase=PROPER is not valid"));
 		m_InputCase = TEXTCASE_NONE;
 	}
 
@@ -308,22 +309,22 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	reader.ReadActionString<"OnFocusAction">(m_OnFocusAction);
 	reader.ReadActionString<"OnDismissAction">(m_OnDismissAction);
 
-	m_FocusBorderColor = reader.ReadColor<"FocusBorderColor">(D2D1::ColorF(D2D1::ColorF::Black, 0.0f));
+	m_FocusBorderColor = reader.ReadColor<"FocusBorderColor">(Gfx::Color{});
 	if (m_FocusBorderColor.a > 0.0f)
 	{
 		m_FocusBorderWidth = (FLOAT)reader.ReadFloat<"FocusBorderWidth">(1.0);
 		if (m_FocusBorderWidth < 0.0f) m_FocusBorderWidth = 0.0f;
 	}
 
-	const std::wstring oldPlaceholderFontFace = m_PlaceholderFontFace;
+	const UString oldPlaceholderFontFace = m_PlaceholderFontFace;
 	const FLOAT oldPlaceholderFontSize = m_PlaceholderFontSize;
 	const TEXTSTYLE oldPlaceholderStyle = m_PlaceholderStyle;
 
-	reader.ReadString<"PlaceholderText">(m_PlaceholderText, L"");
+	reader.ReadString<"PlaceholderText">(m_PlaceholderText, USTR(""));
 	if (!m_PlaceholderText.empty())
 	{
 		// Only read once there is a placeholder to draw, so a meter without one pays nothing here.
-		D2D1_COLOR_F dimmed = m_Color;
+		Gfx::Color dimmed = m_Color;
 		dimmed.a *= 0.4f;
 		m_PlaceholderColor = reader.ReadColor<"PlaceholderFontColor">(dimmed);
 
@@ -334,7 +335,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 		if (m_PlaceholderFontSize < 0.0f) m_PlaceholderFontSize = m_FontSize;
 
 		// Unset inherits the meter's own style.
-		m_PlaceholderStyle = ReadStringStyle(reader, L"PlaceholderStringStyle", m_Style);
+		m_PlaceholderStyle = ReadStringStyle(reader, USTR("PlaceholderStringStyle"), m_Style);
 	}
 
 	if (m_PlaceholderFontFace != oldPlaceholderFontFace ||
@@ -363,12 +364,9 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 
 	// The default is the system highlight at half alpha, since the highlight is drawn behind the
 	// text rather than under a recolored run of it.
-	const COLORREF highlight = GetSysColor(COLOR_HIGHLIGHT);
-	m_SelectionColor = reader.ReadColor<"SelectionColor">(D2D1::ColorF(
-		GetRValue(highlight) / 255.0f,
-		GetGValue(highlight) / 255.0f,
-		GetBValue(highlight) / 255.0f,
-		0.5f));
+	Gfx::Color highlight = InputUtil::GetSelectionColor();
+	highlight.a = 0.5f;
+	m_SelectionColor = reader.ReadColor<"SelectionColor">(highlight);
 
 	// Without AccurateText the renderer emulates GDI+ by nudging the draw origin and by adding
 	// per-character spacing to the layout. Editing only has to be correct in one of the two text
@@ -376,7 +374,7 @@ void MeterTextEdit::ReadOptions(ConfigParser::OptionReader& reader)
 	m_AcceptsInput = true;
 	if (!m_Skin->GetCanvas().IsAccurateText())
 	{
-		LogWarningF(this, L"Meter=TextEdit requires AccurateText=1");
+		LogWarningF(this, USTR("Meter=TextEdit requires AccurateText=1"));
 		m_AcceptsInput = false;
 	}
 
@@ -391,11 +389,11 @@ void MeterTextEdit::BindMeasures(ConfigParser::OptionReader& reader)
 	// The text is the user's, so there is no measure to bind.
 }
 
-void MeterTextEdit::ApplyTextTransformations(std::wstring& text) const
+void MeterTextEdit::ApplyTextTransformations(UString& text) const
 {
 	if (!m_Multiline)
 	{
-		text.erase(std::remove(text.begin(), text.end(), L'\n'), text.end());
+		text.erase(std::remove(text.begin(), text.end(), USTR('\n')), text.end());
 	}
 
 	if (m_MaxLength > 0 && text.length() > (size_t)m_MaxLength)
@@ -413,9 +411,9 @@ void MeterTextEdit::UpdatePasswordChar()
 {
 	if (!m_Password) return;
 
-	const WCHAR blackCircle = L'\u25cf';
-	const WCHAR bullet = L'\u2022';
-	const WCHAR asterisk = L'*';
+	const WCHAR blackCircle = USTR('\u25cf');
+	const WCHAR bullet = USTR('\u2022');
+	const WCHAR asterisk = USTR('*');
 
 	// A Win32 edit control masks with the black circle and nothing else, but the masked string is
 	// nothing but the mask character, so a font without it is not a run that falls back but a whole
@@ -510,22 +508,22 @@ void MeterTextEdit::UpdateAutoSizeForText()
 	// collapse to nothing and leave nothing to click on or to put the caret in. A trailing newline
 	// is also ignored by measurement, which makes sense for drawing, but not for editing. Handle
 	// both cases with an additional period.
-	std::wstring padded;
-	const std::wstring* str = &m_String;
+	UString padded;
+	const UString* str = &m_String;
 	if (placeholder)
 	{
 		str = &m_PlaceholderText;
 	}
-	else if (m_String.empty() || m_String.back() == L'\n')
+	else if (m_String.empty() || m_String.back() == USTR('\n'))
 	{
-		padded = m_String + L".";
+		padded = m_String + USTR(".");
 		str = &padded;
 	}
 
 	// Measuring the text is the expensive part of an edit, so it is left alone while the text and
 	// everything it is measured against stay the same. Compared against the text itself rather
 	// than the padded one, which an edit could arrive at from either side.
-	const std::wstring& text = placeholder ? m_PlaceholderText : m_String;
+	const UString& text = placeholder ? m_PlaceholderText : m_String;
 	if (!m_NeedsTextMeasurement &&
 		placeholder == m_PreviousStringIsPlaceholder &&
 		text == m_PreviousString) return;
@@ -546,23 +544,29 @@ void MeterTextEdit::EnsureCaretVisible()
 	// which is drawn through the same offset, is not left scrolled off by the text that was there.
 	if (m_String.empty())
 	{
-		m_TextOffset = D2D1::Point2F();
+		m_TextOffset = Gfx::Point();
 		return;
 	}
 
 	Gfx::Canvas& canvas = m_Skin->GetCanvas();
 	ApplyTextState(canvas);
 
-	D2D1_RECT_F caret = { 0 };
+	Gfx::Rect caret = { 0 };
 	if (!canvas.GetCaretRect(
 		m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, 1.0f, caret)) return;
 
 	// The caret comes back in screen space, so comparing it against the unscrolled box gives the
 	// distance the text has to move for it to come into view.
-	const D2D1_RECT_F box = GetMeterRectPadding();
+	const Gfx::Rect box = GetMeterRectPadding();
 
-	if (caret.right > box.right) m_TextOffset.x += caret.right - box.right;
-	else if (caret.left < box.left) m_TextOffset.x -= box.left - caret.left;
+	if (caret.left > box.right)
+	{
+		m_TextOffset.x += caret.left - box.right;
+	}
+	else if (caret.left < box.left)
+	{
+		m_TextOffset.x -= box.left - caret.left;
+	}
 
 	if (caret.bottom > box.bottom) m_TextOffset.y += caret.bottom - box.bottom;
 	else if (caret.top < box.top) m_TextOffset.y -= box.top - caret.top;
@@ -572,8 +576,6 @@ void MeterTextEdit::EnsureCaretVisible()
 
 void MeterTextEdit::ClampTextOffset()
 {
-	// Never scroll past the start; there is nothing to reveal before it.
-	m_TextOffset.x = std::max(m_TextOffset.x, 0.0f);
 	m_TextOffset.y = std::max(m_TextOffset.y, 0.0f);
 
 	if (m_TextOffset.x == 0.0f && m_TextOffset.y == 0.0f) return;
@@ -581,21 +583,34 @@ void MeterTextEdit::ClampTextOffset()
 	Gfx::Canvas& canvas = m_Skin->GetCanvas();
 	ApplyTextState(canvas);
 
-	// The caret position after the last character sits at the end of the text, so it gives that
-	// edge back without measuring the string again.
-	D2D1_RECT_F endCaret = { 0 };
-	if (!canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), (UINT32)m_String.length(), true, 1.0f, endCaret)) return;
+	const Gfx::Rect box = GetMeterRectPadding();
+	const UINT32 length = (UINT32)m_String.length();
 
-	const D2D1_RECT_F box = GetMeterRectPadding();
-
-	if (endCaret.right < box.right)
+	if (m_TextOffset.x != 0.0f)
 	{
-		m_TextOffset.x = std::max(m_TextOffset.x - (box.right - endCaret.right), 0.0f);
+		// Centered and right-aligned text can overflow to the left of the box.
+		std::vector<Gfx::Rect> rects;
+		if (canvas.GetTextRangeRects(m_String, *m_TextFormat, box, 0U, length, rects))
+		{
+			FLOAT minOffset = 0.0f;
+			FLOAT maxOffset = 0.0f;
+			for (const auto& rect : rects)
+			{
+				minOffset = std::min(minOffset, rect.left - box.left);
+				maxOffset = std::max(maxOffset, rect.right - box.right);
+			}
+
+			m_TextOffset.x = std::clamp(m_TextOffset.x, minOffset, maxOffset);
+		}
 	}
 
-	if (endCaret.bottom < box.bottom)
+	if (m_TextOffset.y > 0.0f)
 	{
-		m_TextOffset.y = std::max(m_TextOffset.y - (box.bottom - endCaret.bottom), 0.0f);
+		Gfx::Rect endCaret = { 0 };
+		if (canvas.GetCaretRect(m_String, *m_TextFormat, box, length, true, 1.0f, endCaret))
+		{
+			m_TextOffset.y = std::min(m_TextOffset.y, std::max(endCaret.bottom - box.bottom, 0.0f));
+		}
 	}
 }
 
@@ -609,7 +624,7 @@ FLOAT MeterTextEdit::GetLineHeight()
 	// Taken from the caret at the start of the text rather than from the font, so that whatever the
 	// layout made of the line - a fallback font among the metrics, or a format that asked for more
 	// leading - is what a line steps by.
-	D2D1_RECT_F caret = { 0 };
+	Gfx::Rect caret = { 0 };
 	if (!canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), 0U, false, 1.0f, caret))
 	{
 		return 0.0f;
@@ -633,7 +648,7 @@ void MeterTextEdit::ScrollByLine(int lines)
 
 void MeterTextEdit::ResetScroll()
 {
-	m_TextOffset = D2D1::Point2F();
+	m_TextOffset = Gfx::Point();
 }
 
 void MeterTextEdit::DrawFocusBorder(Gfx::Canvas& canvas)
@@ -653,21 +668,19 @@ void MeterTextEdit::DrawFocusBorder(Gfx::Canvas& canvas)
 
 	// Drawn as four strips that meet rather than overlap at the corners, so a semi-transparent
 	// colour does not blend against itself there.
-	canvas.FillRectangle(D2D1::RectF(left, top, right, top + w), m_FocusBorderColor);
-	canvas.FillRectangle(D2D1::RectF(left, bottom - w, right, bottom), m_FocusBorderColor);
-	canvas.FillRectangle(D2D1::RectF(left, top + w, left + w, bottom - w), m_FocusBorderColor);
-	canvas.FillRectangle(D2D1::RectF(right - w, top + w, right, bottom - w), m_FocusBorderColor);
+	canvas.FillRectangle(Gfx::Rect(left, top, right, top + w), m_FocusBorderColor);
+	canvas.FillRectangle(Gfx::Rect(left, bottom - w, right, bottom), m_FocusBorderColor);
+	canvas.FillRectangle(Gfx::Rect(left, top + w, left + w, bottom - w), m_FocusBorderColor);
+	canvas.FillRectangle(Gfx::Rect(right - w, top + w, right, bottom - w), m_FocusBorderColor);
 }
 
 bool MeterTextEdit::IsCaretVisible() const
 {
-	const UINT blinkTime = GetCaretBlinkTime();
+	const UINT blinkTime = InputUtil::GetCaretBlinkTime();
+	if (blinkTime == 0U) return true;
 
-	// GetCaretBlinkTime() returns INFINITE when the user has turned caret blinking off.
-	if (blinkTime == 0U || blinkTime == INFINITE) return true;
-
-	const ULONGLONG elapsed = GetTickCount64() - m_CaretBlinkStart;
-	return ((elapsed / blinkTime) % 2ULL) == 0ULL;
+	const ULONGLONG elapsed = TimeUtil::GetTick() - m_CaretBlinkStart;
+	return ((elapsed / blinkTime) % 2) == 0;
 }
 
 void MeterTextEdit::SetFocus(bool focus)
@@ -675,7 +688,7 @@ void MeterTextEdit::SetFocus(bool focus)
 	if (m_Focused == focus) return;
 
 	m_Focused = focus;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_Submitted = false;
 
 	// The scroll is the field's own and outlives being left, so that a skin can put a field where it
@@ -691,9 +704,9 @@ void MeterTextEdit::SetFocus(bool focus)
 	EnsureCaretVisible();
 }
 
-bool MeterTextEdit::IsSubmitKey(WPARAM key) const
+bool MeterTextEdit::IsSubmitKey(Key key) const
 {
-	return key == VK_RETURN && m_SubmitOnEnter;
+	return key == Key::Return && m_SubmitOnEnter;
 }
 
 void MeterTextEdit::Submit()
@@ -706,7 +719,7 @@ void MeterTextEdit::Submit()
 	}
 }
 
-void MeterTextEdit::HandleDismiss(std::wstring& command)
+void MeterTextEdit::HandleDismiss(UString& command)
 {
 	// A submit is not something to then abandon: it has already run its action and had its say over
 	// the text, so leaving afterwards is only a dismissal once the text has moved on from it.
@@ -726,16 +739,16 @@ void MeterTextEdit::Clear()
 
 	PushUndo(EditKind::None);
 	SelectAll();
-	ReplaceSelection(std::wstring());
+	ReplaceSelection(UString());
 
 	m_Submitted = submitted;
 }
 
-void MeterTextEdit::SetText(std::wstring_view text)
+void MeterTextEdit::SetText(UStringView text)
 {
 	m_TrackInitialText = false;
 
-	std::wstring newText(text);
+	UString newText(text);
 	ApplyTextTransformations(newText);
 
 	if (newText == m_Text) return;
@@ -764,7 +777,7 @@ void MeterTextEdit::Reset()
 {
 	ConfigParser& parser = m_Skin->GetParser();
 	auto optionReader = parser.GetInheritableOptionReader(this, true);
-	std::wstring text = optionReader.ReadString<"InitialText">();
+	UString text = optionReader.ReadString<"InitialText">();
 
 	ApplyTextTransformations(text);
 
@@ -774,9 +787,9 @@ void MeterTextEdit::Reset()
 
 	m_SelectionAnchor = m_CaretPos = 0U;
 	m_CaretTrailing = false;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
-	m_TextOffset = D2D1::Point2F();
+	m_TextOffset = Gfx::Point();
 	ClearUndoHistory();
 
 	// m_Submitted is left as it was, as Clear() leaves it: OnSubmitAction resetting the field is a
@@ -797,7 +810,7 @@ void MeterTextEdit::MoveCaretTo(UINT32 pos, bool extend, bool trailing)
 	EnsureCaretVisible();
 
 	// Restart the blink cycle so the caret is solid wherever it just landed.
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 
 	// Moving the caret ends the current run of edits, so typing either side of a click undoes as
 	// two steps rather than one.
@@ -836,7 +849,7 @@ void MeterTextEdit::ApplySnapshot(const EditSnapshot& snapshot)
 	m_CaretPos = std::min(snapshot.caret, len);
 	m_CaretTrailing = snapshot.trailing;
 	m_SelectionAnchor = std::min(snapshot.anchor, len);
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_Submitted = false;
 
 	UpdateAutoSizeForText();
@@ -883,7 +896,7 @@ bool MeterTextEdit::SetCaretFromPoint(int x, int y, bool extend)
 	UINT32 caretPos = 0U;
 	bool trailing = false;
 	if (!canvas.HitTestTextPoint(m_String, *m_TextFormat, GetTextRect(),
-		D2D1::Point2F((FLOAT)x, (FLOAT)y), caretPos, trailing))
+		Gfx::Point((FLOAT)x, (FLOAT)y), caretPos, trailing))
 	{
 		return false;
 	}
@@ -897,7 +910,7 @@ void MeterTextEdit::SelectAll()
 	m_SelectionAnchor = 0U;
 	m_CaretPos = (UINT32)m_String.length();
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 }
 
@@ -909,7 +922,7 @@ void MeterTextEdit::SelectRange(int start, int length)
 	m_SelectionAnchor = from;
 	m_CaretPos = length < 0 ? textLength : std::min(from + (UINT32)length, textLength);
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 
 	EnsureCaretVisible();
@@ -933,7 +946,7 @@ bool MeterTextEdit::SelectLineAtCaret()
 	m_SelectionAnchor = lineStart;
 	m_CaretPos = lineEnd;
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 	return true;
 }
@@ -960,7 +973,7 @@ bool MeterTextEdit::SelectWordAtCaret()
 	m_SelectionAnchor = start;
 	m_CaretPos = end;
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 	return true;
 }
@@ -1022,7 +1035,7 @@ bool MeterTextEdit::IsFull() const
 	return m_MaxLength > 0 && m_String.length() >= (size_t)m_MaxLength;
 }
 
-std::wstring MeterTextEdit::GetInputValue(int group)
+UString MeterTextEdit::GetInputValue(int group)
 {
 	if (group <= 0) return m_Text;
 
@@ -1047,7 +1060,7 @@ std::wstring MeterTextEdit::GetInputValue(int group)
 	return m_Text.substr(start, (size_t)(ovector[group * 2 + 1] - start));
 }
 
-void MeterTextEdit::SetInputRegExp(const std::wstring& pattern)
+void MeterTextEdit::SetInputRegExp(const UString& pattern)
 {
 	// A dynamic InputRegExp is re-read on every update, so an unchanged pattern must keep whatever
 	// compiling it already produced: recompiling would cost the same work every update, and would
@@ -1067,7 +1080,7 @@ void MeterTextEdit::CompileInputRegExp()
 	m_RegExp = std::make_unique<Pcre>(m_InputRegExpPattern.c_str(), &error);
 	if (*m_RegExp) return;
 
-	LogErrorF(this, L"Error: \"%S\" in InputRegExp=%s", error, m_InputRegExpPattern.c_str());
+	LogErrorF(this, USTR("Error: \"%S\" in InputRegExp=%s"), error, m_InputRegExpPattern.c_str());
 
 	// Fail open: a pattern that does not compile cannot say what is allowed, and refusing
 	// everything would leave the field impossible to type into. No pattern is no filter, so
@@ -1076,7 +1089,7 @@ void MeterTextEdit::CompileInputRegExp()
 	m_RegExpError = true;
 }
 
-std::wstring MeterTextEdit::PreviewReplacement(const std::wstring& text, std::wstring& insert) const
+UString MeterTextEdit::PreviewReplacement(const UString& text, UString& insert) const
 {
 	const UINT32 start = GetSelectionStart();
 	const UINT32 end = GetSelectionEnd();
@@ -1102,7 +1115,7 @@ std::wstring MeterTextEdit::PreviewReplacement(const std::wstring& text, std::ws
 		}
 	}
 
-	std::wstring result = m_Text;
+	UString result = m_Text;
 	result.replace(start, end - start, insert);
 
 	// Converted whole rather than per insert, since PROPER has to see the surrounding words.
@@ -1110,15 +1123,15 @@ std::wstring MeterTextEdit::PreviewReplacement(const std::wstring& text, std::ws
 	return result;
 }
 
-bool MeterTextEdit::AcceptsReplacement(const std::wstring& text) const
+bool MeterTextEdit::AcceptsReplacement(const UString& text) const
 {
 	if (!m_RegExp) return true;
 
 	// All or nothing, and judged on the text as it would be stored: a pattern covers the whole
 	// field, so there is no meaningful part of a refused edit to keep. Salvaging the longest
 	// prefix that still matched would turn one rejected paste into a field holding half of it.
-	std::wstring insert;
-	const std::wstring result = PreviewReplacement(text, insert);
+	UString insert;
+	const UString result = PreviewReplacement(text, insert);
 
 	// An empty field is always reachable, whatever the pattern says, so that a filter can never
 	// leave text the user is unable to delete.
@@ -1141,11 +1154,11 @@ bool MeterTextEdit::AcceptsReplacement(const std::wstring& text) const
 	return rc >= 0 && ovector[1] == (int)result.length();
 }
 
-void MeterTextEdit::ReplaceSelection(const std::wstring& text)
+void MeterTextEdit::ReplaceSelection(const UString& text)
 {
 	const UINT32 start = GetSelectionStart();
 
-	std::wstring insert;
+	UString insert;
 	m_Text = PreviewReplacement(text, insert);
 	m_TrackInitialText = false;
 	SyncDrawnString();
@@ -1160,7 +1173,7 @@ void MeterTextEdit::ReplaceSelection(const std::wstring& text)
 	UpdateAutoSizeForText();
 
 	EnsureCaretVisible();
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 }
 
 bool MeterTextEdit::CopySelection(bool cut)
@@ -1172,34 +1185,34 @@ bool MeterTextEdit::CopySelection(bool cut)
 	if (!HasSelection()) return false;
 
 	const UINT32 start = GetSelectionStart();
-	System::SetClipboardText(m_Text.substr(start, GetSelectionEnd() - start));
+	Clipboard::SetText(m_Text.substr(start, GetSelectionEnd() - start));
 
 	if (!cut) return false;  // Copying changes nothing on screen.
 
 	PushUndo(EditKind::None);
-	ReplaceSelection(std::wstring());
+	ReplaceSelection(UString());
 	return true;
 }
 
 bool MeterTextEdit::Paste()
 {
-	auto clipboard = System::GetClipboardText();
+	auto clipboard = Clipboard::GetText();
 	if (!clipboard || clipboard->empty()) return false;
 
-	std::wstring text = std::move(*clipboard);
+	UString text = std::move(*clipboard);
 
 	// Normalise line endings so that a pasted CRLF does not become a two unit break the caret has
 	// to step over, and so that a lone CR cannot end up in the drawn string.
 	size_t pos = 0U;
-	while ((pos = text.find(L'\r', pos)) != std::wstring::npos)
+	while ((pos = text.find(USTR('\r'), pos)) != UString::npos)
 	{
-		if (pos + 1U < text.length() && text[pos + 1U] == L'\n')
+		if (pos + 1U < text.length() && text[pos + 1U] == USTR('\n'))
 		{
 			text.erase(pos, 1U);
 		}
 		else
 		{
-			text[pos] = L'\n';
+			text[pos] = USTR('\n');
 			++pos;
 		}
 	}
@@ -1208,7 +1221,7 @@ bool MeterTextEdit::Paste()
 	// ES_MULTILINE does, rather than refusing the paste or keeping a line it cannot show.
 	if (!m_Multiline)
 	{
-		text.erase(std::remove(text.begin(), text.end(), L'\n'), text.end());
+		text.erase(std::remove(text.begin(), text.end(), USTR('\n')), text.end());
 	}
 
 	// An empty paste is not an edit, and must not swallow the selection. Neither must one the
@@ -1235,7 +1248,7 @@ void MeterTextEdit::DeleteWord(bool forward)
 		PushUndo(EditKind::Deleting);
 	}
 
-	ReplaceSelection(std::wstring());
+	ReplaceSelection(UString());
 }
 
 void MeterTextEdit::DeleteSelectionOr(bool forward)
@@ -1260,7 +1273,7 @@ void MeterTextEdit::DeleteSelectionOr(bool forward)
 		PushUndo(EditKind::Deleting);
 	}
 
-	ReplaceSelection(std::wstring());
+	ReplaceSelection(UString());
 }
 
 bool MeterTextEdit::HandleChar(WCHAR ch)
@@ -1269,7 +1282,7 @@ bool MeterTextEdit::HandleChar(WCHAR ch)
 
 	// Control characters arrive here too (Ctrl+A as 0x01, Escape as 0x1B, and so on). They are
 	// either handled as key presses or not at all, so none of them belong in the text.
-	if (ch < L' ' || ch == 0x7F) return false;
+	if (ch < USTR(' ') || ch == 0x7F) return false;
 
 	// A full field still accepts typing that replaces a selection.
 	if (IsFull() && !HasSelection()) return false;
@@ -1277,7 +1290,7 @@ bool MeterTextEdit::HandleChar(WCHAR ch)
 	// Asked before the undo stack is touched: a refused keystroke is not an edit and must leave
 	// nothing behind, not even a step that undoes to itself, and it must not reach
 	// ReplaceSelection() to delete the selection in place of the character that was refused.
-	const std::wstring insert(1U, ch);
+	const UString insert(1U, ch);
 	if (!AcceptsReplacement(insert)) return false;
 
 	// Replacing a selection is a distinct step from the typing that follows it, so it does not
@@ -1288,7 +1301,7 @@ bool MeterTextEdit::HandleChar(WCHAR ch)
 	return true;
 }
 
-bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
+bool MeterTextEdit::HandleKeyDown(Key key, bool ctrl, bool shift)
 {
 	if (!m_AcceptsInput) return false;
 
@@ -1297,41 +1310,41 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 
 	switch (key)
 	{
-	case 'A':
+	case Key::A:
 		if (!ctrl) return false;
 		SelectAll();
 		return true;
 
-	case 'C':
+	case Key::C:
 		if (!ctrl) return false;
 		return CopySelection(false);
 
-	case 'X':
+	case Key::X:
 		if (!ctrl || m_ReadOnly) return false;
 		return CopySelection(true);
 
-	case 'V':
+	case Key::V:
 		if (!ctrl || m_ReadOnly) return false;
 		return Paste();
 
-	case 'Z':
+	case Key::Z:
 		if (!ctrl || m_ReadOnly) return false;
 		return shift ? Redo() : Undo();
 
-	case 'Y':
+	case Key::Y:
 		if (!ctrl || m_ReadOnly) return false;
 		return Redo();
 
-	case VK_INSERT:
+	case Key::Insert:
 		// The older bindings for the same three operations.
 		if (ctrl) return CopySelection(false);
 		if (shift && !m_ReadOnly) return Paste();
 		return false;
 
-	case VK_LEFT:
-	case VK_RIGHT:
+	case Key::Left:
+	case Key::Right:
 		{
-			const bool forward = key == VK_RIGHT;
+			const bool forward = key == Key::Right;
 
 			// An unshifted arrow against a selection collapses it to that side rather than moving.
 			if (!shift && HasSelection())
@@ -1354,13 +1367,13 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		}
 		return true;
 
-	case VK_UP:
-	case VK_DOWN:
+	case Key::Up:
+	case Key::Down:
 		{
 			ApplyTextState(canvas);
 
-			const D2D1_RECT_F meterRect = GetTextRect();
-			D2D1_RECT_F caretRect = { 0 };
+			const Gfx::Rect meterRect = GetTextRect();
+			Gfx::Rect caretRect = { 0 };
 			if (!canvas.GetCaretRect(
 				m_String, *m_TextFormat, meterRect, m_CaretPos, m_CaretTrailing, 1.0f, caretRect))
 			{
@@ -1370,23 +1383,23 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 			// Step a whole line height above/below the caret and hit-test there, which keeps the
 			// caret in roughly the same column the way an edit control does.
 			const FLOAT lineHeight = caretRect.bottom - caretRect.top;
-			const FLOAT y = key == VK_UP ?
+			const FLOAT y = key == Key::Up ?
 				caretRect.top - lineHeight / 2.0f : caretRect.bottom + lineHeight / 2.0f;
 
 			UINT32 caretPos = 0U;
 			bool trailing = false;
 			if (canvas.HitTestTextPoint(m_String, *m_TextFormat, meterRect,
-				D2D1::Point2F(caretRect.left, y), caretPos, trailing))
+				Gfx::Point(caretRect.left, y), caretPos, trailing))
 			{
 				MoveCaretTo(caretPos, shift, trailing);
 			}
 		}
 		return true;
 
-	case VK_HOME:
-	case VK_END:
+	case Key::Home:
+	case Key::End:
 		{
-			const bool end = key == VK_END;
+			const bool end = key == Key::End;
 			if (ctrl)
 			{
 				MoveCaretTo(end ? len : 0U, shift, end);
@@ -1405,7 +1418,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		}
 		return true;
 
-	case VK_RETURN:
+	case Key::Return:
 		// The skin handles the submit. Shift+Enter still adds a line, where there may be one, as it
 		// does in a chat box that sends on Enter.
 		if (!shift && m_SubmitOnEnter) return false;
@@ -1421,10 +1434,10 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		// HandleChar drops, so the newline is inserted from here instead. A line feed rather than
 		// a CRLF keeps it one unit for the caret to step over.
 		PushUndo(EditKind::None);
-		ReplaceSelection(std::wstring(1U, L'\n'));
+		ReplaceSelection(UString(1U, USTR('\n')));
 		return true;
 
-	case VK_BACK:
+	case Key::Backspace:
 		if (m_ReadOnly) return false;
 
 		if (ctrl)
@@ -1436,7 +1449,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		DeleteSelectionOr(false);
 		return true;
 
-	case VK_DELETE:
+	case Key::Delete:
 		if (m_ReadOnly) return false;
 
 		// Shift+Delete is cut, which has to be checked before the deletion bindings.
@@ -1451,7 +1464,7 @@ bool MeterTextEdit::HandleKeyDown(WPARAM key, bool ctrl, bool shift)
 		DeleteSelectionOr(true);
 		return true;
 
-	case VK_ESCAPE:
+	case Key::Escape:
 		// Handled by the skin, which drops the focus.
 		return false;
 	}
@@ -1464,15 +1477,19 @@ void MeterTextEdit::DrawCaret(Gfx::Canvas& canvas)
 	m_CaretDrawnVisible = IsCaretVisible();
 	if (!m_CaretDrawnVisible) return;
 
-	DWORD caretWidth = 1UL;
-	if (!SystemParametersInfo(SPI_GETCARETWIDTH, 0U, &caretWidth, 0U) || caretWidth == 0UL)
-	{
-		caretWidth = 1UL;
-	}
+	const FLOAT caretWidth = InputUtil::GetCaretWidth();
 
-	D2D1_RECT_F caretRect = { 0 };
-	if (canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, (FLOAT)caretWidth, caretRect))
+	Gfx::Rect caretRect = { 0 };
+	if (canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, caretWidth, caretRect))
 	{
+		// A caret on the right edge would be clipped, even though its text position is visible.
+		const Gfx::Rect box = GetMeterRectPadding();
+		if (caretRect.left <= box.right && caretRect.right > box.right)
+		{
+			caretRect.left = std::max(box.right - caretWidth, box.left);
+			caretRect.right = box.right;
+		}
+
 		canvas.FillRectangle(caretRect, m_CaretColor);
 	}
 }
@@ -1483,7 +1500,7 @@ void MeterTextEdit::DrawSelection(Gfx::Canvas& canvas)
 
 	const UINT32 start = GetSelectionStart();
 
-	std::vector<D2D1_RECT_F> rects;
+	std::vector<Gfx::Rect> rects;
 	if (!canvas.GetTextRangeRects(m_String, *m_TextFormat, GetTextRect(),
 		start, GetSelectionEnd() - start, rects))
 	{

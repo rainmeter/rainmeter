@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Meter.h"
 #include "GeneralImage.h"
 
@@ -26,7 +27,7 @@ protected:
 
 private:
 	GeneralImage m_Image;
-	std::wstring m_ImageName;
+	UString m_ImageName;
 
 	double m_OffsetX;
 	double m_OffsetY;

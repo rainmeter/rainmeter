@@ -1,10 +1,10 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Common/InputUtil.h"
 #include "../Common/IniFile.h"
 #include "Skin.h"
 #include "SkinDropTarget.h"
-#include "SkinSelectionOverlay.h"
 #include "Rainmeter.h"
 #include "TrayIcon.h"
 #include "System.h"
@@ -64,10 +64,11 @@ enum INTERVAL
 
 int Skin::c_InstanceCount = 0;
 bool Skin::c_IsInSelectionMode = false;
+HWND Skin::c_MouseInputWindow = nullptr;
 
 const int g_SnapDistance = 10;
 
-Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool hasSettings) :
+Skin::Skin(const UString& folderPath, const UString& file, const bool hasSettings) :
 	m_FolderPath(folderPath),
 	m_FileName(file),
 	m_IsFirstRun(!hasSettings),
@@ -84,7 +85,6 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_SuspendResumeNotification(nullptr),
 	m_Mouse(this),
 	m_MouseOver(false),
-	m_MouseInputRegistered(false),
 	m_HasMouseScrollAction(false),
 	m_CurrentSection(nullptr),
 	m_BackgroundMargins(),
@@ -127,7 +127,9 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_KeepOnScreen(true),
 	m_AutoSelectScreen(false),
 	m_Dragging(false),
-	m_Dragged(false),
+	m_MoveLoopEntered(false),
+	m_SuppressMoveLoopClick(false),
+	m_IgnoreDragRelease(false),
 	m_DragStartValid(false),
 	m_DragStartCursor(),
 	m_DragStartWindowPos(),
@@ -138,8 +140,8 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_BackgroundMode(BGMODE_IMAGE),
 	m_SolidAngle(),
 	m_SolidBevel(BEVELTYPE_NONE),
-	m_BevelColor(Gfx::Util::c_Transparent_Color_F),
-	m_BevelColor2(Gfx::Util::c_Transparent_Color_F),
+	m_BevelColor(Gfx::Color{}),
+	m_BevelColor2(Gfx::Color{}),
 	m_OldWindowDraggable(false),
 	m_OldKeepOnScreen(false),
 	m_OldClickThrough(false),
@@ -154,6 +156,7 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_ActiveFade(false),
 	m_TransparencyValue(),
 	m_State(STATE_INITIALIZING),
+	m_InRefreshAction(false),
 	m_Hidden(false),
 	m_WindowOcclusionState(SkinWindowOcclusionState::Unknown),
 	m_OcclusionTrackingDisabled(false),
@@ -169,8 +172,8 @@ Skin::Skin(const std::wstring& folderPath, const std::wstring& file, const bool 
 	m_ToolTipHidden(false),
 	m_Favorite(false),
 	m_ResetRelativeMeters(true),
-	m_SolidColor(D2D1::ColorF(D2D1::ColorF::Gray)),
-	m_SolidColor2(D2D1::ColorF(D2D1::ColorF::Gray))
+	m_SolidColor(Gfx::Color(Gfx::Color::Gray)),
+	m_SolidColor2(Gfx::Color(Gfx::Color::Gray))
 {
 	if (c_InstanceCount == 0)
 	{
@@ -307,7 +310,7 @@ void Skin::Initialize()
 
 	setlocale(LC_NUMERIC, "C");
 
-	std::wstring title = GetRainmeter().GetSkinPath();
+	UString title = GetRainmeter().GetSkinPath();
 	title += m_FolderPath;
 	title += '\\';
 	title += m_FileName;
@@ -321,7 +324,7 @@ void Skin::Initialize()
 	const auto hr = m_Canvas.InitializeDeviceContextForWindow(m_Window);
 	if (FAILED(hr))
 	{
-		LogErrorF(this, L"Render target initialization failed, error: %s (0x%08x)", _com_error(hr).ErrorMessage(), hr);
+		LogErrorF(this, USTR("Render target initialization failed, error: %s (0x%08x)"), _com_error(hr).ErrorMessage(), hr);
 
 		// Unload skin to prevent crashes
 		Deactivate();
@@ -330,6 +333,9 @@ void Skin::Initialize()
 	m_Favorite = GetRainmeter().IsSkinAFavorite(m_FolderPath, m_FileName);
 
 	Refresh(true, true);
+	// OnRefreshAction may have deactivated this skin and opened a replacement.
+	if (IsClosing()) return;
+
 	if (!m_WindowStartHidden)
 	{
 		if (m_WindowHide == HIDEMODE_FADEOUT)
@@ -386,32 +392,31 @@ void Skin::IgnoreAeroPeek()
 
 void Skin::RegisterMouseInput()
 {
-	if (!m_MouseInputRegistered && m_HasMouseScrollAction)
+	if (!m_HasMouseScrollAction || c_MouseInputWindow == m_Window) return;
+	if (WindowFromPoint(System::GetCursorPosition()) != m_Window) return;
+
+	RAWINPUTDEVICE rid = { 0 };
+	rid.usUsagePage = 0x01;
+	rid.usUsage = 0x02;  // HID mouse
+	rid.dwFlags = RIDEV_INPUTSINK;
+	rid.hwndTarget = m_Window;
+	if (RegisterRawInputDevices(&rid, 1, sizeof(rid)))
 	{
-		RAWINPUTDEVICE rid = { 0 };
-		rid.usUsagePage = 0x01;
-		rid.usUsage = 0x02;  // HID mouse
-		rid.dwFlags = RIDEV_INPUTSINK;
-		rid.hwndTarget = m_Window;
-		if (RegisterRawInputDevices(&rid, 1, sizeof(rid)))
-		{
-			m_MouseInputRegistered = true;
-		}
+		c_MouseInputWindow = m_Window;
 	}
 }
 
 void Skin::UnregisterMouseInput()
 {
-	if (m_MouseInputRegistered)
-	{
-		RAWINPUTDEVICE rid = { 0 };
-		rid.usUsagePage = 0x01;
-		rid.usUsage = 0x02;  // HID mouse
-		rid.dwFlags = RIDEV_REMOVE;
-		rid.hwndTarget = NULL;
-		RegisterRawInputDevices(&rid, 1, sizeof(rid));
-		m_MouseInputRegistered = false;
-	}
+	// Windows keeps one mouse registration for the process. Another skin may already own it.
+	if (!m_Window || c_MouseInputWindow != m_Window) return;
+
+	RAWINPUTDEVICE rid = { 0 };
+	rid.usUsagePage = 0x01;
+	rid.usUsage = 0x02;  // HID mouse
+	rid.dwFlags = RIDEV_REMOVE;
+	RegisterRawInputDevices(&rid, 1, sizeof(rid));
+	c_MouseInputWindow = nullptr;
 }
 
 Microsoft::WRL::ComPtr<SkinDropTarget> Skin::GetDropTarget()
@@ -456,7 +461,7 @@ void Skin::RemoveWindowExStyle(LONG_PTR flag)
 
 void Skin::Deactivate()
 {
-	LogNoticeF(this, L"Deactivating skin");
+	LogNoticeF(this, USTR("Deactivating skin"));
 
 	UpdateFadeDuration();
 
@@ -477,7 +482,7 @@ void Skin::Refresh(bool init, bool all)
 
 	GetRainmeter().SetCurrentParser(&m_Parser);
 
-	LogNoticeF(this, L"Refreshing skin");
+	LogNoticeF(this, USTR("Refreshing skin"));
 
 	WriteDeferredOptions();
 
@@ -552,6 +557,9 @@ void Skin::Refresh(bool init, bool all)
 
 	if (!m_OnRefreshAction.empty())
 	{
+		const bool wasInRefreshAction = m_InRefreshAction;
+		m_InRefreshAction = true;
+		auto restore = Scoped([&] { m_InRefreshAction = wasInRefreshAction; });
 		GetRainmeter().ExecuteCommand(m_OnRefreshAction.c_str(), this);
 	}
 }
@@ -919,7 +927,85 @@ void Skin::MoveSelectedWindow(int dx, int dy)
 	MoveWindow(pos.x + dx, pos.y + dy, SkinPositionSpace::Physical);
 }
 
-void Skin::SelectSkinsGroup(const ankerl::unordered_dense::set<std::wstring>& groups)
+bool Skin::HasMixedDpi() const
+{
+	const auto& monitors = MonitorUtil::GetMultiMonitorInfo().monitors;
+	return std::any_of(monitors.begin(), monitors.end(), [this](const MonitorInfo& monitor)
+	{
+		return monitor.active && monitor.dpi != m_WindowDpi;
+	});
+}
+
+void Skin::NudgeSelectedSkins(int dx, int dy)
+{
+	if (!HasMixedDpi())
+	{
+		for (const auto& [_, skin] : GetRainmeter().GetAllSkins())
+		{
+			if (skin->IsSelected()) skin->MoveSelectedWindow(dx, dy);
+		}
+		return;
+	}
+
+	// Snapshot the shared edges before moving any window. A move can change its DPI
+	// and size synchronously, even when the key only moves it by one pixel.
+	std::vector<SkinSelectionOverlay::Nudge> selection;
+	for (const auto& [_, skin] : GetRainmeter().GetAllSkins())
+	{
+		if (skin->IsSelected()) selection.push_back({ skin, skin->GetPhysicalWindowBounds() });
+	}
+
+	for (auto& item : selection)
+	{
+		for (const auto& other : selection)
+		{
+			if (&item != &other) item.CheckSharedEdge(other);
+		}
+	}
+
+	// Move from left to right and top to bottom, regardless of which skin has focus.
+	size_t remaining = selection.size();
+	while (remaining)
+	{
+		const size_t previous = remaining;
+		for (auto& item : selection)
+		{
+			if (item.moved) continue;
+
+			const auto pos = item.GetPosition(dx, dy);
+			if (!pos) continue;
+
+			Skin* skin = item.skin;
+			if (item.adjacent)
+			{
+				// Keep the top left fixed during the DPI change, including for the first skin.
+				skin->m_SelectionDragAnchor = SkinSelectionOverlay::DragAnchor::Left;
+				skin->MoveWindow(pos->x, pos->y, SkinPositionSpace::Physical);
+				skin->m_SelectionDragAnchor = SkinSelectionOverlay::DragAnchor::None;
+				item.resized = skin->GetPhysicalWindowBounds();
+			}
+			else
+			{
+				skin->MoveSelectedWindow(dx, dy);
+			}
+
+			item.moved = true;
+			--remaining;
+		}
+
+		if (remaining == previous)
+		{
+			// A circular arrangement has no starting edge. Keep the original movement.
+			for (const auto& item : selection)
+			{
+				if (!item.moved) item.skin->MoveSelectedWindow(dx, dy);
+			}
+			break;
+		}
+	}
+}
+
+void Skin::SelectSkinsGroup(const ankerl::unordered_dense::set<UString>& groups)
 {
 	for (const auto& group : groups)
 	{
@@ -1120,7 +1206,7 @@ void Skin::RaiseWindow(bool activate)
 
 // Runs the bang command with the given arguments.
 // Correct number of arguments must be passed (or use Rainmeter::ExecuteBang).
-void Skin::DoBang(Bang bang, const std::vector<std::wstring>& args)
+void Skin::DoBang(Bang bang, const std::vector<UString>& args)
 {
 	const bool oldDeferOptionWrites = m_DeferWriteOptions;
 	m_DeferWriteOptions = true;
@@ -1246,19 +1332,19 @@ void Skin::DoBang(Bang bang, const std::vector<std::wstring>& args)
 		break;
 
 	case Bang::DisableMouseActionSkinGroup:
-		DisableMouseAction(L"Rainmeter", args[0]);
+		DisableMouseAction(USTR("Rainmeter"), args[0]);
 		break;
 
 	case Bang::ClearMouseActionSkinGroup:
-		ClearMouseAction(L"Rainmeter", args[0]);
+		ClearMouseAction(USTR("Rainmeter"), args[0]);
 		break;
 
 	case Bang::EnableMouseActionSkinGroup:
-		EnableMouseAction(L"Rainmeter", args[0]);
+		EnableMouseAction(USTR("Rainmeter"), args[0]);
 		break;
 
 	case Bang::ToggleMouseActionSkinGroup:
-		ToggleMouseAction(L"Rainmeter", args[0]);
+		ToggleMouseAction(USTR("Rainmeter"), args[0]);
 		break;
 
 	case Bang::ToggleMeasure:
@@ -1362,8 +1448,8 @@ void Skin::DoBang(Bang bang, const std::vector<std::wstring>& args)
 		break;
 
 	case Bang::Move:
-		m_Position.GetX().SetWindowOption(std::to_wstring(m_Parser.ParseInt(args[0].c_str(), 0) + m_Position.GetX().GetAnchorPos()));
-		m_Position.GetY().SetWindowOption(std::to_wstring(m_Parser.ParseInt(args[1].c_str(), 0) + m_Position.GetY().GetAnchorPos()));
+		m_Position.GetX().SetWindowOption(ToUString(m_Parser.ParseInt(args[0].c_str(), 0) + m_Position.GetX().GetAnchorPos()));
+		m_Position.GetY().SetWindowOption(ToUString(m_Parser.ParseInt(args[1].c_str(), 0) + m_Position.GetY().GetAnchorPos()));
 		ComputePositionFromOptions();
 		UpdateWindowBounds(SWP_NOSIZE);
 		SavePositionIfAppropriate();
@@ -1395,7 +1481,7 @@ void Skin::DoBang(Bang bang, const std::vector<std::wstring>& args)
 		break;
 
 	case Bang::SetZoomFactor:
-		if (_wcsicmp(args[0].c_str(), L"Default") == 0)
+		if (_wcsicmp(args[0].c_str(), USTR("Default")) == 0)
 		{
 			ClearZoom();
 		}
@@ -1446,7 +1532,7 @@ void Skin::DoBang(Bang bang, const std::vector<std::wstring>& args)
 
 	case Bang::SetTransparency:
 		{
-			const std::wstring& arg = args[0];
+			const UString& arg = args[0];
 			m_AlphaValue = m_Parser.ParseInt(arg.c_str(), 255);
 			m_AlphaValue = std::max(m_AlphaValue, 0);
 			m_AlphaValue = std::min(m_AlphaValue, 255);
@@ -1464,16 +1550,16 @@ void Skin::DoBang(Bang bang, const std::vector<std::wstring>& args)
 
 	case Bang::PluginBang:
 		{
-			std::wstring arg = args[0];
-			std::wstring::size_type pos;
-			while ((pos = arg.find(L'"')) != std::wstring::npos)
+			UString arg = args[0];
+			UString::size_type pos;
+			while ((pos = arg.find(USTR('"'))) != UString::npos)
 			{
 				arg.erase(pos, 1);
 			}
 
-			std::wstring measure;
-			pos = arg.find(L' ');
-			if (pos != std::wstring::npos)
+			UString measure;
+			pos = arg.find(USTR(' '));
+			if (pos != UString::npos)
 			{
 				measure.assign(arg, 0, pos);
 				++pos;
@@ -1493,11 +1579,11 @@ void Skin::DoBang(Bang bang, const std::vector<std::wstring>& args)
 					return;
 				}
 
-				LogWarningF(this, L"!PluginBang: [%s] not found", measure.c_str());
+				LogWarningF(this, USTR("!PluginBang: [%s] not found"), measure.c_str());
 			}
 			else
 			{
-				LogErrorF(this, L"!PluginBang: Invalid parameters");
+				LogErrorF(this, USTR("!PluginBang: Invalid parameters"));
 			}
 		}
 		break;
@@ -1563,40 +1649,40 @@ void Skin::HideBlur()
 	BlurBehindWindow(FALSE);
 }
 
-void Skin::ResizeBlur(const std::wstring& arg, int mode)
+void Skin::ResizeBlur(const UString& arg, int mode)
 {
 	WCHAR* parseSz = _wcsdup(arg.c_str());
 	int type = 0, x = 0, y = 0, w = 0, h = 0;
 
 	WCHAR* context = nullptr;
-	WCHAR* token = wcstok(parseSz, L",", &context);
+	WCHAR* token = wcstok(parseSz, USTR(","), &context);
 	if (token)
 	{
-		while (token[0] == L' ') ++token;
+		while (token[0] == USTR(' ')) ++token;
 		type = m_Parser.ParseInt(token, 0);
 
-		token = wcstok(nullptr, L",", &context);
+		token = wcstok(nullptr, USTR(","), &context);
 		if (token)
 		{
-			while (token[0] == L' ') ++token;
+			while (token[0] == USTR(' ')) ++token;
 			x = m_Parser.ParseInt(token, 0);
 
-			token = wcstok(nullptr, L",", &context);
+			token = wcstok(nullptr, USTR(","), &context);
 			if (token)
 			{
-				while (token[0] == L' ') ++token;
+				while (token[0] == USTR(' ')) ++token;
 				y = m_Parser.ParseInt(token, 0);
 
-				token = wcstok(nullptr, L",", &context);
+				token = wcstok(nullptr, USTR(","), &context);
 				if (token)
 				{
-					while (token[0] == L' ') ++token;
+					while (token[0] == USTR(' ')) ++token;
 					w = m_Parser.ParseInt(token, 0);
 
-					token = wcstok(nullptr, L",", &context);
+					token = wcstok(nullptr, USTR(","), &context);
 					if (token)
 					{
-						while (token[0] == L' ') ++token;
+						while (token[0] == USTR(' ')) ++token;
 						h = m_Parser.ParseInt(token, 0);
 					}
 				}
@@ -1616,10 +1702,10 @@ void Skin::ResizeBlur(const std::wstring& arg, int mode)
 			break;
 
 		case 2:
-			token = wcstok(nullptr, L",", &context);
+			token = wcstok(nullptr, USTR(","), &context);
 			if (token)
 			{
-				while (token[0] == L' ') ++token;
+				while (token[0] == USTR(' ')) ++token;
 				const int r = LogicalToPhysical(m_Parser.ParseInt(token, 0));
 				tempRegion = CreateRoundRectRgn(rect.left, rect.top, rect.right, rect.bottom, r, r);
 			}
@@ -1640,17 +1726,17 @@ void Skin::ResizeBlur(const std::wstring& arg, int mode)
 	free(parseSz);
 }
 
-bool CompareName(const Section* section, std::wstring_view name)
+bool CompareName(const Section* section, UStringView name)
 {
 	return StringUtil::EqualsIgnoreCase(section->GetOriginalName(), name);
 }
 
-bool CompareName(const Section* section, std::wstring_view name, bool group)
+bool CompareName(const Section* section, UStringView name, bool group)
 {
 	return (group) ? section->BelongsToGroup(name) : CompareName(section, name);
 }
 
-void Skin::ShowMeter(std::wstring_view name, bool group)
+void Skin::ShowMeter(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -1665,10 +1751,10 @@ void Skin::ShowMeter(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ShowMeter: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ShowMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::HideMeter(std::wstring_view name, bool group)
+void Skin::HideMeter(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -1683,10 +1769,10 @@ void Skin::HideMeter(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!HideMeter: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!HideMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::ToggleMeter(std::wstring_view name, bool group)
+void Skin::ToggleMeter(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -1708,10 +1794,10 @@ void Skin::ToggleMeter(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ToggleMeter: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ToggleMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::MoveMeter(std::wstring_view name, int x, int y)
+void Skin::MoveMeter(UStringView name, int x, int y)
 {
 	std::vector<Meter*>::const_iterator j = m_Meters.begin();
 	for ( ; j != m_Meters.end(); ++j)
@@ -1725,15 +1811,15 @@ void Skin::MoveMeter(std::wstring_view name, int x, int y)
 		}
 	}
 
-	LogErrorF(this, L"!MoveMeter: [%.*s] not found", (int)name.length(), name.data());
+	LogErrorF(this, USTR("!MoveMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::UpdateMeter(std::wstring_view name, bool group)
+void Skin::UpdateMeter(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 	bool all = false;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1771,14 +1857,14 @@ void Skin::UpdateMeter(std::wstring_view name, bool group)
 	// Post-updates
 	PostUpdate(bActiveTransition);
 
-	if (!group && bContinue) LogErrorF(this, L"!UpdateMeter: [%.*s] not found", (int)name.length(), name.data());
+	if (!group && bContinue) LogErrorF(this, USTR("!UpdateMeter: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::DisableMouseAction(std::wstring_view name, const std::wstring& options, bool group)
+void Skin::DisableMouseAction(UStringView name, const UString& options, bool group)
 {
 	bool all = false;
 
-	if (StringUtil::EqualsIgnoreCase(name, L"Rainmeter"))
+	if (StringUtil::EqualsIgnoreCase(name, USTR("Rainmeter")))
 	{
 		m_Mouse.DisableMouseAction(options);
 		return;
@@ -1786,7 +1872,7 @@ void Skin::DisableMouseAction(std::wstring_view name, const std::wstring& option
 
 	if (ConsumeGroupSelector(name)) group = true;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1801,14 +1887,14 @@ void Skin::DisableMouseAction(std::wstring_view name, const std::wstring& option
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!DisableMouseAction: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!DisableMouseAction: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::ClearMouseAction(std::wstring_view name, const std::wstring& options, bool group)
+void Skin::ClearMouseAction(UStringView name, const UString& options, bool group)
 {
 	bool all = false;
 
-	if (StringUtil::EqualsIgnoreCase(name, L"Rainmeter"))
+	if (StringUtil::EqualsIgnoreCase(name, USTR("Rainmeter")))
 	{
 		m_Mouse.ClearMouseAction(options);
 		return;
@@ -1816,7 +1902,7 @@ void Skin::ClearMouseAction(std::wstring_view name, const std::wstring& options,
 
 	if (ConsumeGroupSelector(name)) group = true;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1831,14 +1917,14 @@ void Skin::ClearMouseAction(std::wstring_view name, const std::wstring& options,
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ClearMouseAction: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ClearMouseAction: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::EnableMouseAction(std::wstring_view name, const std::wstring& options, bool group)
+void Skin::EnableMouseAction(UStringView name, const UString& options, bool group)
 {
 	bool all = false;
 
-	if (StringUtil::EqualsIgnoreCase(name, L"Rainmeter"))
+	if (StringUtil::EqualsIgnoreCase(name, USTR("Rainmeter")))
 	{
 		m_Mouse.EnableMouseAction(options);
 		return;
@@ -1846,7 +1932,7 @@ void Skin::EnableMouseAction(std::wstring_view name, const std::wstring& options
 
 	if (ConsumeGroupSelector(name)) group = true;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1861,14 +1947,14 @@ void Skin::EnableMouseAction(std::wstring_view name, const std::wstring& options
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!EnableMouseAction: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!EnableMouseAction: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::ToggleMouseAction(std::wstring_view name, const std::wstring& options, bool group)
+void Skin::ToggleMouseAction(UStringView name, const UString& options, bool group)
 {
 	bool all = false;
 
-	if (StringUtil::EqualsIgnoreCase(name, L"Rainmeter"))
+	if (StringUtil::EqualsIgnoreCase(name, USTR("Rainmeter")))
 	{
 		m_Mouse.ToggleMouseAction(options);
 		return;
@@ -1876,7 +1962,7 @@ void Skin::ToggleMouseAction(std::wstring_view name, const std::wstring& options
 
 	if (ConsumeGroupSelector(name)) group = true;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -1891,10 +1977,10 @@ void Skin::ToggleMouseAction(std::wstring_view name, const std::wstring& options
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ToggleMouseAction: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ToggleMouseAction: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::EnableMeasure(std::wstring_view name, bool group)
+void Skin::EnableMeasure(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -1908,10 +1994,10 @@ void Skin::EnableMeasure(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!EnableMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!EnableMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::DisableMeasure(std::wstring_view name, bool group)
+void Skin::DisableMeasure(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -1925,10 +2011,10 @@ void Skin::DisableMeasure(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!DisableMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!DisableMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::ToggleMeasure(std::wstring_view name, bool group)
+void Skin::ToggleMeasure(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -1949,10 +2035,10 @@ void Skin::ToggleMeasure(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!ToggleMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!ToggleMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::PauseMeasure(std::wstring_view name, bool group)
+void Skin::PauseMeasure(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -1966,10 +2052,10 @@ void Skin::PauseMeasure(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!PauseMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!PauseMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::UnpauseMeasure(std::wstring_view name, bool group)
+void Skin::UnpauseMeasure(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -1983,10 +2069,10 @@ void Skin::UnpauseMeasure(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!UnpauseMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!UnpauseMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::TogglePauseMeasure(std::wstring_view name, bool group)
+void Skin::TogglePauseMeasure(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -2007,15 +2093,15 @@ void Skin::TogglePauseMeasure(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!TogglePauseMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!TogglePauseMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::UpdateMeasure(std::wstring_view name, bool group)
+void Skin::UpdateMeasure(UStringView name, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 	bool all = false;
 
-	if (!group && name == L"*")
+	if (!group && name == USTR("*"))
 	{
 		all = true;
 		group = true;
@@ -2043,10 +2129,10 @@ void Skin::UpdateMeasure(std::wstring_view name, bool group)
 		}
 	}
 
-	if (!group) LogErrorF(this, L"!UpdateMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogErrorF(this, USTR("!UpdateMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::CommandMeasure(std::wstring_view name, const std::wstring& command, bool group)
+void Skin::CommandMeasure(UStringView name, const UString& command, bool group)
 {
 	if (ConsumeGroupSelector(name)) group = true;
 
@@ -2059,16 +2145,16 @@ void Skin::CommandMeasure(std::wstring_view name, const std::wstring& command, b
 		}
 	}
 
-	if (!group) LogWarningF(this, L"!CommandMeasure: [%.*s] not found", (int)name.length(), name.data());
+	if (!group) LogWarningF(this, USTR("!CommandMeasure: [%.*s] not found"), (int)name.length(), name.data());
 }
 
-void Skin::SetVariable(std::wstring_view variable, std::wstring_view value)
+void Skin::SetVariable(UStringView variable, UStringView value)
 {
 	double result = 0.0;
 	if (m_Parser.ParseFormula(value, &result))
 	{
 		WCHAR buffer[256] = { 0 };
-		int len = _snwprintf_s(buffer, _TRUNCATE, L"%.5f", result);
+		int len = _snwprintf_s(buffer, _TRUNCATE, USTR("%.5f"), result);
 		Measure::RemoveTrailingZero(buffer, len);
 
 		m_Parser.SetVariable(variable, buffer);
@@ -2079,11 +2165,11 @@ void Skin::SetVariable(std::wstring_view variable, std::wstring_view value)
 	}
 }
 
-void Skin::SetOption(std::wstring_view section, std::wstring_view option, std::wstring_view value, bool group)
+void Skin::SetOption(UStringView section, UStringView option, UStringView value, bool group)
 {
 	if (ConsumeGroupSelector(section)) group = true;
 
-	auto setValue = [&](Section* section, std::wstring_view option, std::wstring_view value)
+	auto setValue = [&](Section* section, UStringView option, UStringView value)
 	{
 		// Force DynamicVariables temporarily (until next ReadOptions()).
 		section->SetDynamicVariables(true);
@@ -2094,7 +2180,7 @@ void Skin::SetOption(std::wstring_view section, std::wstring_view option, std::w
 		}
 		else
 		{
-			m_Parser.SetValue(section->GetOriginalName(), option, std::wstring(value));
+			m_Parser.SetValue(section->GetOriginalName(), option, UString(value));
 		}
 	};
 
@@ -2126,8 +2212,8 @@ void Skin::SetOption(std::wstring_view section, std::wstring_view option, std::w
 		}
 
 		// ContextTitle and ContextAction in [Rainmeter] are dynamic
-		if (StringUtil::EqualsIgnoreCase(section, L"Rainmeter") &&
-			StringUtil::EqualsIgnoreCase(option.substr(0, 7), L"Context"))
+		if (StringUtil::EqualsIgnoreCase(section, USTR("Rainmeter")) &&
+			StringUtil::EqualsIgnoreCase(option.substr(0, 7), USTR("Context")))
 		{
 			if (value.empty())
 			{
@@ -2135,7 +2221,7 @@ void Skin::SetOption(std::wstring_view section, std::wstring_view option, std::w
 			}
 			else
 			{
-				m_Parser.SetValue(section, option, std::wstring(value));
+				m_Parser.SetValue(section, option, UString(value));
 			}
 		}
 
@@ -2216,7 +2302,7 @@ void Skin::ReadOptions(ConfigParser& parser, IniSectionID section, bool isDefaul
 
 	auto makeKey = [&](LPCWSTR key) -> LPCWSTR
 	{
-		_snwprintf_s(buffer, _TRUNCATE, L"%s%s", isDefault ? L"Default" : L"", key);
+		_snwprintf_s(buffer, _TRUNCATE, USTR("%s%s"), isDefault ? USTR("Default") : USTR(""), key);
 		return buffer;
 	};
 
@@ -2247,60 +2333,60 @@ void Skin::ReadOptions(ConfigParser& parser, IniSectionID section, bool isDefaul
 	};
 
 	// Check if the window position should be read as a formula
-	std::wstring windowX;
-	reader.ReadString(windowX, makeKey(L"WindowX"), L"0");
-	isDefault ? writeDefaultString(L"WindowX", windowX.c_str()) : addWriteFlag(OPTION_POSITION);
+	UString windowX;
+	reader.ReadString(windowX, makeKey(USTR("WindowX")), USTR("0"));
+	isDefault ? writeDefaultString(USTR("WindowX"), windowX.c_str()) : addWriteFlag(OPTION_POSITION);
 	m_Position.GetX().SetAuthoredWindowOption(parser.ParseFormulaWithModifiers(windowX));
 
-	std::wstring windowY;
-	reader.ReadString(windowY, makeKey(L"WindowY"), L"0");
-	isDefault ? writeDefaultString(L"WindowY", windowY.c_str()) : addWriteFlag(OPTION_POSITION);
+	UString windowY;
+	reader.ReadString(windowY, makeKey(USTR("WindowY")), USTR("0"));
+	isDefault ? writeDefaultString(USTR("WindowY"), windowY.c_str()) : addWriteFlag(OPTION_POSITION);
 	m_Position.GetY().SetAuthoredWindowOption(parser.ParseFormulaWithModifiers(windowY));
 
-	std::wstring anchorX;
-	reader.ReadString(anchorX, makeKey(L"AnchorX"), L"0");
-	if (isDefault) writeDefaultString(L"AnchorX", anchorX.c_str());
+	UString anchorX;
+	reader.ReadString(anchorX, makeKey(USTR("AnchorX")), USTR("0"));
+	if (isDefault) writeDefaultString(USTR("AnchorX"), anchorX.c_str());
 	m_Position.GetX().SetAnchorOption(parser.ParseFormulaWithModifiers(anchorX));
 
-	std::wstring anchorY;
-	reader.ReadString(anchorY, makeKey(L"AnchorY"), L"0");
-	if (isDefault) writeDefaultString(L"AnchorY", anchorY.c_str());
+	UString anchorY;
+	reader.ReadString(anchorY, makeKey(USTR("AnchorY")), USTR("0"));
+	if (isDefault) writeDefaultString(USTR("AnchorY"), anchorY.c_str());
 	m_Position.GetY().SetAnchorOption(parser.ParseFormulaWithModifiers(anchorY));
 
-	int zPos = reader.ReadInt(makeKey(L"AlwaysOnTop"), ZPOSITION_NORMAL);
-	isDefault ? writeDefaultInt(L"AlwaysOnTop", zPos) : addWriteFlag(OPTION_ALWAYSONTOP);
+	int zPos = reader.ReadInt(makeKey(USTR("AlwaysOnTop")), ZPOSITION_NORMAL);
+	isDefault ? writeDefaultInt(USTR("AlwaysOnTop"), zPos) : addWriteFlag(OPTION_ALWAYSONTOP);
 	m_WindowZPosition = (zPos >= ZPOSITION_ONDESKTOP && zPos <= ZPOSITION_ONTOPMOST) ? (ZPOSITION)zPos : ZPOSITION_NORMAL;
 
-	int hideMode = reader.ReadInt(makeKey(L"HideOnMouseOver"), HIDEMODE_NONE);  // Deprecated
+	int hideMode = reader.ReadInt(makeKey(USTR("HideOnMouseOver")), HIDEMODE_NONE);  // Deprecated
 	const auto hideOnMouseOverDefined = reader.GetLastValueDefined();
-	hideMode = reader.ReadInt(makeKey(L"OnHover"), hideMode);
+	hideMode = reader.ReadInt(makeKey(USTR("OnHover")), hideMode);
 	if (isDefault && (!reader.GetLastDefaultUsed() || hideOnMouseOverDefined))
 	{
 		_itow_s(hideMode, buffer, 10);
-		ini->WriteKey(config, L"OnHover", buffer);
+		ini->WriteKey(config, USTR("OnHover"), buffer);
 	}
 	m_WindowHide = (hideMode >= HIDEMODE_NONE && hideMode <= HIDEMODE_FADEOUT) ? (HIDEMODE)hideMode : HIDEMODE_NONE;
 
-	m_WindowDraggable = reader.ReadBool(makeKey(L"Draggable"), true);
-	isDefault ? writeDefaultString(L"Draggable", m_WindowDraggable ? L"1" : L"0") : addWriteFlag(OPTION_DRAGGABLE);
+	m_WindowDraggable = reader.ReadBool(makeKey(USTR("Draggable")), true);
+	isDefault ? writeDefaultString(USTR("Draggable"), m_WindowDraggable ? USTR("1") : USTR("0")) : addWriteFlag(OPTION_DRAGGABLE);
 
-	m_SnapEdges = reader.ReadBool(makeKey(L"SnapEdges"), true);
-	isDefault ? writeDefaultString(L"SnapEdges", m_SnapEdges ? L"1" : L"0") : addWriteFlag(OPTION_SNAPEDGES);
+	m_SnapEdges = reader.ReadBool(makeKey(USTR("SnapEdges")), true);
+	isDefault ? writeDefaultString(USTR("SnapEdges"), m_SnapEdges ? USTR("1") : USTR("0")) : addWriteFlag(OPTION_SNAPEDGES);
 
-	m_ClickThrough = reader.ReadBool(makeKey(L"ClickThrough"), false);
-	isDefault ? writeDefaultString(L"ClickThrough", m_ClickThrough ? L"1" : L"0") : addWriteFlag(OPTION_CLICKTHROUGH);
+	m_ClickThrough = reader.ReadBool(makeKey(USTR("ClickThrough")), false);
+	isDefault ? writeDefaultString(USTR("ClickThrough"), m_ClickThrough ? USTR("1") : USTR("0")) : addWriteFlag(OPTION_CLICKTHROUGH);
 
-	m_KeepOnScreen = reader.ReadBool(makeKey(L"KeepOnScreen"), true);
-	isDefault ? writeDefaultString(L"KeepOnScreen", m_KeepOnScreen ? L"1" : L"0") : addWriteFlag(OPTION_KEEPONSCREEN);
+	m_KeepOnScreen = reader.ReadBool(makeKey(USTR("KeepOnScreen")), true);
+	isDefault ? writeDefaultString(USTR("KeepOnScreen"), m_KeepOnScreen ? USTR("1") : USTR("0")) : addWriteFlag(OPTION_KEEPONSCREEN);
 
-	m_SavePosition = reader.ReadBool(makeKey(L"SavePosition"), true);
-	if (isDefault) writeDefaultString(L"SavePosition", m_SavePosition ? L"1" : L"0");
+	m_SavePosition = reader.ReadBool(makeKey(USTR("SavePosition")), true);
+	if (isDefault) writeDefaultString(USTR("SavePosition"), m_SavePosition ? USTR("1") : USTR("0"));
 
-	m_WindowStartHidden = reader.ReadBool(makeKey(L"StartHidden"), false);
-	if (isDefault) writeDefaultString(L"StartHidden", m_WindowStartHidden ? L"1" : L"0");
+	m_WindowStartHidden = reader.ReadBool(makeKey(USTR("StartHidden")), false);
+	if (isDefault) writeDefaultString(USTR("StartHidden"), m_WindowStartHidden ? USTR("1") : USTR("0"));
 
-	m_AutoSelectScreen = reader.ReadBool(makeKey(L"AutoSelectScreen"), false);
-	if (isDefault) writeDefaultString(L"AutoSelectScreen", m_AutoSelectScreen ? L"1" : L"0");
+	m_AutoSelectScreen = reader.ReadBool(makeKey(USTR("AutoSelectScreen")), false);
+	if (isDefault) writeDefaultString(USTR("AutoSelectScreen"), m_AutoSelectScreen ? USTR("1") : USTR("0"));
 
 	if (!isDefault)
 	{
@@ -2309,21 +2395,21 @@ void Skin::ReadOptions(ConfigParser& parser, IniSectionID section, bool isDefaul
 		UpdateZoom();
 	}
 
-	m_AlphaValue = reader.ReadInt(makeKey(L"AlphaValue"), 255);
+	m_AlphaValue = reader.ReadInt(makeKey(USTR("AlphaValue")), 255);
 	m_AlphaValue = std::max(m_AlphaValue, 0);
 	m_AlphaValue = std::min(m_AlphaValue, 255);
-	if (isDefault) writeDefaultInt(L"AlphaValue", m_AlphaValue);
+	if (isDefault) writeDefaultInt(USTR("AlphaValue"), m_AlphaValue);
 
-	m_FadeDuration = reader.ReadInt(makeKey(L"FadeDuration"), 250);
+	m_FadeDuration = reader.ReadInt(makeKey(USTR("FadeDuration")), 250);
 	m_FadeDuration = std::max(m_FadeDuration, 0);
-	if (isDefault) writeDefaultInt(L"FadeDuration", m_FadeDuration);
+	if (isDefault) writeDefaultInt(USTR("FadeDuration"), m_FadeDuration);
 	if (ini) ini->Save();
 
 	if (!isDefault)
 	{
-		reader.ReadString<"Group">(m_SkinGroup, L"");  // |DefaultGroup| not supported
+		reader.ReadString<"Group">(m_SkinGroup, USTR(""));  // |DefaultGroup| not supported
 
-		const std::wstring dragGroup = reader.ReadString<"DragGroup">(L"");  // |DefaultDragGroup| not supported
+		const UString dragGroup = reader.ReadString<"DragGroup">(USTR(""));  // |DefaultDragGroup| not supported
 		m_DragGroup.InitializeGroup(dragGroup);
 
 		// Set screen position variables temporarily
@@ -2380,16 +2466,16 @@ void Skin::WriteOptions(INT setting)
 
 		if (setting & OPTION_ANCHOR)
 		{
-			ini.WriteKey(section, L"AnchorX", m_Position.GetX().GetAnchorOption());
-			ini.WriteKey(section, L"AnchorY", m_Position.GetY().GetAnchorOption());
+			ini.WriteKey(section, USTR("AnchorX"), m_Position.GetX().GetAnchorOption());
+			ini.WriteKey(section, USTR("AnchorY"), m_Position.GetY().GetAnchorOption());
 		}
 
 		if (setting & OPTION_POSITION)
 		{
 			if (m_SavePosition)
 			{
-				ini.WriteKey(section, L"WindowX", m_Position.GetX().GetWindowOptionToSave());
-				ini.WriteKey(section, L"WindowY", m_Position.GetY().GetWindowOptionToSave());
+				ini.WriteKey(section, USTR("WindowX"), m_Position.GetX().GetWindowOptionToSave());
+				ini.WriteKey(section, USTR("WindowY"), m_Position.GetY().GetWindowOptionToSave());
 			}
 
 			if (setting == OPTION_POSITION)
@@ -2402,71 +2488,71 @@ void Skin::WriteOptions(INT setting)
 		if (setting & OPTION_ALPHAVALUE)
 		{
 			_itow_s(m_AlphaValue, buffer, 10);
-			ini.WriteKey(section, L"AlphaValue", buffer);
+			ini.WriteKey(section, USTR("AlphaValue"), buffer);
 		}
 
 		if (setting & OPTION_ZOOM)
 		{
 			if (!m_Zoom)
 			{
-				ini.DeleteKey(section, L"Zoom");
+				ini.DeleteKey(section, USTR("Zoom"));
 			}
 			else
 			{
 				_itow_s(*m_Zoom, buffer, 10);
-				ini.WriteKey(section, L"Zoom", buffer);
+				ini.WriteKey(section, USTR("Zoom"), buffer);
 			}
 		}
 
 		if (setting & OPTION_FADEDURATION)
 		{
 			_itow_s(m_FadeDuration, buffer, 10);
-			ini.WriteKey(section, L"FadeDuration", buffer);
+			ini.WriteKey(section, USTR("FadeDuration"), buffer);
 		}
 
 		if (setting & OPTION_CLICKTHROUGH)
 		{
-			ini.WriteKey(section, L"ClickThrough", m_ClickThrough ? L"1" : L"0");
+			ini.WriteKey(section, USTR("ClickThrough"), m_ClickThrough ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_DRAGGABLE)
 		{
-			ini.WriteKey(section, L"Draggable", m_WindowDraggable ? L"1" : L"0");
+			ini.WriteKey(section, USTR("Draggable"), m_WindowDraggable ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_ONHOVER)
 		{
 			// "HideOnMouseOver" is now deprecated, remove the key
-			ini.DeleteKey(section, L"HideOnMouseOver");
+			ini.DeleteKey(section, USTR("HideOnMouseOver"));
 
 			_itow_s(m_WindowHide, buffer, 10);
-			ini.WriteKey(section, L"OnHover", buffer);
+			ini.WriteKey(section, USTR("OnHover"), buffer);
 		}
 
 		if (setting & OPTION_SAVEPOSITION)
 		{
-			ini.WriteKey(section, L"SavePosition", m_SavePosition ? L"1" : L"0");
+			ini.WriteKey(section, USTR("SavePosition"), m_SavePosition ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_SNAPEDGES)
 		{
-			ini.WriteKey(section, L"SnapEdges", m_SnapEdges ? L"1" : L"0");
+			ini.WriteKey(section, USTR("SnapEdges"), m_SnapEdges ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_KEEPONSCREEN)
 		{
-			ini.WriteKey(section, L"KeepOnScreen", m_KeepOnScreen ? L"1" : L"0");
+			ini.WriteKey(section, USTR("KeepOnScreen"), m_KeepOnScreen ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_AUTOSELECTSCREEN)
 		{
-			ini.WriteKey(section, L"AutoSelectScreen", m_AutoSelectScreen ? L"1" : L"0");
+			ini.WriteKey(section, USTR("AutoSelectScreen"), m_AutoSelectScreen ? USTR("1") : USTR("0"));
 		}
 
 		if (setting & OPTION_ALWAYSONTOP)
 		{
 			_itow_s(m_WindowZPosition, buffer, 10);
-			ini.WriteKey(section, L"AlwaysOnTop", buffer);
+			ini.WriteKey(section, USTR("AlwaysOnTop"), buffer);
 		}
 
 		ini.Save();
@@ -2489,7 +2575,7 @@ void Skin::ReadUpdateOption(ConfigParser::OptionReader& reader)
 {
 	const auto skipWS = StringParser::SkipWhitespace;
 	const MathParser& mathParser = m_Parser.GetMathParser();
-	const std::wstring& update = reader.ReadString<"Update">(L"");
+	const UString& update = reader.ReadString<"Update">(USTR(""));
 	StringParser updateParser(update);
 
 	m_WindowUpdate = updateParser.ConsumeIntOrFormula(mathParser, skipWS).value_or(INTERVAL_METER);
@@ -2497,7 +2583,7 @@ void Skin::ReadUpdateOption(ConfigParser::OptionReader& reader)
 
 	if (updateParser.IsConsumed()) return;
 
-	if (updateParser.Consume(L'|', skipWS) && updateParser.Consume(L"Invisible", skipWS))
+	if (updateParser.Consume(USTR('|'), skipWS) && updateParser.Consume(USTR("Invisible"), skipWS))
 	{
 		const auto invisibleUpdate = updateParser.ConsumeRestIntOrFormula(mathParser, skipWS);
 		if (invisibleUpdate)
@@ -2507,7 +2593,7 @@ void Skin::ReadUpdateOption(ConfigParser::OptionReader& reader)
 		}
 	}
 
-	LogErrorF(this, L"Invalid Update: %s", update.c_str());
+	LogErrorF(this, USTR("Invalid Update: %s"), update.c_str());
 }
 
 bool Skin::ReadSkin()
@@ -2517,28 +2603,28 @@ bool Skin::ReadSkin()
 	m_WindowH = 0;
 
 	WCHAR buffer[128] = { 0 };
-	std::wstring iniFile = GetFilePath();
+	UString iniFile = GetFilePath();
 
 	// Verify whether the file exists
 	if (_waccess_s(iniFile.c_str(), 0) != 0)
 	{
-		std::wstring message = GetFormattedString(IDS_UnableToRefreshSkin, m_FolderPath.c_str(), m_FileName.c_str());
+		UString message = GetFormattedString(IDS_UnableToRefreshSkin, m_FolderPath.c_str(), m_FileName.c_str());
 		GetRainmeter().ShowMessage(m_Window, message.c_str(), MB_OK | MB_ICONEXCLAMATION);
 		return false;
 	}
 
-	m_ResourcesPath = GetRootPath() + L"@Resources\\";
+	m_ResourcesPath = GetRootPath() + USTR("@Resources\\");
 	const bool hasResourcesFolder = (_waccess_s(m_ResourcesPath.c_str(), 0) == 0);
 
 	m_Parser.Initialize(iniFile, this, nullptr);
 
 	const auto rainmeterID = IniNameRegistry::InternSection<"Rainmeter">();
-	auto reader = m_Parser.GetOptionReader(L"Rainmeter", rainmeterID);
+	auto reader = m_Parser.GetOptionReader(USTR("Rainmeter"), rainmeterID);
 
 	const int syntaxVersion = reader.ReadInt<"SyntaxVersion">(1);
 	if (syntaxVersion > 2)
 	{
-		std::wstring text = GetFormattedString(IDS_NewVersionRequired, m_FolderPath.c_str(), m_FileName.c_str(), L"5.1");
+		UString text = GetFormattedString(IDS_NewVersionRequired, m_FolderPath.c_str(), m_FileName.c_str(), USTR("5.1"));
 		GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_OK | MB_ICONEXCLAMATION);
 		return false;
 	}
@@ -2565,27 +2651,27 @@ bool Skin::ReadSkin()
 	m_Canvas.Resize(1, 1);
 
 	// Check the version
-	std::wstring appVersion = reader.ReadString<"AppVersion">(L"0");
-	if (appVersion.find(L'.') == std::wstring::npos)
+	UString appVersion = reader.ReadString<"AppVersion">(USTR("0"));
+	if (appVersion.find(USTR('.')) == UString::npos)
 	{
 		const UINT packedVersion = reader.ReadUInt<"AppVersion">(0);
 		if (packedVersion % 1000 != 0)
 		{
-			_snwprintf_s(buffer, _TRUNCATE, L"%u.%u.%u", packedVersion / 1000000, (packedVersion / 1000) % 1000, packedVersion % 1000);
+			_snwprintf_s(buffer, _TRUNCATE, USTR("%u.%u.%u"), packedVersion / 1000000, (packedVersion / 1000) % 1000, packedVersion % 1000);
 		}
 		else
 		{
-			_snwprintf_s(buffer, _TRUNCATE, L"%u.%u", packedVersion / 1000000, (packedVersion / 1000) % 1000);
+			_snwprintf_s(buffer, _TRUNCATE, USTR("%u.%u"), packedVersion / 1000000, (packedVersion / 1000) % 1000);
 		}
 
 		appVersion = buffer;
 	}
 
 	VersionHelper::Version requiredVersion(appVersion);
-	VersionHelper::Version rainmeterVersion(fmt::format(L"{}.{}", VersionInfo::GetAppVersion(), VersionInfo::GetRevision()));
+	VersionHelper::Version rainmeterVersion(fmt::format(USTR("{}.{}"), VersionInfo::GetAppVersion(), VersionInfo::GetRevision()));
 	if (requiredVersion.IsValid() && requiredVersion > rainmeterVersion)
 	{
-		std::wstring text = GetFormattedString(IDS_NewVersionRequired, m_FolderPath.c_str(), m_FileName.c_str(), appVersion.c_str());
+		UString text = GetFormattedString(IDS_NewVersionRequired, m_FolderPath.c_str(), m_FileName.c_str(), appVersion.c_str());
 		GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_OK | MB_ICONEXCLAMATION);
 		return false;
 	}
@@ -2597,15 +2683,15 @@ bool Skin::ReadSkin()
 	m_WindowH = m_SkinH;
 
 	// Global settings
-	const std::wstring& group = reader.ReadString<"Group">(L"");
+	const UString& group = reader.ReadString<"Group">(USTR(""));
 	if (!group.empty())
 	{
-		m_SkinGroup += L'|';
+		m_SkinGroup += USTR('|');
 		m_SkinGroup += group;
 	}
 	InitializeGroup(m_SkinGroup);
 
-	const std::wstring dragGroup = reader.ReadString<"DragGroup">(L"");
+	const UString dragGroup = reader.ReadString<"DragGroup">(USTR(""));
 	m_DragGroup.AddToGroup(dragGroup);
 
 	static const RECT defMargins = { 0 };
@@ -2614,10 +2700,10 @@ bool Skin::ReadSkin()
 
 	m_BackgroundMode = (BGMODE)reader.ReadInt<"BackgroundMode">(BGMODE_IMAGE);
 	m_SolidBevel = (BEVELTYPE)reader.ReadInt<"BevelType">(BEVELTYPE_NONE);
-	m_BevelColor = reader.ReadColor<"BevelColor">(D2D1::ColorF(D2D1::ColorF::White));
-	m_BevelColor2 = reader.ReadColor<"BevelColor2">(D2D1::ColorF(D2D1::ColorF::Black));
+	m_BevelColor = reader.ReadColor<"BevelColor">(Gfx::Color(Gfx::Color::White));
+	m_BevelColor2 = reader.ReadColor<"BevelColor2">(Gfx::Color(Gfx::Color::Black));
 
-	m_SolidColor = reader.ReadColor<"SolidColor">(D2D1::ColorF(D2D1::ColorF::Gray));
+	m_SolidColor = reader.ReadColor<"SolidColor">(Gfx::Color(Gfx::Color::Gray));
 	m_SolidColor2 = reader.ReadColor<"SolidColor2">(m_SolidColor);
 	m_SolidAngle = (FLOAT)reader.ReadFloat<"GradientAngle">(0.0);
 
@@ -2625,7 +2711,7 @@ bool Skin::ReadSkin()
 
 	if (m_BackgroundMode == BGMODE_IMAGE || m_BackgroundMode == BGMODE_SCALED_IMAGE || m_BackgroundMode == BGMODE_TILED_IMAGE)
 	{
-		reader.ReadString<"Background">(m_BackgroundName, L"");
+		reader.ReadString<"Background">(m_BackgroundName, USTR(""));
 		if (!m_BackgroundName.empty())
 		{
 			MakePathAbsolute(m_BackgroundName);
@@ -2656,14 +2742,14 @@ bool Skin::ReadSkin()
 	m_DefaultUpdateDivider = reader.ReadInt<"DefaultUpdateDivider">(1);
 	m_ToolTipHidden = reader.ReadBool<"ToolTipHidden">(false);
 
-	if (!reader.ReadString<"UpdateMode">(L"").empty())
+	if (!reader.ReadString<"UpdateMode">(USTR("")).empty())
 	{
-		LogWarningF(this, L"UpdateMode is no longer supported, see pre-release notes");
+		LogWarningF(this, USTR("UpdateMode is no longer supported, see pre-release notes"));
 	}
 
 	if (reader.ReadBool<"Blur">(false))
 	{
-		const WCHAR* blurRegion = reader.ReadString<"BlurRegion">(L"", { .sectionVariables = false }).c_str();
+		const WCHAR* blurRegion = reader.ReadString<"BlurRegion">(USTR(""), { .sectionVariables = false }).c_str();
 
 		if (*blurRegion)
 		{
@@ -2676,8 +2762,8 @@ bool Skin::ReadSkin()
 				ResizeBlur(blurRegion, RGN_OR);
 
 				// Check for BlurRegion2, BlurRegion3, etc.
-				_snwprintf_s(buffer, _TRUNCATE, L"BlurRegion%i", ++i);
-				blurRegion = reader.ReadString(buffer, L"").c_str();
+				_snwprintf_s(buffer, _TRUNCATE, USTR("BlurRegion%i"), ++i);
+				blurRegion = reader.ReadString(buffer, USTR("")).c_str();
 			}
 			while (*blurRegion);
 		}
@@ -2696,7 +2782,7 @@ bool Skin::ReadSkin()
 	if (hasResourcesFolder)
 	{
 		WIN32_FIND_DATA fd = { 0 };
-		std::wstring resourceFontPath = m_ResourcesPath + L"Fonts\\*";
+		UString resourceFontPath = m_ResourcesPath + USTR("Fonts\\*");
 
 		HANDLE find = FindFirstFileEx(
 			resourceFontPath.c_str(),
@@ -2714,7 +2800,7 @@ bool Skin::ReadSkin()
 			{
 				if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
 				{
-					std::wstring file(resourceFontPath, 0, resourceFontPath.length() - 1);
+					UString file(resourceFontPath, 0, resourceFontPath.length() - 1);
 					file += fd.cFileName;
 					if (m_FontCollection->AddFile(file.c_str()))
 					{
@@ -2722,7 +2808,7 @@ bool Skin::ReadSkin()
 					}
 					else
 					{
-						LogErrorF(this, L"Unable to load font: %s", file.c_str());
+						LogErrorF(this, USTR("Unable to load font: %s"), file.c_str());
 					}
 				}
 			}
@@ -2734,7 +2820,7 @@ bool Skin::ReadSkin()
 
 	// Load local fonts
 	bool hasLocalFonts = false;
-	const WCHAR* localFont = reader.ReadString<"LocalFont">(L"").c_str();
+	const WCHAR* localFont = reader.ReadString<"LocalFont">(USTR("")).c_str();
 	if (*localFont)
 	{
 		if (!m_FontCollection)
@@ -2746,7 +2832,7 @@ bool Skin::ReadSkin()
 		do
 		{
 			// Try program folder first
-			std::wstring szFontFile = GetRainmeter().GetPath() + L"Fonts\\";
+			UString szFontFile = GetRainmeter().GetPath() + USTR("Fonts\\");
 			szFontFile += localFont;
 			if (!m_FontCollection->AddFile(szFontFile.c_str()))
 			{
@@ -2758,13 +2844,13 @@ bool Skin::ReadSkin()
 				}
 				else
 				{
-					LogErrorF(this, L"Unable to load font: %s", localFont);
+					LogErrorF(this, USTR("Unable to load font: %s"), localFont);
 				}
 			}
 
 			// Check for LocalFont2, LocalFont3, etc.
-			_snwprintf_s(buffer, _TRUNCATE, L"LocalFont%i", ++i);
-			localFont = reader.ReadString(buffer, L"").c_str();
+			_snwprintf_s(buffer, _TRUNCATE, USTR("LocalFont%i"), ++i);
+			localFont = reader.ReadString(buffer, USTR("")).c_str();
 		}
 		while (*localFont);
 	}
@@ -2775,29 +2861,29 @@ bool Skin::ReadSkin()
 		auto fontCollection = m_FontCollection;
 		if (fontCollection && fontCollection->InitializeCollection())
 		{
-			std::wstring fontResourcePath = m_ResourcesPath + L"Fonts\\";
-			std::wstring fontSource = L"Source: ";
-			if (hasLocalFonts) fontSource += L"LocalFont";
+			UString fontResourcePath = m_ResourcesPath + USTR("Fonts\\");
+			UString fontSource = USTR("Source: ");
+			if (hasLocalFonts) fontSource += USTR("LocalFont");
 			if (hasResourceFonts)
 			{
-				if (hasLocalFonts) fontSource += L", ";
-				fontSource += L"@Resources=";
+				if (hasLocalFonts) fontSource += USTR(", ");
+				fontSource += USTR("@Resources=");
 				fontSource += fontResourcePath;
 			}
 
 			UINT32 familyCount = 0;
-			std::wstring families;
+			UString families;
 			bool success = fontCollection->GetFontFamilies(familyCount, families);
 			if (familyCount > 0 && !families.empty())
 			{
-				LogDebugF(this, L"Local Font families: Count=%i %s", familyCount, fontSource.c_str());
+				LogDebugF(this, USTR("Local Font families: Count=%i %s"), familyCount, fontSource.c_str());
 				if (success)
 				{
-					LogDebugF(this, L"Local Font families: %s", families.c_str());
+					LogDebugF(this, USTR("Local Font families: %s"), families.c_str());
 				}
 				else
 				{
-					LogErrorF(this, L"Local Font families: %s", families.c_str());
+					LogErrorF(this, USTR("Local Font families: %s"), families.c_str());
 				}
 			}
 		}
@@ -2811,13 +2897,13 @@ bool Skin::ReadSkin()
 	for (auto iter = m_Parser.GetSectionNames().cbegin(); iter != m_Parser.GetSectionNames().cend(); ++iter)
 	{
 		const WCHAR* section = (*iter).c_str();
-		if (_wcsicmp(L"Rainmeter", section) != 0 &&
-			_wcsicmp(L"Variables", section) != 0 &&
-			_wcsicmp(L"Metadata", section) != 0)
+		if (_wcsicmp(USTR("Rainmeter"), section) != 0 &&
+			_wcsicmp(USTR("Variables"), section) != 0 &&
+			_wcsicmp(USTR("Metadata"), section) != 0)
 		{
 			const auto sectionID = IniNameRegistry::FindSection(section).value_or(IniSectionID{});
 			auto sectionScope = m_Parser.GetOptionReader(section, sectionID);
-			std::wstring measureName = sectionScope.ReadString(L"Measure", L"", { .sectionVariables = false });
+			UString measureName = sectionScope.ReadString(USTR("Measure"), USTR(""), { .sectionVariables = false });
 			if (!measureName.empty())
 			{
 				// In the past, Rainmeter included several default plugins. These plugins are now
@@ -2828,24 +2914,24 @@ bool Skin::ReadSkin()
 				//
 				// into:
 				//   Measure=Foo
-				if (_wcsicmp(measureName.c_str(), L"Plugin") == 0)
+				if (_wcsicmp(measureName.c_str(), USTR("Plugin")) == 0)
 				{
-					const std::wstring_view pluginPath = sectionScope.ReadString(L"Plugin", L"", { .sectionVariables = false });
-					const std::wstring_view pluginName = PathUtil::GetFileNameWithoutExtension(pluginPath);
+					const UStringView pluginPath = sectionScope.ReadString(USTR("Plugin"), USTR(""), { .sectionVariables = false });
+					const UStringView pluginName = PathUtil::GetFileNameWithoutExtension(pluginPath);
 					for (const auto oldDefaultPlugin : GetRainmeter().GetOldDefaultPlugins())
 					{
 						if (StringUtil::EqualsIgnoreCase(pluginName, oldDefaultPlugin))
 						{
 							// Equality comparison is OK since oldDefaultPlugin from a string literal as well.
 							const WCHAR* adjustedName =
-								oldDefaultPlugin == L"Drag&Drop" ? L"DragDrop" :
-								oldDefaultPlugin == L"iTunesPlugin" ? L"iTunes" :
-								oldDefaultPlugin == L"PingPlugin" ? L"Ping" :
-								oldDefaultPlugin == L"PowerPlugin" ? L"Power" :
-								oldDefaultPlugin == L"QuotePlugin" ? L"Quote" :
-								oldDefaultPlugin == L"SpeedFanPlugin" ? L"SpeedFan" :
-								oldDefaultPlugin == L"Win7AudioPlugin" ? L"Audio" :
-								oldDefaultPlugin == L"WindowMessagePlugin" ? L"WindowMessage" :
+								oldDefaultPlugin == USTR("Drag&Drop") ? USTR("DragDrop") :
+								oldDefaultPlugin == USTR("iTunesPlugin") ? USTR("iTunes") :
+								oldDefaultPlugin == USTR("PingPlugin") ? USTR("Ping") :
+								oldDefaultPlugin == USTR("PowerPlugin") ? USTR("Power") :
+								oldDefaultPlugin == USTR("QuotePlugin") ? USTR("Quote") :
+								oldDefaultPlugin == USTR("SpeedFanPlugin") ? USTR("SpeedFan") :
+								oldDefaultPlugin == USTR("Win7AudioPlugin") ? USTR("Audio") :
+								oldDefaultPlugin == USTR("WindowMessagePlugin") ? USTR("WindowMessage") :
 								nullptr;
 							if (adjustedName)
 							{
@@ -2876,7 +2962,7 @@ bool Skin::ReadSkin()
 				continue;
 			}
 
-			const std::wstring& meterName = sectionScope.ReadString(L"Meter", L"", { .sectionVariables = false });
+			const UString& meterName = sectionScope.ReadString(USTR("Meter"), USTR(""), { .sectionVariables = false });
 			if (!meterName.empty())
 			{
 				// It's a meter
@@ -2905,7 +2991,7 @@ bool Skin::ReadSkin()
 
 	if (m_Meters.empty())
 	{
-		std::wstring text = GetFormattedString(IDS_NoMetersInSkin, m_FolderPath.c_str(), m_FileName.c_str());
+		UString text = GetFormattedString(IDS_NoMetersInSkin, m_FolderPath.c_str(), m_FileName.c_str());
 		GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_OK | MB_ICONEXCLAMATION);
 		return false;
 	}
@@ -2990,10 +3076,10 @@ bool Skin::ResizeWindow(bool reset)
 
 	if ((m_BackgroundMode == BGMODE_IMAGE || m_BackgroundMode == BGMODE_SCALED_IMAGE || m_BackgroundMode == BGMODE_TILED_IMAGE) && !m_BackgroundName.empty())
 	{
-		m_Background = new GeneralImage(L"Background", nullptr, false, this);
+		m_Background = new GeneralImage(USTR("Background"), nullptr, false, this);
 
 		const auto rainmeterID = IniNameRegistry::InternSection<"Rainmeter">();
-		auto reader = m_Parser.GetOptionReader(L"Rainmeter", rainmeterID);
+		auto reader = m_Parser.GetOptionReader(USTR("Rainmeter"), rainmeterID);
 		m_Background->ReadOptions(m_Parser, reader);
 		m_Background->LoadImage(m_BackgroundName);
 
@@ -3087,10 +3173,12 @@ void Skin::Redraw()
 		{
 			if (!m_Canvas.Resize(w, h))
 			{
-				LogErrorF(this, L"Canvas resize failed (W=%d H=%d)", w, h);
+				LogErrorF(this, USTR("Canvas resize failed (W=%d H=%d)"), w, h);
 			}
 		}
 	}
+
+	if (m_WindowW != 0 && m_WindowH != 0 && !PrepareContainerTextures()) return;
 
 	if (!m_Canvas.BeginDraw())
 	{
@@ -3100,7 +3188,7 @@ void Skin::Redraw()
 	const bool selectionOverlayVisible = m_SelectionOverlay != nullptr;
 	if (selectionOverlayVisible)
 	{
-		m_Canvas.Clear(D2D1::ColorF(D2D1::ColorF::Black, 0.1f));
+		m_Canvas.Clear(Gfx::Color(Gfx::Color::Black, 0.1f));
 		m_Canvas.PushOpacityLayer(0.9f);
 	}
 	else
@@ -3122,8 +3210,8 @@ void Skin::Redraw()
 
 			if (m_BackgroundMode == BGMODE_IMAGE)
 			{
-				const D2D1_RECT_F dst = D2D1::RectF(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
-				const D2D1_RECT_F src = D2D1::RectF(0.0f, 0.0f, (FLOAT)bitmap->GetWidth(), (FLOAT)bitmap->GetHeight());
+				const Gfx::Rect dst = Gfx::Rect(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
+				const Gfx::Rect src = Gfx::Rect(0.0f, 0.0f, (FLOAT)bitmap->GetWidth(), (FLOAT)bitmap->GetHeight());
 				m_Canvas.DrawBitmap(bitmap, dst, src);
 			}
 			else if (m_BackgroundMode == BGMODE_SCALED_IMAGE)
@@ -3168,15 +3256,15 @@ void Skin::Redraw()
 			}
 			else if (m_BackgroundMode == BGMODE_TILED_IMAGE)
 			{
-				const D2D1_RECT_F dst = D2D1::RectF(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
-				const D2D1_RECT_F src = D2D1::RectF(0.0f, 0.0f, (FLOAT)bitmap->GetWidth(), (FLOAT)bitmap->GetHeight());
+				const Gfx::Rect dst = Gfx::Rect(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
+				const Gfx::Rect src = Gfx::Rect(0.0f, 0.0f, (FLOAT)bitmap->GetWidth(), (FLOAT)bitmap->GetHeight());
 				m_Canvas.DrawTiledBitmap(bitmap, dst, src);
 			}
 		}
 		else if (m_BackgroundMode == BGMODE_SOLID)
 		{
 			// Draw the solid color background
-			D2D1_RECT_F r = D2D1::RectF(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
+			Gfx::Rect r = Gfx::Rect(0.0f, 0.0f, (FLOAT)m_WindowW, (FLOAT)m_WindowH);
 
 			if (m_SolidColor.a != 0.0f || m_SolidColor2.a != 0.0f)
 			{
@@ -3193,8 +3281,8 @@ void Skin::Redraw()
 
 			if (m_SolidBevel != BEVELTYPE_NONE)
 			{
-				D2D1_COLOR_F lightColor = m_BevelColor;
-				D2D1_COLOR_F darkColor = m_BevelColor2;
+				Gfx::Color lightColor = m_BevelColor;
+				Gfx::Color darkColor = m_BevelColor2;
 
 				if (m_SolidBevel == BEVELTYPE_DOWN)
 				{
@@ -3208,12 +3296,10 @@ void Skin::Redraw()
 		// Draw the meters
 		for (auto meter : m_Meters)
 		{
-			if (HandleContainer(meter)) continue;
+			if (DrawContainer(meter)) continue;
 
-			const D2D1_MATRIX_3X2_F matrix = meter->GetTransformationMatrix();
-			const D2D1::Matrix3x2F* reinterpretMatrix = D2D1::Matrix3x2F::ReinterpretBaseType(&matrix);
-
-			if (!reinterpretMatrix->IsIdentity())
+			const auto& matrix = meter->GetTransformationMatrix();
+			if (!matrix.IsIdentity())
 			{
 				m_Canvas.SetTransform(matrix);
 				meter->Draw(m_Canvas);
@@ -3271,60 +3357,61 @@ void Skin::UpdateWindowTransparency(int alpha)
 	}
 }
 
-bool Skin::HandleContainer(Meter* container)
+bool Skin::PrepareContainerTextures()
+{
+	const bool antiAlias = m_Canvas.GetAntiAliasing();
+	bool drawing = false;
+	for (auto container : m_Meters)
+	{
+		if (container->IsContained() || !container->IsContainer()) continue;
+		if (container->GetW() <= 0 || container->GetH() <= 0) continue;
+
+		if (!drawing)
+		{
+			if (!m_Canvas.BeginDraw()) return false;
+			drawing = true;
+		}
+
+		container->ResizeContainerTextures();
+		auto content = container->GetContainerContentTexture();
+		auto mask = container->GetContainerTexture();
+		if (!mask->GetBitmap()->HasDeviceResources() || !m_Canvas.SetTarget(content)) continue;
+
+		m_Canvas.Clear();
+		const auto offset = Gfx::Transform::Translation(-(FLOAT)container->GetX(), -(FLOAT)container->GetY());
+		for (auto item : container->GetContainerItems())
+		{
+			m_Canvas.SetTransform(item->GetTransformationMatrix() * offset);
+			item->Draw(m_Canvas);
+		}
+		m_Canvas.ResetTransform();
+
+		m_Canvas.SetTarget(mask);
+		m_Canvas.Clear();
+		m_Canvas.SetTransform(container->GetTransformationMatrix() * offset);
+		container->Draw(m_Canvas);
+		m_Canvas.ResetTransform();
+	}
+
+	if (!drawing) return true;
+
+	m_Canvas.ResetTarget();
+	m_Canvas.SetAntiAliasing(antiAlias);
+
+	// Finish drawing all container textures before the main pass reads them.
+	return m_Canvas.EndDraw();
+}
+
+bool Skin::DrawContainer(Meter* container)
 {
 	if (container->IsContained()) return true;
-
 	if (!container->IsContainer()) return false;
-
 	if (container->GetW() <= 0 || container->GetH() <= 0) return true;
-	container->ResizeContainerTextures();
 
-	auto containerContentBitmap = container->GetContainerContentTexture();
-	m_Canvas.SetTarget(containerContentBitmap);
-	m_Canvas.Clear();
-
-	const D2D1_MATRIX_3X2_F offset = D2D1::Matrix3x2F::Translation((FLOAT)-container->GetX(), (FLOAT)-container->GetY());
-
-	for (auto item : container->GetContainerItems())
-	{
-		m_Canvas.SetTransform(item->GetTransformationMatrix() * offset);
-		item->Draw(m_Canvas);
-	}
-	m_Canvas.ResetTransform();
-
-	auto containerBitmap = container->GetContainerTexture();
-	m_Canvas.SetTarget(containerBitmap);
-	m_Canvas.Clear();
-	m_Canvas.SetTransform(container->GetTransformationMatrix() * offset);
-	container->Draw(m_Canvas);
-
-	m_Canvas.ResetTransform();
-	m_Canvas.ResetTarget();
-
-	const auto meterRect = container->GetMeterRect();
-	const auto containerContentImage = containerContentBitmap->GetBitmap();
-	const auto containerImage = containerBitmap->GetBitmap();
-
-	const D2D1_RECT_F srcRect = D2D1::RectF(
-		0.0f,
-		0.0f,
-		(FLOAT)containerContentImage->GetWidth(),
-		(FLOAT)containerContentImage->GetHeight());
-
-	const D2D1_RECT_F srcRect2 = D2D1::RectF(
-		0.0f,
-		0.0f,
-		(FLOAT)containerImage->GetWidth(),
-		(FLOAT)containerImage->GetHeight());
-
-	const D2D1_RECT_F destination = D2D1::RectF(
-		(FLOAT)meterRect.left,
-		(FLOAT)meterRect.top,
-		(FLOAT)meterRect.right,
-		(FLOAT)meterRect.bottom);
-
-	m_Canvas.DrawMaskedBitmap(containerContentImage, containerImage, destination, srcRect2, srcRect);
+	auto content = container->GetContainerContentTexture();
+	auto mask = container->GetContainerTexture();
+	const auto position = Gfx::Point((FLOAT)container->GetX(), (FLOAT)container->GetY());
+	m_Canvas.DrawMaskedTexture(*content, *mask, position);
 	return true;
 }
 
@@ -3652,7 +3739,9 @@ LRESULT Skin::OnTimer(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		break;
 
 	case TIMER_DEACTIVATE:
-		if (m_FadeStartTime == 0)
+		// A nested popup menu can pump this timer before OnRefreshAction returns.
+		// Leave the timer running so this skin is deleted on a later tick.
+		if (m_FadeStartTime == 0 && !m_InRefreshAction)
 		{
 			KillTimer(m_Window, TIMER_DEACTIVATE);
 			GetRainmeter().RemoveUnmanagedSkin(this);
@@ -4295,10 +4384,10 @@ LRESULT Skin::OnCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		}
 		else if (wParam >= IDM_SKIN_CUSTOMCONTEXTMENU_FIRST && wParam <= IDM_SKIN_CUSTOMCONTEXTMENU_LAST)
 		{
-			std::wstring action;
+			UString action;
 
 			const auto rainmeterID = IniNameRegistry::InternSection<"Rainmeter">();
-			auto reader = m_Parser.GetOptionReader(L"Rainmeter", rainmeterID);
+			auto reader = m_Parser.GetOptionReader(USTR("Rainmeter"), rainmeterID);
 
 			int position = (int)wParam - IDM_SKIN_CUSTOMCONTEXTMENU_FIRST + 1;
 			if (position == 1)
@@ -4308,7 +4397,7 @@ LRESULT Skin::OnCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 			else
 			{
 				WCHAR buffer[128] = { 0 };
-				_snwprintf_s(buffer, _TRUNCATE, L"ContextAction%i", position);
+				_snwprintf_s(buffer, _TRUNCATE, USTR("ContextAction%i"), position);
 				reader.ReadActionString(action, buffer);
 			}
 
@@ -4533,8 +4622,15 @@ void Skin::SetWindowHide(HIDEMODE hide)
 
 void Skin::SetWindowZPosition(ZPOSITION zPos)
 {
+	const bool changed = m_WindowZPosition != zPos;
+
 	ChangeSingleZPos(zPos);
 	WriteOptions(OPTION_ALWAYSONTOP);
+
+	if (changed)
+	{
+		MeasurePlugin::HandleSkinSettingChange(this, RmSkinSettingChange::ZPosition);
+	}
 }
 
 LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -4546,19 +4642,42 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 	// --- SC_MOVE ---
 
+	const POINT startPos = GetPositionAsPhysical();
+
 	// Prepare the dragging flags
 	m_Dragging = true;
-	m_Dragged = false;
+	m_MoveLoopEntered = false;
+	m_SuppressMoveLoopClick = false;
 	m_DragStartValid = (wParam & 0x000F) == 2;  // triggered by mouse
 	if (m_DragStartValid)
 	{
+		// A posted move command may arrive after the press is already over.
+		if (!(GetKeyState(VK_LBUTTON) & 0x8000)) m_SuppressMoveLoopClick = true;
 		m_DragStartCursor = System::GetCursorPosition();
-		m_DragStartWindowPos = GetPositionAsPhysical();
+		m_DragStartWindowPos = startPos;
 		m_DragStartWindowSize.cx = GetPhysicalWindowW();
 		m_DragStartWindowSize.cy = GetPhysicalWindowH();
 		m_DragCursorOffset.x = m_DragStartCursor.x - m_DragStartWindowPos.x;
 		m_DragCursorOffset.y = m_DragStartCursor.y - m_DragStartWindowPos.y;
 		m_DragCursorOffsetDpi = m_WindowDpi;
+		if (IsSelected())
+		{
+			const bool mixedDpi = HasMixedDpi();
+
+			// Keep the original offsets even when a DPI change re-anchors the system drag.
+			const RECT dragged = GetPhysicalWindowBounds();
+			for (const auto& [_, skin] : GetRainmeter().GetAllSkins())
+			{
+				if (skin != this && skin->IsSelected())
+				{
+					const RECT other = skin->GetPhysicalWindowBounds();
+					const auto anchor = mixedDpi ?
+						SkinSelectionOverlay::GetDragAnchor(dragged, other) : SkinSelectionOverlay::DragAnchor::None;
+					m_DragSelectionOffsets.emplace(skin->m_Window,
+						SelectionOffset{ { other.left - dragged.left, other.top - dragged.top }, anchor });
+				}
+			}
+		}
 	}
 
 	// If the 'Show window contents while dragging' system option is
@@ -4573,10 +4692,31 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	// Run the DefWindowProc so the dragging works
 	LRESULT result = DefWindowProc(m_Window, uMsg, wParam, lParam);
 
-	if (m_Dragged)
+	const POINT endPos = GetPositionAsPhysical();
+	const bool moved = endPos.x != startPos.x || endPos.y != startPos.y;
+
+	// A focus handoff can start a move loop on a stationary click. Compare with the
+	// original press, since the DPI transition code can re-anchor m_DragStartCursor.
+	const bool buttonDown = m_DragStartValid && (GetKeyState(VK_LBUTTON) & 0x8000);
+	const POINT cursor = System::GetCursorPosition();
+	const bool postClick = m_DragStartValid && !buttonDown && !moved && !m_SuppressMoveLoopClick &&
+		(!m_MoveLoopEntered || (!(GetKeyState(VK_ESCAPE) & 0x8000) &&
+			cursor.x == GET_X_LPARAM(lParam) && cursor.y == GET_Y_LPARAM(lParam)));
+	if (postClick)
 	{
-		NudgeWindowCenterFromMonitorBoundary();
-		SavePositionIfAppropriate();
+		// Post the WM_NCLBUTTONUP message so the LeftMouseUpAction works.
+		PostMessage(m_Window, WM_NCLBUTTONUP, (WPARAM)HTCAPTION, lParam);
+	}
+	else if (m_MoveLoopEntered || moved || m_SuppressMoveLoopClick)
+	{
+		// Escape can end the move loop before the physical button is released.
+		m_IgnoreDragRelease = buttonDown;
+
+		if (moved)
+		{
+			NudgeWindowCenterFromMonitorBoundary();
+			SavePositionIfAppropriate();
+		}
 
 		POINT pos = System::GetCursorPosition();
 		MapWindowPoints(nullptr, m_Window, &pos, 1);
@@ -4584,20 +4724,12 @@ LRESULT Skin::OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 		HandleButtons(pos, BUTTONPROC_UP, false);  // redraw only
 	}
-	else  // not dragged
-	{
-		if ((wParam & 0x000F) == 2)  // triggered by mouse
-		{
-			// Post the WM_NCLBUTTONUP message so the LeftMouseUpAction works
-			PostMessage(m_Window, WM_NCLBUTTONUP, (WPARAM)HTCAPTION, lParam);
-		}
-	}
 
 	// Clear the dragging flags
 	m_Dragging = false;
-	m_Dragged = false;
 	m_DragStartValid = false;
 	m_DragCursorOffsetDpi = 0;
+	m_DragSelectionOffsets.clear();
 
 	// Disable the 'Show window contents while dragging' system option if
 	// it was already disabled before dragging.
@@ -4623,10 +4755,10 @@ void Skin::NudgeWindowCenterFromMonitorBoundary()
 	int dx = 0;
 	int dy = 0;
 
-	if (centerX - bounds.left < 2) dx = 2 - (centerX - bounds.left);
-	if (bounds.right - centerX < 2) dx = -(2 - (bounds.right - centerX));
-	if (centerY - bounds.top < 2) dy = 2 - (centerY - bounds.top);
-	if (bounds.bottom - centerY < 2) dy = -(2 - (bounds.bottom - centerY));
+	if (abs(centerX - bounds.left) < 2) dx = 2 - (centerX - bounds.left);
+	if (abs(bounds.right - centerX) < 2) dx = -(2 - (bounds.right - centerX));
+	if (abs(centerY - bounds.top) < 2) dy = 2 - (centerY - bounds.top);
+	if (abs(bounds.bottom - centerY) < 2) dy = -(2 - (bounds.bottom - centerY));
 
 	if (dx != 0 || dy != 0)
 	{
@@ -4637,11 +4769,35 @@ void Skin::NudgeWindowCenterFromMonitorBoundary()
 	}
 }
 
+LRESULT Skin::OnMoving(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	if (m_DragStartValid && lParam)
+	{
+		const auto* rect = (const RECT*)lParam;
+		const POINT cursor = System::GetCursorPosition();
+
+		// WM_MOVING can report the original rectangle even when the mouse never moved.
+		if (rect->left != m_DragStartWindowPos.x || rect->top != m_DragStartWindowPos.y ||
+			cursor.x != m_DragStartCursor.x || cursor.y != m_DragStartCursor.y)
+		{
+			m_SuppressMoveLoopClick = true;
+		}
+	}
+
+	return DefWindowProc(m_Window, uMsg, wParam, lParam);
+}
+
+LRESULT Skin::OnCancelMode(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	if (m_Dragging) m_SuppressMoveLoopClick = true;
+	return DefWindowProc(m_Window, uMsg, wParam, lParam);
+}
+
 LRESULT Skin::OnEnterSizeMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	if (m_Dragging)
 	{
-		m_Dragged = true;  // Don't post the WM_NCLBUTTONUP message!
+		m_MoveLoopEntered = true;
 
 		// Set cursor to default
 		SetCursor(LoadCursor(nullptr, IDC_ARROW));
@@ -4930,6 +5086,8 @@ LRESULT Skin::OnDpiChanged(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 LRESULT Skin::OnLeftButtonDown(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+	m_IgnoreDragRelease = false;
+
 	if (IsSelected())
 	{
 		// The selection overlay owns selected-skin mouse handling.
@@ -5029,7 +5187,22 @@ void Skin::EndInputDrag()
 
 LRESULT Skin::OnLeftButtonUp(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-	EndInputDrag();
+	if (m_IgnoreDragRelease)
+	{
+		m_IgnoreDragRelease = false;
+		return 0;
+	}
+
+	if (m_Dragging) m_SuppressMoveLoopClick = true;
+	if (m_InputDragging)
+	{
+		EndInputDrag();
+
+		// Clear any pressed button visuals without running actions at the release point.
+		const auto pos = GetMouseMessageSkinPosition(uMsg, lParam);
+		HandleButtons(pos, BUTTONPROC_UP, false);
+		return 0;
+	}
 
 	// Select/Deselect the skin if CTRL+ALT is pressed when the
 	// left mouse button is depressed. (Draws an overlay over the skin.)
@@ -5075,8 +5248,8 @@ LRESULT Skin::OnLeftButtonUp(UINT uMsg, WPARAM wParam, LPARAM lParam)
 			// click: give the meter the caret. A drag that moved the skin never gets this far.
 			// Moving to another field dismisses the one being left.
 			MeterTextEdit* outgoing = m_InputFocusMeter;
-			std::wstring dismissCommand;
-			std::wstring focusCommand;
+			UString dismissCommand;
+			UString focusCommand;
 
 			// Placed from what is on screen, which is why it comes before the meter takes the caret:
 			// a field scrolled away from its start scrolls back to wherever its caret was left the
@@ -5150,6 +5323,8 @@ void Skin::HandleButtonDoubleClickMessage(UINT uMsg, LPARAM lParam, BUTTONPROC b
 
 LRESULT Skin::OnLeftButtonDoubleClick(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
+	m_IgnoreDragRelease = false;
+
 	if (m_HasInputMeters && !IsCtrlKeyDown() && !IsSelected())
 	{
 		const auto pos = GetMouseMessageSkinPosition(uMsg, lParam);
@@ -5163,7 +5338,7 @@ LRESULT Skin::OnLeftButtonDoubleClick(UINT uMsg, WPARAM wParam, LPARAM lParam)
 			// The caret is placed here rather than relied on from the preceding click: focus is
 			// taken on the button up, which OnSysCommand only posts, so it may not have arrived
 			// yet. Placing it makes the selected word the one under the pointer either way.
-			std::wstring focusCommand;
+			UString focusCommand;
 			if (SetInputFocus(editMeter)) focusCommand = editMeter->GetOnFocusAction();
 
 			SetFocus(m_Window);
@@ -5266,6 +5441,7 @@ LRESULT Skin::OnCaptureChanged(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	if ((HWND)lParam != m_Window)
 	{
+		if (m_Dragging && lParam) m_SuppressMoveLoopClick = true;
 		ClearMouseMeasureCapture();
 
 		// Losing the capture ends the drag; the selection stays where it got to.
@@ -5342,7 +5518,7 @@ LRESULT Skin::OnContextMenu(UINT uMsg, WPARAM wParam, LPARAM lParam)
 bool Skin::DoAction(int x, int y, MOUSEACTION action, bool test)
 {
 	Meter* meter = nullptr;
-	std::wstring command;
+	UString command;
 
 	// Check if the hitpoint was over some meter
 	std::vector<Meter*>::const_reverse_iterator j = m_Meters.rbegin();
@@ -5352,7 +5528,7 @@ bool Skin::DoAction(int x, int y, MOUSEACTION action, bool test)
 		if ((*j)->IsHidden()) continue;
 
 		const Mouse& mouse = (*j)->GetMouse();
-		std::wstring mouseActionCommand;
+		UString mouseActionCommand;
 		if (mouse.GetActionCommand(action, mouseActionCommand) && (*j)->HitTest(x, y))
 		{
 			meter = (*j);
@@ -5363,7 +5539,7 @@ bool Skin::DoAction(int x, int y, MOUSEACTION action, bool test)
 
 	if (command.empty())
 	{
-		std::wstring mouseActionCommand;
+		UString mouseActionCommand;
 		if (m_Mouse.GetActionCommand(action, mouseActionCommand) && HitTest(x, y))
 		{
 			command = std::move(mouseActionCommand);
@@ -5458,7 +5634,7 @@ void Skin::DismissInputFocus()
 	MeterTextEdit* meter = m_InputFocusMeter;
 	if (!meter) return;
 
-	std::wstring command;
+	UString command;
 	SetInputFocus(nullptr, &command);
 
 	if (m_DynamicWindowSize)
@@ -5476,7 +5652,7 @@ void Skin::DismissInputFocus()
 	}
 }
 
-bool Skin::SetInputFocus(MeterTextEdit* meter, std::wstring* dismissCommand)
+bool Skin::SetInputFocus(MeterTextEdit* meter, UString* dismissCommand)
 {
 	if (m_InputFocusMeter == meter) return false;
 
@@ -5501,8 +5677,8 @@ bool Skin::SetInputFocus(MeterTextEdit* meter, std::wstring* dismissCommand)
 		// The caret is drawn by the normal redraw path, which only runs on skin updates, so it
 		// needs a timer of its own to blink. The timer is polled faster than the blink interval
 		// and only redraws on the ticks where the phase actually flipped.
-		const UINT blinkTime = GetCaretBlinkTime();
-		if (blinkTime != 0U && blinkTime != INFINITE)
+		const UINT blinkTime = InputUtil::GetCaretBlinkTime();
+		if (blinkTime != 0U)
 		{
 			SetTimer(m_Window, TIMER_CARET, std::max(blinkTime / 4U, 25U), nullptr);
 		}
@@ -5543,13 +5719,14 @@ bool Skin::DoMoveAction(int x, int y, MOUSEACTION action)
 		{
 			if (action == MOUSE_OVER)
 			{
+				RegisterMouseInput();
+
 				if (!m_MouseOver)
 				{
 					// If the mouse is over a meter it's also over the main window
 					//LogDebugF(L"@Enter: %s", m_FolderPath.c_str());
 					m_MouseOver = true;
 					SetMouseLeaveEvent(false);
-					RegisterMouseInput();
 
 					if (!m_Mouse.GetOverAction().empty())
 					{
@@ -5630,12 +5807,13 @@ bool Skin::DoMoveAction(int x, int y, MOUSEACTION action)
 		// If no meters caused actions, do the default actions
 		if (action == MOUSE_OVER)
 		{
+			RegisterMouseInput();
+
 			if (!m_MouseOver)
 			{
 				//LogDebugF(L"Enter: %s", m_FolderPath.c_str());
 				m_MouseOver = true;
 				SetMouseLeaveEvent(false);
-				RegisterMouseInput();
 
 				if (!m_Mouse.GetOverAction().empty())
 				{
@@ -5703,6 +5881,11 @@ LRESULT Skin::OnMouseInput(UINT uMsg, WPARAM wParam, LPARAM lParam)
 LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	const POINT oldPos = GetPositionAsPhysical();
+	if (m_DragStartValid && (GET_X_LPARAM(lParam) != oldPos.x || GET_Y_LPARAM(lParam) != oldPos.y))
+	{
+		m_SuppressMoveLoopClick = true;
+	}
+
 	// Moves other than a drag are ones we initiated after resolving the position options.
 	m_Position.SetPhysical(
 		{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) },
@@ -5711,6 +5894,7 @@ LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	if (m_State == STATE_RUNNING)
 	{
 		std::optional<POINT> center;
+		std::optional<POINT> resizedPosition;
 		bool updateMonitor = true;
 
 		if (m_DragStartValid)
@@ -5736,6 +5920,32 @@ LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 				}
 			}
 		}
+		else if (m_SelectionDragAnchor != SkinSelectionOverlay::DragAnchor::None)
+		{
+			const POINT pos = GetPositionAsPhysical();
+			const SIZE size = { GetPhysicalWindowW(), GetPhysicalWindowH() };
+			center = POINT{ pos.x + size.cx / 2, pos.y + size.cy / 2 };
+			const auto& monitorInfo = MonitorUtil::GetMultiMonitorInfo();
+			const auto* target = monitorInfo.GetFromPoint(*center);
+			if (target && target->dpi != m_WindowDpi)
+			{
+				// Keep the shared edge fixed. As with the dragged skin, wait until the
+				// resized center also belongs to the target monitor to avoid oscillation.
+				const SIZE resized = { GetPhysicalWindowW(target->dpi), GetPhysicalWindowH(target->dpi) };
+				resizedPosition = pos;
+				if (m_SelectionDragAnchor == SkinSelectionOverlay::DragAnchor::Right)
+				{
+					resizedPosition->x += size.cx - resized.cx;
+				}
+				else if (m_SelectionDragAnchor == SkinSelectionOverlay::DragAnchor::Bottom)
+				{
+					resizedPosition->y += size.cy - resized.cy;
+				}
+				const POINT resizedCenter = {
+					resizedPosition->x + resized.cx / 2, resizedPosition->y + resized.cy / 2 };
+				updateMonitor = monitorInfo.GetFromPoint(resizedCenter) == target;
+			}
+		}
 
 		const UINT oldDpi = m_WindowDpi;
 		if (updateMonitor && UpdateWindowMonitor(center) && m_WindowDpi != oldDpi)
@@ -5751,6 +5961,11 @@ LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 				// original-window center remains unchanged for monitor selection.
 				m_DragStartCursor = cursor;
 				m_DragStartWindowPos = GetPositionAsPhysical();
+				UpdateWindowBounds(SWP_NOSENDCHANGING);
+			}
+			else if (resizedPosition)
+			{
+				m_Position.SetPhysical(*resizedPosition, SkinPositionOrigin::Options);
 				UpdateWindowBounds(SWP_NOSENDCHANGING);
 			}
 			else
@@ -5780,7 +5995,27 @@ LRESULT Skin::OnMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 			Skin* skin = skins.second;
 			if (skin->IsSelected() && skin != this)
 			{
-				skin->MoveSelectedWindow(newX, newY);
+				const auto it = m_DragSelectionOffsets.find(skin->m_Window);
+				if (it != m_DragSelectionOffsets.end())
+				{
+					const auto& selection = it->second;
+					POINT target = SkinSelectionOverlay::GetDragPosition(
+						pos, selection.offset, m_DragCursorOffsetDpi, m_WindowDpi);
+					if (selection.anchor != SkinSelectionOverlay::DragAnchor::None)
+					{
+						target = SkinSelectionOverlay::GetAnchoredPosition(target, selection.anchor,
+							GetPhysicalWindowBounds(), { skin->GetPhysicalWindowW(), skin->GetPhysicalWindowH() });
+					}
+
+					// MoveWindow sends WM_MOVE synchronously. Only anchor this selection move.
+					skin->m_SelectionDragAnchor = selection.anchor;
+					skin->MoveWindow(target.x, target.y, SkinPositionSpace::Physical);
+					skin->m_SelectionDragAnchor = SkinSelectionOverlay::DragAnchor::None;
+				}
+				else
+				{
+					skin->MoveSelectedWindow(newX, newY);
+				}
 			}
 		}
 
@@ -5836,20 +6071,21 @@ LRESULT Skin::OnKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	// the same time since Select() drops the caret.
 	if (m_InputFocusMeter)
 	{
-		if (wParam == VK_ESCAPE)
+		const auto key = (InputUtil::Key)wParam;
+		if (key == InputUtil::Key::Escape)
 		{
 			DismissInputFocus();
 			return 0;
 		}
 
-		if (!IsShiftKeyDown() && m_InputFocusMeter->IsSubmitKey(wParam))
+		if (!IsShiftKeyDown() && m_InputFocusMeter->IsSubmitKey(key))
 		{
 			// Note that this may refresh or close the skin.
 			m_InputFocusMeter->Submit();
 			return 0;
 		}
 
-		if (m_InputFocusMeter->HandleKeyDown(wParam, IsCtrlKeyDown(), IsShiftKeyDown()))
+		if (m_InputFocusMeter->HandleKeyDown(key, IsCtrlKeyDown(), IsShiftKeyDown()))
 		{
 			if (m_DynamicWindowSize)
 			{
@@ -5878,16 +6114,7 @@ LRESULT Skin::OnKeyDown(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		}
 
 		c_IsInSelectionMode = true;
-
-		for (const auto& skins : GetRainmeter().GetAllSkins())
-		{
-			Skin* skin = skins.second;
-			if (skin->IsSelected())
-			{
-				skin->MoveSelectedWindow(newX, newY);
-			}
-		}
-
+		NudgeSelectedSkins(newX, newY);
 		c_IsInSelectionMode = false;
 	}
 
@@ -5910,6 +6137,8 @@ LRESULT CALLBACK Skin::WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 	MESSAGE(OnTimer, WM_TIMER)
 	MESSAGE(OnCommand, WM_COMMAND)
 	MESSAGE(OnSysCommand, WM_SYSCOMMAND)
+	MESSAGE(OnMoving, WM_MOVING)
+	MESSAGE(OnCancelMode, WM_CANCELMODE)
 	MESSAGE(OnEnterSizeMove, WM_ENTERSIZEMOVE)
 	MESSAGE(OnExitSizeMove, WM_EXITSIZEMOVE)
 	MESSAGE(OnNcHitTest, WM_NCHITTEST)
@@ -5998,29 +6227,24 @@ LRESULT Skin::OnDelayedMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	m_PreventWindowMove = false;
 	m_Position.ResetCache();
 
-	if (UpdateWindowMonitor())
+	UpdateWindowMonitor();
+
+	// The intended monitor may have returned even if the skin's current monitor is unchanged.
+	m_Position.RestoreAuthoredWindowOptions();
+
+	ComputePositionFromOptions(true);
+	ResizeWindow(false);
+
+	if (m_KeepOnScreen)
 	{
-		// Use the options as authored instead of any value that was rewritten from a position
-		// that had been clamped or resolved against another monitor while the intended monitor
-		// was unavailable.
-		m_Position.RestoreAuthoredWindowOptions();
+		ClampPositionToScreenBounds(m_Position.GetSpace());
+	}
 
-		// Resolve the configured logical position against the new monitor metrics, then resize
-		// and reposition the window ourselves.
-		ComputePositionFromOptions(true);
-		ResizeWindow(false);
+	UpdateWindowBounds(SWP_NOSENDCHANGING);
 
-		if (m_KeepOnScreen)
-		{
-			ClampPositionToScreenBounds(m_Position.GetSpace());
-		}
-
-		UpdateWindowBounds(SWP_NOSENDCHANGING);
-
-		if (m_State == STATE_RUNNING)
-		{
-			Redraw();
-		}
+	if (m_State == STATE_RUNNING)
+	{
+		Redraw();
 	}
 
 	if (!m_OnDisplayMetricsChangeAction.empty())
@@ -6045,7 +6269,7 @@ LRESULT Skin::OnCopyData(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		else
 		{
 			// This meterwindow has been deactivated
-			LogWarning(L"Unable to bang unloaded skin");
+			LogWarning(USTR("Unable to bang unloaded skin"));
 		}
 
 		return TRUE;
@@ -6054,7 +6278,7 @@ LRESULT Skin::OnCopyData(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	return FALSE;
 }
 
-void Skin::MakePathAbsolute(std::wstring& path)
+void Skin::MakePathAbsolute(UString& path)
 {
 	if (path.empty() || PathUtil::IsAbsolute(path))
 	{
@@ -6062,28 +6286,28 @@ void Skin::MakePathAbsolute(std::wstring& path)
 	}
 	else
 	{
-		std::wstring absolute;
+		UString absolute;
 		absolute.reserve(GetRainmeter().GetSkinPath().size() + m_FolderPath.size() + 1 + path.size());
 		absolute = GetRainmeter().GetSkinPath();
 		absolute += m_FolderPath;
-		absolute += L'\\';
+		absolute += USTR('\\');
 		absolute += path;
 		absolute.swap(path);
 	}
 }
 
-std::wstring Skin::GetFilePath()
+UString Skin::GetFilePath()
 {
-	std::wstring file = GetRainmeter().GetSkinPath() + m_FolderPath;
-	file += L'\\';
+	UString file = GetRainmeter().GetSkinPath() + m_FolderPath;
+	file += USTR('\\');
 	file += m_FileName;
 	return file;
 }
 
-std::wstring Skin::GetRootName()
+UString Skin::GetRootName()
 {
-	std::wstring::size_type loc;
-	if ((loc = m_FolderPath.find_first_of(L'\\')) != std::wstring::npos)
+	UString::size_type loc;
+	if ((loc = m_FolderPath.find_first_of(USTR('\\'))) != UString::npos)
 	{
 		return m_FolderPath.substr(0, loc);
 	}
@@ -6091,31 +6315,31 @@ std::wstring Skin::GetRootName()
 	return m_FolderPath;
 }
 
-std::wstring Skin::GetRootPath()
+UString Skin::GetRootPath()
 {
-	std::wstring path = GetRainmeter().GetSkinPath();
+	UString path = GetRainmeter().GetSkinPath();
 
-	std::wstring::size_type loc;
-	if ((loc = m_FolderPath.find_first_of(L'\\')) != std::wstring::npos)
+	UString::size_type loc;
+	if ((loc = m_FolderPath.find_first_of(USTR('\\'))) != UString::npos)
 	{
 		path.append(m_FolderPath, 0, loc + 1);
 	}
 	else
 	{
 		path += m_FolderPath;
-		path += L'\\';
+		path += USTR('\\');
 	}
 
 	return path;
 }
 
-std::wstring Skin::GetSkinPath()
+UString Skin::GetSkinPath()
 {
-	std::wstring path;
+	UString path;
 	if (!m_FolderPath.empty())
 	{
 		path += m_FolderPath;
-		path += L"\\";
+		path += USTR("\\");
 	}
 
 	path += m_FileName;
@@ -6126,8 +6350,8 @@ bool Skin::GetMathParserValue(const WCHAR* str, int len, double* value, void* co
 {
 	auto skin = (Skin*)context;
 
-	std::wstring_view variable(str, len);
-	if (!variable.empty() && variable[0] == L'$')
+	UStringView variable(str, len);
+	if (!variable.empty() && variable[0] == USTR('$'))
 	{
 		variable.remove_prefix(1);
 		if (const auto result = skin->GetParser().GetDollarVariable(variable))
@@ -6135,7 +6359,7 @@ bool Skin::GetMathParserValue(const WCHAR* str, int len, double* value, void* co
 			errno = 0;
 			WCHAR* end = nullptr;
 			const double parsedValue = wcstod(result->c_str(), &end);
-			if (errno != ERANGE && end && *end == L'\0')
+			if (errno != ERANGE && end && *end == USTR('\0'))
 			{
 				*value = parsedValue;
 				return true;
@@ -6143,7 +6367,7 @@ bool Skin::GetMathParserValue(const WCHAR* str, int len, double* value, void* co
 		}
 	}
 
-	if (auto* measure = skin->GetMeasure(std::wstring_view(str, len)))
+	if (auto* measure = skin->GetMeasure(UStringView(str, len)))
 	{
 		*value = measure->GetValue();
 		return true;

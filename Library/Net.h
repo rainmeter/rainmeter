@@ -3,7 +3,7 @@
 #pragma once
 
 #include <Windows.h>
-#include <string>
+#include "../Common/String.h"
 #include "AsyncTask.h"
 
 namespace Net {
@@ -12,20 +12,20 @@ namespace Net {
 class DownloadTask : public AsyncTask
 {
 public:
-	typedef void (* ResultCallback)(const DownloadTask*, void*, const std::wstring&, HRESULT result);
+	typedef void (* ResultCallback)(const DownloadTask*, void*, const UString&, HRESULT result);
 
-	static DownloadTask* Create(void* requestor, std::wstring url, std::wstring path, ResultCallback resultCallback);
+	static DownloadTask* Create(void* requestor, UString url, UString path, ResultCallback resultCallback);
 
 private:
-	DownloadTask(void* requestor, std::wstring url, std::wstring path, ResultCallback resultCallback);
+	DownloadTask(void* requestor, UString url, UString path, ResultCallback resultCallback);
 	virtual ~DownloadTask() {}
 
 	void StartWorkOnWorkerThread() override;
 	void FinishWorkOnMainThread() override;
 
 	// Request
-	std::wstring m_Url;
-	std::wstring m_Path;
+	UString m_Url;
+	UString m_Path;
 	ResultCallback m_ResultCallback = nullptr;
 
 	// Result
@@ -38,10 +38,10 @@ class FetchTask : public AsyncTask
 public:
 	typedef void (* ResultCallback)(const FetchTask*, void*, BYTE*, DWORD, DWORD);
 
-	static FetchTask* Create(void* requestor, std::wstring url, std::wstring headers, HINTERNET internetHandle, DWORD internetFlags, ResultCallback resultCallback);
+	static FetchTask* Create(void* requestor, UString url, UString headers, HINTERNET internetHandle, DWORD internetFlags, ResultCallback resultCallback);
 
 private:
-	FetchTask(void* requestor, std::wstring url, std::wstring headers, HINTERNET internetHandle, DWORD internetFlags, ResultCallback resultCallback);
+	FetchTask(void* requestor, UString url, UString headers, HINTERNET internetHandle, DWORD internetFlags, ResultCallback resultCallback);
 	virtual ~FetchTask();
 
 	void StartWorkOnWorkerThread() override;
@@ -50,8 +50,8 @@ private:
 	BYTE* FetchData();
 
 	// Request
-	std::wstring m_Url;
-	std::wstring m_Headers;
+	UString m_Url;
+	UString m_Headers;
 	HINTERNET m_InternetHandle = nullptr;
 	DWORD m_InternetFlags = 0;
 	ResultCallback m_ResultCallback = nullptr;

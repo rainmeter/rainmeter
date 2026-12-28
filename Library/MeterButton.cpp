@@ -14,7 +14,7 @@ enum BUTTON_STATE
 };
 
 MeterButton::MeterButton(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Image(L"ButtonImage", nullptr, true, skin),
+	m_Image(USTR("ButtonImage"), nullptr, true, skin),
 	m_BitmapsRects(),
 	m_State(BUTTON_STATE_NORMAL),
 	m_Clicked(false),
@@ -59,11 +59,11 @@ void MeterButton::Initialize()
 			{
 				if (bitmapH > bitmapW)
 				{
-					m_BitmapsRects[i] = D2D1::RectF(0.0f, (FLOAT)(m_H * i), (FLOAT)m_W, (FLOAT)(m_H * (i + 1)));
+					m_BitmapsRects[i] = Gfx::Rect(0.0f, (FLOAT)(m_H * i), (FLOAT)m_W, (FLOAT)(m_H * (i + 1)));
 				}
 				else
 				{
-					m_BitmapsRects[i] = D2D1::RectF((FLOAT)(m_W * i), 0.0f, (FLOAT)(m_W * (i + 1)), (FLOAT)m_H);
+					m_BitmapsRects[i] = Gfx::Rect((FLOAT)(m_W * i), 0.0f, (FLOAT)(m_W * (i + 1)), (FLOAT)m_H);
 				}
 			}
 
@@ -87,10 +87,10 @@ void MeterButton::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	auto& parser = m_Skin->GetParser();
 	// Store the current values so we know if the image needs to be updated
-	std::wstring oldImageName = m_ImageName;
+	UString oldImageName = m_ImageName;
 	Meter::ReadOptions(reader);
 
-	reader.ReadString<"ButtonImage">(m_ImageName, L"");
+	reader.ReadString<"ButtonImage">(m_ImageName, USTR(""));
 	if (!m_ImageName.empty())
 	{
 		// Read tinting options
@@ -115,13 +115,13 @@ bool MeterButton::Draw(Gfx::Canvas& canvas)
 	if (!Meter::Draw(canvas)) return false;
 
 	const auto image = m_Image.GetImage();
-	D2D1_RECT_F meterRect = GetMeterRectPadding();
+	Gfx::Rect meterRect = GetMeterRectPadding();
 
 	if (image)
 	{
 		canvas.DrawBitmap(
 			image,
-			D2D1::RectF(
+			Gfx::Rect(
 				meterRect.left,
 				meterRect.top,
 				meterRect.left + (FLOAT)m_W,
@@ -159,9 +159,9 @@ bool MeterButton::HitTest2(int px, int py)
 		// Check transparent pixels
 		if (m_Image.IsLoaded())
 		{
-			const D2D1_RECT_F meterRect = GetMeterRectPadding();
+			const Gfx::Rect meterRect = GetMeterRectPadding();
 
-			if (Gfx::Util::RectContains(meterRect, D2D1::Point2F((FLOAT)px, (FLOAT)py)))
+			if (Gfx::Util::RectContains(meterRect, Gfx::Point((FLOAT)px, (FLOAT)py)))
 			{
 				const FLOAT drawW = meterRect.right - meterRect.left;
 				const FLOAT drawH = meterRect.bottom - meterRect.top;

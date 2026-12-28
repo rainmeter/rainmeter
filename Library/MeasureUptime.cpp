@@ -4,6 +4,7 @@
 #include "MeasureUptime.h"
 #include "Rainmeter.h"
 #include "System.h"
+#include "../Common/TimeUtil.h"
 
 MeasureUptime::MeasureUptime(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_AddDaysToHours(false),
@@ -20,9 +21,9 @@ void MeasureUptime::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"Format">(m_Format, L"%4!i!d %3!i!:%2!02i!");
+	reader.ReadString<"Format">(m_Format, USTR("%4!i!d %3!i!:%2!02i!"));
 
-	if (m_Format.find(L"%4") == std::wstring::npos)
+	if (m_Format.find(USTR("%4")) == UString::npos)
 	{
 		m_AddDaysToHours = reader.ReadBool<"AddDaysToHours">(true);
 	}
@@ -33,7 +34,7 @@ void MeasureUptime::ReadOptions(ConfigParser::OptionReader& reader)
 
 	// Don't allow negative seconds
 	m_SecondsDefined = false;
-	std::wstring seconds = reader.ReadString<"SecondsValue">(L"");
+	UString seconds = reader.ReadString<"SecondsValue">(USTR(""));
 	if (!seconds.empty())
 	{
 		m_SecondsDefined = true;
@@ -45,7 +46,7 @@ void MeasureUptime::UpdateValue()
 {
 	if (!m_SecondsDefined)
 	{
-		ULONGLONG ticks = GetTickCount64();
+		ULONGLONG ticks = TimeUtil::GetTick();
 		m_Value = (double)(__int64)(ticks / 1000);
 	}
 	else
@@ -54,7 +55,7 @@ void MeasureUptime::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureUptime::GetStringValue()
+std::optional<UStringView> MeasureUptime::GetStringValue()
 {
 	static WCHAR buffer[MAX_LINE_LENGTH];
 
@@ -78,9 +79,9 @@ std::optional<std::wstring_view> MeasureUptime::GetStringValue()
 	}
 	__except (EXCEPTION_EXECUTE_HANDLER)
 	{
-		LogErrorF(this, L"Uptime: \"Format=%s\" invalid", m_Format.c_str());
+		LogErrorF(this, USTR("Uptime: \"Format=%s\" invalid"), m_Format.c_str());
 		length = 0;
 	}
 
-	return CheckSubstitute(std::wstring_view(buffer, length));
+	return CheckSubstitute(UStringView(buffer, length));
 }

@@ -2,9 +2,10 @@
 
 #pragma once
 
+#include "../Common/Gfx/Types.h"
 #include "../Common/Gfx/Bitmap.h"
 #include "../Common/Gfx/Util/EffectStream.h"
-#include <string>
+#include "../Common/String.h"
 #include "Skin.h"
 #include "ImageCache.h"
 #include "ImageOptions.h"
@@ -12,19 +13,19 @@
 // Helper macro to define an array of option names. A prefix must be given.
 #define GeneralImageHelper_DefineOptionArray(name, prefix) \
 	const WCHAR* (name)[GeneralImage::OptionCount] = { \
-		prefix  L"ImageCrop", \
-		prefix  L"Greyscale", \
-		prefix  L"ImageTint", \
-		prefix  L"ImageAlpha", \
-		prefix  L"ColorMatrix1", \
-		prefix  L"ColorMatrix2", \
-		prefix  L"ColorMatrix3", \
-		prefix  L"ColorMatrix4", \
-		prefix  L"ColorMatrix5", \
-		prefix  L"ImageFlip", \
-		prefix  L"ImageRotate", \
-		prefix  L"UseExifOrientation", \
-		prefix  L"ImagePath" \
+		USTR(prefix) USTR("ImageCrop"), \
+		USTR(prefix) USTR("Greyscale"), \
+		USTR(prefix) USTR("ImageTint"), \
+		USTR(prefix) USTR("ImageAlpha"), \
+		USTR(prefix) USTR("ColorMatrix1"), \
+		USTR(prefix) USTR("ColorMatrix2"), \
+		USTR(prefix) USTR("ColorMatrix3"), \
+		USTR(prefix) USTR("ColorMatrix4"), \
+		USTR(prefix) USTR("ColorMatrix5"), \
+		USTR(prefix) USTR("ImageFlip"), \
+		USTR(prefix) USTR("ImageRotate"), \
+		USTR(prefix) USTR("UseExifOrientation"), \
+		USTR(prefix) USTR("ImagePath") \
 	};
 
 class GeneralImage
@@ -49,7 +50,7 @@ public:
 		OptionCount
 	};
 
-	GeneralImage(const WCHAR* name = L"ImageName", const WCHAR** optionArray = c_DefaultOptionArray,
+	GeneralImage(const WCHAR* name = USTR("ImageName"), const WCHAR** optionArray = c_DefaultOptionArray,
 		bool disableTransform = false, Skin* skin = nullptr);
 	~GeneralImage();
 
@@ -59,11 +60,11 @@ public:
 	bool IsLoaded();
 	Gfx::Bitmap* GetImage();
 
-	void ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader, const WCHAR* imagePath = L"");
-	bool LoadImage(const std::wstring& imageName, bool createAlphaMask = false);
+	void ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader, const WCHAR* imagePath = USTR(""));
+	bool LoadImage(const UString& imageName, bool createAlphaMask = false);
 
 private:
-	D2D1_SIZE_F ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* bitmap) const;
+	Gfx::Size ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* bitmap) const;
 	void ApplyTransforms();
 	bool HasActiveTransforms(Gfx::Bitmap* bitmap) const;
 
@@ -77,12 +78,10 @@ private:
 
 	ImageOptions m_Options;
 
-	std::wstring m_Path;
-	std::wstring m_ImageName;
+	UString m_Path;
+	UString m_ImageName;
 
-	static bool CompareColorMatrix(const D2D1_MATRIX_5X4_F& a, const D2D1_MATRIX_5X4_F& b);
-
-	static const D2D1_MATRIX_5X4_F c_GreyScaleMatrix;
-	static const D2D1_MATRIX_5X4_F c_IdentityMatrix;
+	static const Gfx::ColorMatrix c_GreyScaleMatrix;
+	static const Gfx::ColorMatrix c_IdentityMatrix;
 	static const WCHAR* c_DefaultOptionArray[OptionCount];
 };

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "ConfigParser.h"
 #include "Measure.h"
 #include "Export.h"
@@ -33,8 +34,8 @@ public:
 
 	virtual UINT GetTypeID() { return TypeID<MeasurePlugin>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
-	virtual void Command(const std::wstring& command);
+	virtual std::optional<UStringView> GetStringValue();
+	virtual void Command(const UString& command);
 
 	bool IsDpiAware() const { return m_HandleSkinSettingChangeFunc != nullptr; }
 	ConfigParser::MonitorVariableMode GetMonitorVariableMode() const { return m_MonitorVariableMode; }
@@ -43,7 +44,7 @@ public:
 	static void HandleSkinSettingChange(Skin* skin, RmSkinSettingChange setting);
 	void HandleSkinSettingChange(RmSkinSettingChange setting);
 
-	bool CommandWithReturn(std::wstring_view command, std::wstring& strValue, void* delayedLogEntry = nullptr);
+	bool CommandWithReturn(UStringView command, UString& strValue, void* delayedLogEntry = nullptr);
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;

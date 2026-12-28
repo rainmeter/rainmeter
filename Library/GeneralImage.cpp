@@ -15,13 +15,13 @@ struct SystemImage
 	int list;
 };
 
-std::optional<SystemImage> ParseSystemImage(const std::wstring& imageName)
+std::optional<SystemImage> ParseSystemImage(const UString& imageName)
 {
 	StringParser parser(imageName);
-	if (!parser.Consume(L"SystemImage:")) return std::nullopt;
+	if (!parser.Consume(USTR("SystemImage:"))) return std::nullopt;
 
 	const auto index = parser.ConsumeInt();
-	if (!index || *index < 0 || !parser.Consume(L',')) return std::nullopt;
+	if (!index || *index < 0 || !parser.Consume(USTR(','))) return std::nullopt;
 
 	const auto list = parser.ConsumeRestInt();
 	if (!list || *list < SHIL_LARGE || *list > SHIL_JUMBO) return std::nullopt;
@@ -93,29 +93,29 @@ HRESULT LoadSystemImage(const SystemImage& systemImage, Gfx::Bitmap* bitmap, con
 }  // namespace
 
 // GrayScale Matrix
-const D2D1_MATRIX_5X4_F GeneralImage::c_GreyScaleMatrix = {
+const Gfx::ColorMatrix GeneralImage::c_GreyScaleMatrix({
 	0.299f, 0.299f, 0.299f, 0.0f,
 	0.587f, 0.587f, 0.587f, 0.0f,
 	0.114f, 0.114f, 0.114f, 0.0f,
 	  0.0f,   0.0f,   0.0f, 1.0f,
 	  0.0f,   0.0f,   0.0f, 0.0f
-};
+});
 
-const D2D1_MATRIX_5X4_F GeneralImage::c_IdentityMatrix = {
+const Gfx::ColorMatrix GeneralImage::c_IdentityMatrix({
 	1.0f, 0.0f, 0.0f, 0.0f,
 	0.0f, 1.0f, 0.0f, 0.0f,
 	0.0f, 0.0f, 1.0f, 0.0f,
 	0.0f, 0.0f, 0.0f, 1.0f,
 	0.0f, 0.0f, 0.0f, 0.0f
-};
+});
 
-GeneralImageHelper_DefineOptionArray(GeneralImage::c_DefaultOptionArray, L"");
+GeneralImageHelper_DefineOptionArray(GeneralImage::c_DefaultOptionArray, "");
 
 GeneralImage::GeneralImage(const WCHAR* name, const WCHAR** optionArray, bool disableTransform, Skin* skin) :
 	m_Bitmap(nullptr),
 	m_BitmapProcessed(nullptr),
 	m_Skin(skin),
-	m_Name(name ? name : L"ImageName"),
+	m_Name(name ? name : USTR("ImageName")),
 	m_OptionArray(optionArray ? optionArray : c_DefaultOptionArray),
 	m_DisableTransform(disableTransform),
 	m_Options()
@@ -176,7 +176,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 		m_Options.m_Crop.left = m_Options.m_Crop.top = m_Options.m_Crop.right = m_Options.m_Crop.bottom = -1;
 		m_Options.m_CropMode = ImageOptions::CROPMODE_TL;
 
-		const std::wstring& crop = reader.ReadString(m_OptionArray[OptionIndexImageCrop], L"");
+		const UString& crop = reader.ReadString(m_OptionArray[OptionIndexImageCrop], USTR(""));
 		if (!crop.empty())
 		{
 			StringParser values(crop);
@@ -188,7 +188,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 				if (values.IsConsumed()) return std::nullopt;
 
 				return parser.ParseInt(values.ConsumeUntilOrRest(
-					L',', StringParser::SkipWhitespace | StringParser::SkipNestedParentheses), 0);
+					USTR(','), StringParser::SkipWhitespace | StringParser::SkipNestedParentheses), 0);
 			};
 
 			const auto x = readValue();
@@ -209,16 +209,16 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 			}
 			else
 			{
-				const std::wstring_view sectionName = reader.FindSectionName();
-				LogErrorF(m_Skin, L"%s=%s is not valid in [%.*s]", m_OptionArray[OptionIndexImageCrop], crop.c_str(),
+				const UStringView sectionName = reader.FindSectionName();
+				LogErrorF(m_Skin, USTR("%s=%s is not valid in [%.*s]"), m_OptionArray[OptionIndexImageCrop], crop.c_str(),
 					(int)sectionName.length(), sectionName.data());
 			}
 
 			if (m_Options.m_CropMode < ImageOptions::CROPMODE_TL || m_Options.m_CropMode > ImageOptions::CROPMODE_C)
 			{
 				m_Options.m_CropMode = ImageOptions::CROPMODE_TL;
-				const std::wstring_view sectionName = reader.FindSectionName();
-				LogErrorF(m_Skin, L"%s=%s (origin) is not valid in [%.*s]", m_OptionArray[OptionIndexImageCrop], crop.c_str(),
+				const UStringView sectionName = reader.FindSectionName();
+				LogErrorF(m_Skin, USTR("%s=%s (origin) is not valid in [%.*s]"), m_OptionArray[OptionIndexImageCrop], crop.c_str(),
 					(int)sectionName.length(), sectionName.data());
 			}
 		}
@@ -226,7 +226,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 
 	m_Options.m_GreyScale = reader.ReadBool(m_OptionArray[OptionIndexGreyscale], false);
 
-	D2D1_COLOR_F tint = reader.ReadColor(m_OptionArray[OptionIndexImageTint], D2D1::ColorF(D2D1::ColorF::White));
+	Gfx::Color tint = reader.ReadColor(m_OptionArray[OptionIndexImageTint], Gfx::Color(Gfx::Color::White));
 	int alpha = reader.ReadInt(m_OptionArray[OptionIndexImageAlpha], (INT)(tint.a * 255));  // for backwards compatibility
 	alpha = std::min(255, alpha);
 	alpha = std::max(0, alpha);
@@ -240,36 +240,36 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 	// Note: is this still relevant? Kept for BWC
 	auto readMatrixRow = [&](size_t optionIndex, int row) -> bool
 	{
-		StringParser values(reader.ReadString(m_OptionArray[optionIndex], L""));
+		StringParser values(reader.ReadString(m_OptionArray[optionIndex], USTR("")));
 		FLOAT parsed[5] = { 0 };
 		for (auto& value : parsed)
 		{
 			if (values.IsConsumed()) return false;
 
-			value = (FLOAT)parser.ParseDouble(values.ConsumeUntilOrRest(L';', StringParser::SkipWhitespace), 0.0);
+			value = (FLOAT)parser.ParseDouble(values.ConsumeUntilOrRest(USTR(';'), StringParser::SkipWhitespace), 0.0);
 		}
 
 		if (!values.IsConsumed()) return false;
 
 		for (int i = 0; i < 4; ++i)  // The fifth column is fixed.
 		{
-			m_Options.m_ColorMatrix.m[row][i] = parsed[i];
+			m_Options.m_ColorMatrix[row][i] = parsed[i];
 		}
 		return true;
 	};
 
-	if (!readMatrixRow(OptionIndexColorMatrix1, 0)) m_Options.m_ColorMatrix.m[0][0] = tint.r;
-	if (!readMatrixRow(OptionIndexColorMatrix2, 1)) m_Options.m_ColorMatrix.m[1][1] = tint.g;
-	if (!readMatrixRow(OptionIndexColorMatrix3, 2)) m_Options.m_ColorMatrix.m[2][2] = tint.b;
-	if (!readMatrixRow(OptionIndexColorMatrix4, 3)) m_Options.m_ColorMatrix.m[3][3] = alpha / 255.0f;
+	if (!readMatrixRow(OptionIndexColorMatrix1, 0)) m_Options.m_ColorMatrix[0][0] = tint.r;
+	if (!readMatrixRow(OptionIndexColorMatrix2, 1)) m_Options.m_ColorMatrix[1][1] = tint.g;
+	if (!readMatrixRow(OptionIndexColorMatrix3, 2)) m_Options.m_ColorMatrix[2][2] = tint.b;
+	if (!readMatrixRow(OptionIndexColorMatrix4, 3)) m_Options.m_ColorMatrix[3][3] = alpha / 255.0f;
 	readMatrixRow(OptionIndexColorMatrix5, 4);
 
 	static constexpr ConfigParser::EnumOption<Gfx::Util::FlipType> s_Flips[] =
 	{
-		{ L"NONE", Gfx::Util::FlipType::None },
-		{ L"HORIZONTAL", Gfx::Util::FlipType::Horizontal },
-		{ L"VERTICAL", Gfx::Util::FlipType::Vertical },
-		{ L"BOTH", Gfx::Util::FlipType::Both },
+		{ USTR("NONE"), Gfx::Util::FlipType::None },
+		{ USTR("HORIZONTAL"), Gfx::Util::FlipType::Horizontal },
+		{ USTR("VERTICAL"), Gfx::Util::FlipType::Vertical },
+		{ USTR("BOTH"), Gfx::Util::FlipType::Both },
 	};
 	m_Options.m_Flip = reader.ReadEnum(m_OptionArray[OptionIndexImageFlip], Gfx::Util::FlipType::None, s_Flips);
 
@@ -281,7 +281,7 @@ void GeneralImage::ReadOptions(ConfigParser& parser, ConfigParser::OptionReader&
 	m_Options.m_UseExifOrientation = reader.ReadBool(m_OptionArray[OptionIndexUseExifOrientation], false);
 }
 
-bool GeneralImage::LoadImage(const std::wstring& imageName, bool createAlphaMask)
+bool GeneralImage::LoadImage(const UString& imageName, bool createAlphaMask)
 {
 	m_ImageName = imageName;
 
@@ -343,14 +343,14 @@ bool GeneralImage::LoadImage(const std::wstring& imageName, bool createAlphaMask
 		});
 	}
 
-	std::wstring filename = m_Path + imageName;
+	UString filename = m_Path + imageName;
 	m_Skin->MakePathAbsolute(filename);
 
 	// Check extension and if it is missing, add .png
-	size_t pos = filename.rfind(L'\\');
-	if (filename.find(L'.', (pos == std::wstring::npos) ? 0 : pos + 1) == std::wstring::npos)
+	size_t pos = filename.rfind(USTR('\\'));
+	if (filename.find(USTR('.'), (pos == UString::npos) ? 0 : pos + 1) == UString::npos)
 	{
-		filename += L".png";
+		filename += USTR(".png");
 	}
 
 	if (hasImage && !m_Bitmap->GetBitmap()->HasFileChanged(filename))
@@ -364,7 +364,7 @@ bool GeneralImage::LoadImage(const std::wstring& imageName, bool createAlphaMask
 	info.m_CreateAlphaMask = createAlphaMask;
 	if (!info.isValid())
 	{
-		LogErrorF(m_Skin, L"%s: Unable to open: %s", m_Name, filename.c_str());
+		LogErrorF(m_Skin, USTR("%s: Unable to open: %s"), m_Name, filename.c_str());
 		DisposeImage();
 		return false;
 	}
@@ -375,7 +375,7 @@ bool GeneralImage::LoadImage(const std::wstring& imageName, bool createAlphaMask
 	});
 }
 
-D2D1_SIZE_F GeneralImage::ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* bitmap) const
+Gfx::Size GeneralImage::ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap* bitmap) const
 {
 	const FLOAT imageW = (FLOAT)bitmap->GetWidth();
 	const FLOAT imageH = (FLOAT)bitmap->GetHeight();
@@ -430,7 +430,7 @@ D2D1_SIZE_F GeneralImage::ApplyCrop(Gfx::Util::EffectStream* stream, Gfx::Bitmap
 			break;
 		}
 
-		const D2D1_RECT_F rect = D2D1::RectF(x, y, crop.right - crop.left + x, crop.bottom - crop.top + y);
+		const Gfx::Rect rect = Gfx::Rect(x, y, crop.right - crop.left + x, crop.bottom - crop.top + y);
 		stream->Crop(canvas, rect);
 
 		size.width = rect.right - rect.left;
@@ -487,7 +487,7 @@ void GeneralImage::ApplyTransforms()
 
 		if (m_Options.m_GreyScale) stream->Tint(canvas, c_GreyScaleMatrix);
 
-		if (!CompareColorMatrix(m_Options.m_ColorMatrix, c_IdentityMatrix)) stream->Tint(canvas, m_Options.m_ColorMatrix);
+		if (m_Options.m_ColorMatrix != c_IdentityMatrix) stream->Tint(canvas, m_Options.m_ColorMatrix);
 
 		stream->Flip(canvas, m_Options.m_Flip);
 
@@ -537,22 +537,7 @@ bool GeneralImage::HasActiveTransforms(Gfx::Bitmap* bitmap) const
 	}
 
 	return m_Options.m_GreyScale ||
-		!CompareColorMatrix(m_Options.m_ColorMatrix, c_IdentityMatrix) ||
+		m_Options.m_ColorMatrix != c_IdentityMatrix ||
 		m_Options.m_Flip != Gfx::Util::FlipType::None ||
 		m_Options.m_Rotate != 0.0f;
-}
-
-bool GeneralImage::CompareColorMatrix(const D2D1_MATRIX_5X4_F& a, const D2D1_MATRIX_5X4_F& b)
-{
-	for (int i = 0; i < 5; ++i)
-	{
-		for (int j = 0; j < 4; ++j)
-		{
-			if (a.m[i][j] != b.m[i][j])
-			{
-				return false;
-			}
-		}
-	}
-	return true;
 }

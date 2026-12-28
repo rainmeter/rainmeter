@@ -6,9 +6,10 @@
 #include "Rainmeter.h"
 #include "System.h"
 #include "../Common/Gfx/Canvas.h"
+#include "../Common/TimeUtil.h"
 
 MeterBitmap::MeterBitmap(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Image(L"BitmapImage", nullptr, true, skin),
+	m_Image(USTR("BitmapImage"), nullptr, true, skin),
 	m_ZeroFrame(false),
 	m_FrameCount(1),
 	m_TransitionFrameCount(0),
@@ -123,7 +124,7 @@ bool MeterBitmap::HitTest(int x, int y)
 
 		const FLOAT xF = (FLOAT)GetX();
 		const FLOAT yF = (FLOAT)GetY();
-		D2D1_RECT_F rect = D2D1::RectF(
+		Gfx::Rect rect = Gfx::Rect(
 			xF,
 			yF,
 			xF + (FLOAT)(m_W * numOfNums + (numOfNums - 1) * m_Separation),
@@ -142,7 +143,7 @@ bool MeterBitmap::HitTest(int x, int y)
 			rect.right += offset;
 		}
 
-		if (Gfx::Util::RectContains(rect, D2D1::Point2F((FLOAT)x, (FLOAT)y)))
+		if (Gfx::Util::RectContains(rect, Gfx::Point((FLOAT)x, (FLOAT)y)))
 		{
 			return true;
 		}
@@ -159,11 +160,11 @@ void MeterBitmap::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	auto& parser = m_Skin->GetParser();
 	// Store the current values so we know if the image needs to be updated
-	std::wstring oldImageName = m_ImageName;
+	UString oldImageName = m_ImageName;
 
 	Meter::ReadOptions(reader);
 
-	reader.ReadString<"BitmapImage">(m_ImageName, L"");
+	reader.ReadString<"BitmapImage">(m_ImageName, USTR(""));
 	if (!m_ImageName.empty())
 	{
 		// Read tinting options
@@ -181,9 +182,9 @@ void MeterBitmap::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<METER_ALIGNMENT> s_Aligns[] =
 	{
-		{ L"LEFT", ALIGN_LEFT },
-		{ L"RIGHT", ALIGN_RIGHT },
-		{ L"CENTER", ALIGN_CENTER },
+		{ USTR("LEFT"), ALIGN_LEFT },
+		{ USTR("RIGHT"), ALIGN_RIGHT },
+		{ USTR("CENTER"), ALIGN_CENTER },
 	};
 	m_Align = reader.ReadEnum<"BitmapAlign">(ALIGN_LEFT, s_Aligns);
 
@@ -206,7 +207,7 @@ bool MeterBitmap::Update()
 			if ((int)(value * realFrames) != (int)(m_Value * realFrames))
 			{
 				m_TransitionStartValue = m_Value;
-				m_TransitionStartTicks = GetTickCount64();
+				m_TransitionStartTicks = TimeUtil::GetTick();
 			}
 			else
 			{
@@ -243,7 +244,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 
 	Gfx::Bitmap* bitmap = m_Image.GetImage();
 
-	D2D1_RECT_F meterRect = GetMeterRectPadding();
+	Gfx::Rect meterRect = GetMeterRectPadding();
 	FLOAT drawW = meterRect.right - meterRect.left;
 	FLOAT drawH = meterRect.bottom - meterRect.top;
 
@@ -332,7 +333,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 			// If transition is ongoing the pick the correct frame
 			if (m_TransitionStartTicks > 0)
 			{
-				int diffTicks = (int)(GetTickCount64() - m_TransitionStartTicks);
+				int diffTicks = (int)(TimeUtil::GetTick() - m_TransitionStartTicks);
 
 				int range = ((value % realFrames) - (transitionValue % realFrames)) * (m_TransitionFrameCount + 1);
 				if (range < 0)
@@ -352,7 +353,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 				}
 			}
 
-			//LogDebugF(L"[%llu] Value: %f Frame: %i (Transition = %s)", GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? L"true" : L"false");
+			//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), TimeUtil::GetTick(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
 
 			if (bitmap->GetHeight() > bitmap->GetWidth())
 			{
@@ -367,12 +368,12 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 
 			canvas.DrawBitmap(
 				bitmap,
-				D2D1::RectF(
+				Gfx::Rect(
 					meterRect.left + (FLOAT)offset,
 					meterRect.top,
 					meterRect.right + (FLOAT)offset,
 					meterRect.bottom),
-				D2D1::RectF((FLOAT)newX, (FLOAT)newY, (FLOAT)newX + width, (FLOAT)newY + height));
+				Gfx::Rect((FLOAT)newX, (FLOAT)newY, (FLOAT)newX + width, (FLOAT)newY + height));
 
 			if (m_FrameCount == 1)
 			{
@@ -404,13 +405,13 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 		else
 		{
 			// Select the correct frame linearly
-			frame = (int)(m_Value * realFrames) * (m_TransitionFrameCount + 1);
+			frame = std::min((int)(m_Value * realFrames), realFrames - 1) * (m_TransitionFrameCount + 1);
 		}
 
 		// If transition is ongoing the pick the correct frame
 		if (m_TransitionStartTicks > 0)
 		{
-			int diffTicks = (int)(GetTickCount64() - m_TransitionStartTicks);
+			int diffTicks = (int)(TimeUtil::GetTick() - m_TransitionStartTicks);
 
 			if (diffTicks > ((m_TransitionFrameCount + 1) * m_Skin->GetTransitionUpdate()))
 			{
@@ -429,7 +430,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 			}
 		}
 
-		//LogDebugF(L"[%llu] Value: %f Frame: %i (Transition = %s)", GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? L"true" : L"false");
+		//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), TimeUtil::GetTick(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
 
 		if (bitmap->GetHeight() > bitmap->GetWidth())
 		{
@@ -445,7 +446,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 		canvas.DrawBitmap(
 			bitmap,
 			meterRect,
-			D2D1::RectF((FLOAT)newX, (FLOAT)newY, (FLOAT)newX + drawW, (FLOAT)newY + drawH));
+			Gfx::Rect((FLOAT)newX, (FLOAT)newY, (FLOAT)newX + drawW, (FLOAT)newY + drawH));
 	}
 
 	return true;

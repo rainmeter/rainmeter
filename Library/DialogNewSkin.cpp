@@ -14,7 +14,7 @@
 #include "DialogManage.h"
 
 DialogNewSkin::CloseType DialogNewSkin::c_CloseAction = { false, 0 };
-std::vector<std::wstring> DialogNewSkin::c_Templates;
+std::vector<UString> DialogNewSkin::c_Templates;
 WINDOWPLACEMENT DialogNewSkin::c_WindowPlacement = { 0 };
 DialogNewSkin* DialogNewSkin::c_Dialog = nullptr;
 
@@ -103,18 +103,18 @@ INT_PTR DialogNewSkin::HandleMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
 				// the selected template using the name of the root folder as the name of the skin. If the selected
 				// template is not longer valid, attempt to create a the skin using the default template.
 				const size_t pos = GetRainmeter().GetSkinPath().size();
-				std::wstring folder = c_Dialog->m_TabNew.GetParentFolder();
-				std::wstring file = folder.substr(pos);
+				UString folder = c_Dialog->m_TabNew.GetParentFolder();
+				UString file = folder.substr(pos);
 				PathUtil::RemoveTrailingBackslash(file);
 				file += L".ini";
 				folder += file;
 
-				const std::wstring& selectedTemplate = c_Dialog->m_TabNew.GetSelectedTemplate();
+				const UString& selectedTemplate = c_Dialog->m_TabNew.GetSelectedTemplate();
 				if (!selectedTemplate.empty())
 				{
 					// Copy template file
 					bool templateExists = true;
-					std::wstring templateFile = GetTemplateFolder();
+					UString templateFile = GetTemplateFolder();
 					templateFile += selectedTemplate;
 					templateFile += L".template";
 					if (_waccess_s(templateFile.c_str(), 0) != 0)
@@ -122,7 +122,7 @@ INT_PTR DialogNewSkin::HandleMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
 						// Template file doesn't exist, so ask user if they would like a default template instead.
 						templateExists = false;
 
-						const std::wstring text = GetFormattedString(IDS_TemplateDoesNotExist, selectedTemplate.c_str());
+						const UString text = GetFormattedString(IDS_TemplateDoesNotExist, selectedTemplate.c_str());
 						if (GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONQUESTION | MB_YESNO) != IDYES)
 						{
 							// Cancel
@@ -134,7 +134,7 @@ INT_PTR DialogNewSkin::HandleMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
 						if (templateFile.empty())
 						{
 							// Could not create the skin using the default template
-							const std::wstring text = GetFormattedString(IDS_CreateFileFail, file.c_str());
+							const UString text = GetFormattedString(IDS_CreateFileFail, file.c_str());
 							GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 							break;
 						}
@@ -146,7 +146,7 @@ INT_PTR DialogNewSkin::HandleMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
 						if (!System::CopyFiles(templateFile, folder))
 						{
 							// Could not create the skin using the selected template
-							const std::wstring text = GetFormattedString(IDS_CreateFileFail, file.c_str());
+							const UString text = GetFormattedString(IDS_CreateFileFail, file.c_str());
 							GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 							break;
 						}
@@ -159,7 +159,7 @@ INT_PTR DialogNewSkin::HandleMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
 					if (folder.empty())
 					{
 						// Could not create the skin
-						const std::wstring text = GetFormattedString(IDS_CreateFileFail, file.c_str());
+						const UString text = GetFormattedString(IDS_CreateFileFail, file.c_str());
 						GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 						break;
 					}
@@ -173,7 +173,7 @@ INT_PTR DialogNewSkin::HandleMessage(UINT uMsg, WPARAM wParam, LPARAM lParam)
 			{
 				GetRainmeter().RefreshAll();
 				const size_t pos = GetRainmeter().GetSkinPath().size();
-				const std::wstring folder = c_Dialog->m_TabNew.GetParentFolder().substr(pos);
+				const UString folder = c_Dialog->m_TabNew.GetParentFolder().substr(pos);
 				DialogManage::Open(L"Skins", folder.c_str(), nullptr);
 			}
 
@@ -238,9 +238,9 @@ INT_PTR DialogNewSkin::OnCommand(WPARAM wParam, LPARAM lParam)
 	return TRUE;
 }
 
-const std::wstring& DialogNewSkin::GetTemplateFolder()
+const UString& DialogNewSkin::GetTemplateFolder()
 {
-	static std::wstring folder = GetRainmeter().GetSettingsPath() + L"Templates\\";
+	static UString folder = GetRainmeter().GetSettingsPath() + L"Templates\\";
 	return folder;
 }
 
@@ -251,16 +251,16 @@ void DialogNewSkin::LoadTemplates()
 	const auto& templateFolder = GetTemplateFolder();
 
 	// If |NewSkin.template| exists in the settings path, move to Templates folder
-	const std::wstring oldTemplate = GetRainmeter().GetSettingsPath() + L"NewSkin.template";
+	const UString oldTemplate = GetRainmeter().GetSettingsPath() + L"NewSkin.template";
 	if (_waccess_s(oldTemplate.c_str(), 0) == 0)
 	{
 		// Move file to new location
-		const std::wstring newTemplate = templateFolder + L"NewSkin.template";
+		const UString newTemplate = templateFolder + L"NewSkin.template";
 		System::CopyFiles(oldTemplate, newTemplate, true);
 	}
 
 	// Add template files
-	std::wstring files = templateFolder + L"*.template";
+	UString files = templateFolder + L"*.template";
 	WIN32_FIND_DATA fd = { 0 };
 	HANDLE hSearch = FindFirstFile(files.c_str(), &fd);
 	if (hSearch != INVALID_HANDLE_VALUE)
@@ -281,7 +281,7 @@ void DialogNewSkin::LoadTemplates()
 
 void DialogNewSkin::ValidateSelectedTemplate()
 {
-	std::wstring& selected = c_Dialog->m_TabNew.GetSelectedTemplate();
+	UString& selected = c_Dialog->m_TabNew.GetSelectedTemplate();
 	bool found = false;
 	for (const auto& iter : c_Templates)
 	{
@@ -472,12 +472,12 @@ INT_PTR DialogNewSkin::TabNew::OnCommand(WPARAM wParam, LPARAM lParam)
 			TreeView_Expand(tree, tvi.hParent, TVE_EXPAND);
 			TreeView_Select(tree, tvi.hParent, TVGN_CARET);
 
-			std::wstring resources = m_ParentFolder;
+			UString resources = m_ParentFolder;
 			resources += L"@Resources\\";
 			BOOL exists = CreateDirectory(resources.c_str(), NULL);
 			if (!exists && GetLastError() == ERROR_PATH_NOT_FOUND)
 			{
-				const std::wstring text = GetFormattedString(IDS_CreateFolderFail, L"@Resources");
+				const UString text = GetFormattedString(IDS_CreateFolderFail, L"@Resources");
 				GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 				TreeView_DeleteItem(tree, tvi.item.hItem);
 				return 0;
@@ -516,7 +516,7 @@ INT_PTR DialogNewSkin::TabNew::OnCommand(WPARAM wParam, LPARAM lParam)
 	case IDM_NEWSKINMENU_OPENFOLDER:
 		{
 			HWND tree = GetControl(Id_ItemsTreeView);
-			std::wstring folder = m_ParentFolder + GetTreeSelectionPath(tree, false);
+			UString folder = m_ParentFolder + GetTreeSelectionPath(tree, false);
 			PathUtil::AppendBackslashIfMissing(folder);
 			CommandHandler::RunFile(folder);
 		}
@@ -541,10 +541,10 @@ INT_PTR DialogNewSkin::TabNew::OnCommand(WPARAM wParam, LPARAM lParam)
 	case IDM_NEWSKINMENU_DELETEFOLDER:
 		{
 			HWND tree = GetControl(Id_ItemsTreeView);
-			std::wstring folder = m_ParentFolder + GetTreeSelectionPath(tree, false);
+			UString folder = m_ParentFolder + GetTreeSelectionPath(tree, false);
 			PathUtil::AppendBackslashIfMissing(folder);
 
-			std::wstring text = GetFormattedString(IDS_FolderDelete, folder.c_str());
+			UString text = GetFormattedString(IDS_FolderDelete, folder.c_str());
 			if (GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONQUESTION | MB_YESNO) != IDYES)
 			{
 				// Cancel
@@ -594,9 +594,9 @@ INT_PTR DialogNewSkin::TabNew::OnCommand(WPARAM wParam, LPARAM lParam)
 	case IDM_NEWSKINMENU_DELETEFILE:
 		{
 			HWND tree = GetControl(Id_ItemsTreeView);
-			std::wstring file = m_ParentFolder + GetTreeSelectionPath(tree, true);
+			UString file = m_ParentFolder + GetTreeSelectionPath(tree, true);
 
-			std::wstring text = GetFormattedString(IDS_FileDelete, file.c_str());
+			UString text = GetFormattedString(IDS_FileDelete, file.c_str());
 			if (GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONQUESTION | MB_YESNO) != IDYES)
 			{
 				// Cancel
@@ -618,7 +618,7 @@ INT_PTR DialogNewSkin::TabNew::OnCommand(WPARAM wParam, LPARAM lParam)
 	case IDM_NEWSKINMENU_EDITSKIN:
 		{
 			HWND tree = GetControl(Id_ItemsTreeView);
-			const std::wstring file = m_ParentFolder + GetTreeSelectionPath(tree, true);
+			const UString file = m_ParentFolder + GetTreeSelectionPath(tree, true);
 			CommandHandler::RunFile(GetRainmeter().GetSkinEditor(), file);
 		}
 		break;
@@ -742,7 +742,7 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 						// Also, do not allow editing of the @Resources folder.
 						if (isNewItem && (_wcsicmp(buffer, L"@Resources") != 0))
 						{
-							std::wstring folder = m_ParentFolder + GetTreeSelectionPath(nm->hwndFrom, false);
+							UString folder = m_ParentFolder + GetTreeSelectionPath(nm->hwndFrom, false);
 
 							// Remove trailing slash (not needed for skin registry)
 							PathUtil::RemoveTrailingBackslash(folder);
@@ -750,7 +750,7 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 							folder = folder.substr(GetRainmeter().GetSkinPath().size());
 							if (!GetRainmeter().m_SkinRegistry.FindFolder(folder))
 							{
-								std::wstring text = GetString(IDS_Rename);
+								UString text = GetString(IDS_Rename);
 								AppendMenu(menu, MF_BYPOSITION, IDM_NEWSKINMENU_EDITFOLDERNAME, text.c_str());
 								text = GetString(IDS_Delete);
 								AppendMenu(menu, MF_BYPOSITION, IDM_NEWSKINMENU_DELETEFOLDER, text.c_str());
@@ -783,18 +783,18 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 						// Allow for renaming of new items *only* if not in the skin registry
 						if (isNewItem)
 						{
-							std::wstring folder = m_ParentFolder + GetTreeSelectionPath(nm->hwndFrom, false);
+							UString folder = m_ParentFolder + GetTreeSelectionPath(nm->hwndFrom, false);
 							folder = folder.substr(GetRainmeter().GetSkinPath().size());
 
 							// Remove trailing slash (not needed for skin registry)
 							PathUtil::RemoveTrailingBackslash(folder);
 
-							const std::wstring file = buffer;
+							const UString file = buffer;
 							const SkinRegistry::Indexes indexes =
 								GetRainmeter().m_SkinRegistry.FindIndexes(folder, file);
 							if (!indexes.IsValid())
 							{
-								std::wstring text = GetString(IDS_Rename);
+								UString text = GetString(IDS_Rename);
 								AppendMenu(menu, MF_BYPOSITION, IDM_NEWSKINMENU_EDITFILENAME, text.c_str());
 								text = GetString(IDS_Delete);
 								AppendMenu(menu, MF_BYPOSITION, IDM_NEWSKINMENU_DELETEFILE, text.c_str());
@@ -868,7 +868,7 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 			const UINT count = TreeView_GetCount(tree);
 
 			// Make sure the field is not empty
-			std::wstring name = info->item.pszText;
+			UString name = info->item.pszText;
 			if (name.empty())
 			{
 				enterEditMode(tree, info->item.hItem);
@@ -887,13 +887,13 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 			if (DoesNodeExist(info->item.hItem, info->item.pszText, isFolder))
 			{
 				const UINT msg = isFolder ? IDS_FolderExists : IDS_FileExists;
-				const std::wstring text = GetFormattedString(msg, name.c_str());
+				const UString text = GetFormattedString(msg, name.c_str());
 				GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONWARNING | MB_OK);
 				enterEditMode(tree, info->item.hItem);
 				return TRUE;
 			}
 
-			std::wstring newItem = m_ParentFolder;
+			UString newItem = m_ParentFolder;
 
 			// Add selection to item
 			newItem += GetTreeSelectionPath(tree, false);
@@ -905,16 +905,16 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 				{
 					// |newItem| is now the 'old' path, so replace the last folder
 					// in the path with the |name| of the new folder
-					const std::wstring oldItem = newItem;
+					const UString oldItem = newItem;
 					PathUtil::RemoveTrailingBackslash(newItem);
 
 					const size_t pos = newItem.find_last_of(L"\\");
-					if (pos == std::wstring::npos)
+					if (pos == UString::npos)
 					{
 						// Invalid path
 						m_InRenameMode = false;
-						const std::wstring error = std::to_wstring(GetLastError());
-						const std::wstring text = GetFormattedString(IDS_RenameFolderFail, name.c_str(), error.c_str());
+						const UString error = ToUString(GetLastError());
+						const UString text = GetFormattedString(IDS_RenameFolderFail, name.c_str(), error.c_str());
 						GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 						return FALSE;
 					}
@@ -934,7 +934,7 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 					if (_waccess_s(newItem.c_str(), 0) == 0 &&
 						_wcsicmp(oldItem.c_str(), newItem.c_str()) != 0)
 					{
-						const std::wstring text = GetFormattedString(IDS_FolderExists, name.c_str());
+						const UString text = GetFormattedString(IDS_FolderExists, name.c_str());
 						GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONWARNING | MB_OK);
 						enterEditMode(tree, info->item.hItem);
 						return TRUE;
@@ -945,8 +945,8 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 					BOOL success = MoveFile(oldItem.c_str(), newItem.c_str());
 					if (!success)
 					{
-						const std::wstring error = std::to_wstring(GetLastError());
-						const std::wstring text = GetFormattedString(IDS_RenameFolderFail, name.c_str(), error.c_str());
+						const UString error = ToUString(GetLastError());
+						const UString text = GetFormattedString(IDS_RenameFolderFail, name.c_str(), error.c_str());
 						GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 						return FALSE;
 					}
@@ -971,14 +971,14 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 						DWORD error = GetLastError();
 						if (error == ERROR_ALREADY_EXISTS)
 						{
-							const std::wstring text = GetFormattedString(IDS_FolderExists, name.c_str());
+							const UString text = GetFormattedString(IDS_FolderExists, name.c_str());
 							GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONWARNING | MB_OK);
 							enterEditMode(tree, info->item.hItem);
 							return TRUE;
 						}
 						else
 						{
-							const std::wstring text = GetFormattedString(IDS_CreateFolderFail, name.c_str());
+							const UString text = GetFormattedString(IDS_CreateFolderFail, name.c_str());
 							GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 							TreeView_DeleteItem(tree, info->item.hItem);
 							return FALSE;
@@ -1014,15 +1014,15 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 				{
 					// Get the selected item (with filename)
 					newItem = m_ParentFolder + GetTreeSelectionPath(tree, true);
-					const std::wstring oldItem = newItem;
+					const UString oldItem = newItem;
 
 					const size_t pos = newItem.find_last_of(L"\\");
-					if (pos == std::wstring::npos)
+					if (pos == UString::npos)
 					{
 						// Invalid path
 						m_InRenameMode = false;
-						const std::wstring error = std::to_wstring(GetLastError());
-						const std::wstring text = GetFormattedString(IDS_RenameFileFail, name.c_str(), error.c_str());
+						const UString error = ToUString(GetLastError());
+						const UString text = GetFormattedString(IDS_RenameFileFail, name.c_str(), error.c_str());
 						GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 						return FALSE;
 					}
@@ -1042,7 +1042,7 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 						_wcsicmp(oldItem.c_str(), newItem.c_str()) != 0)
 					{
 						// File exists, enter edit mode
-						const std::wstring text = GetFormattedString(IDS_FileExists, name.c_str());
+						const UString text = GetFormattedString(IDS_FileExists, name.c_str());
 						GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONWARNING | MB_OK);
 						enterEditMode(tree, info->item.hItem);
 						return TRUE;
@@ -1054,8 +1054,8 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 					if (!success)
 					{
 						// Could not rename file
-						const std::wstring error = std::to_wstring(GetLastError());
-						const std::wstring text = GetFormattedString(IDS_RenameFileFail, name.c_str(), error.c_str());
+						const UString error = ToUString(GetLastError());
+						const UString text = GetFormattedString(IDS_RenameFileFail, name.c_str(), error.c_str());
 						GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 						return FALSE;
 					}
@@ -1070,7 +1070,7 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 					if (PathFileExists(newItem.c_str()) == TRUE)
 					{
 						// The skin file already exists
-						const std::wstring text = GetFormattedString(IDS_FileExists, name.c_str());
+						const UString text = GetFormattedString(IDS_FileExists, name.c_str());
 						GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONWARNING | MB_OK);
 						enterEditMode(tree, info->item.hItem);
 						return TRUE;
@@ -1081,12 +1081,12 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 					if (m_SelectedTemplate.empty())
 					{
 						// Create default template file
-						std::wstring newFile = newItem;
+						UString newFile = newItem;
 						c_Dialog->m_TabTemplate.CreateTemplate(newFile);
 						if (newFile.empty())
 						{
 							// Could not create default template file
-							const std::wstring text = GetFormattedString(IDS_CreateFileFail, name.c_str());
+							const UString text = GetFormattedString(IDS_CreateFileFail, name.c_str());
 							GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 							TreeView_DeleteItem(tree, info->item.hItem);
 							return FALSE;
@@ -1096,7 +1096,7 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 					{
 						// Copy template file
 						bool templateExists = true;
-						std::wstring templateFile = GetTemplateFolder();
+						UString templateFile = GetTemplateFolder();
 						templateFile += m_SelectedTemplate;
 						templateFile += L".template";
 						if (_waccess_s(templateFile.c_str(), 0) != 0)
@@ -1104,7 +1104,7 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 							// Template file doesn't exist, so ask user if they would like a default template instead.
 							templateExists = false;
 
-							std::wstring text = GetFormattedString(IDS_TemplateDoesNotExist, m_SelectedTemplate.c_str());
+							UString text = GetFormattedString(IDS_TemplateDoesNotExist, m_SelectedTemplate.c_str());
 							if (GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONQUESTION | MB_YESNO) != IDYES)
 							{
 								// 'No' button was pushed
@@ -1130,7 +1130,7 @@ INT_PTR DialogNewSkin::TabNew::OnNotify(WPARAM wParam, LPARAM lParam)
 							if (!System::CopyFiles(templateFile, newItem))
 							{
 								// Could not create the skin using the selected template
-								const std::wstring text = GetFormattedString(IDS_CreateFileFail, name.c_str());
+								const UString text = GetFormattedString(IDS_CreateFileFail, name.c_str());
 								GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 								TreeView_DeleteItem(tree, info->item.hItem);
 								return FALSE;
@@ -1271,12 +1271,12 @@ void DialogNewSkin::TabNew::SelectTreeItem(HWND tree, HTREEITEM item, LPCWSTR na
 void DialogNewSkin::TabNew::UpdateParentPathLabel()
 {
 	// Only display the skins folder name plus any subfolder that is selected
-	const std::wstring sp = GetRainmeter().GetSkinPath();
+	const UString sp = GetRainmeter().GetSkinPath();
 	const size_t pos = sp.find_last_of(L'\\', sp.size() - 2);
 
 	// Add some padding so the text does not touch the border
-	std::wstring text = L" ";
-	if (pos != std::wstring::npos) text += m_ParentFolder.substr(pos + 1);
+	UString text = L" ";
+	if (pos != UString::npos) text += m_ParentFolder.substr(pos + 1);
 	else text += m_ParentFolder;
 
 	HWND item = GetControl(Id_ParentPathLabel);
@@ -1302,8 +1302,8 @@ void DialogNewSkin::TabNew::UpdateParentPathTT(bool update)
 
 void DialogNewSkin::TabNew::AddTreeItem(bool isFolder)
 {
-	const std::wstring name = isFolder ? L"NewFolder" : L"NewSkin.ini";
-	const std::wstring path = GetRainmeter().GetSkinPath();
+	const UString name = isFolder ? L"NewFolder" : L"NewSkin.ini";
+	const UString path = GetRainmeter().GetSkinPath();
 
 	HWND tree = GetControl(Id_ItemsTreeView);
 
@@ -1436,10 +1436,10 @@ int CALLBACK DialogNewSkin::TabNew::TreeViewSortProc(LPARAM lParam1, LPARAM lPar
 	return wcscmp(item1.name.c_str(), item2.name.c_str());  // compare names
 }
 
-std::wstring DialogNewSkin::TabNew::GetTreeSelectionPath(HWND tree, bool allItems)
+UString DialogNewSkin::TabNew::GetTreeSelectionPath(HWND tree, bool allItems)
 {
 	WCHAR buffer[MAX_PATH] = { 0 };
-	std::wstring path;
+	UString path;
 
 	// Get current selection name
 	TVITEM tvi = { 0 };
@@ -1464,7 +1464,7 @@ std::wstring DialogNewSkin::TabNew::GetTreeSelectionPath(HWND tree, bool allItem
 
 	// Remove the first folder in the path since it is already included
 	// in the parent path or is about to added to it.
-	const std::wstring first = path.substr(0, path.find_first_of(L"\\"));
+	const UString first = path.substr(0, path.find_first_of(L"\\"));
 	path.erase(0, first.length() + 1);
 
 	return path;
@@ -1497,7 +1497,7 @@ int DialogNewSkin::TabNew::PopulateTree(HWND tree, TVINSERTSTRUCT& tvi, int inde
 		// Add @Resources file if it exists
 		if (skinFolder.level == 1)
 		{
-			std::wstring resources = GetRainmeter().GetSkinPath();
+			UString resources = GetRainmeter().GetSkinPath();
 			resources += skinFolder.name;
 			resources += L"\\@Resources";
 			if (PathIsDirectory(resources.c_str()))
@@ -1663,14 +1663,14 @@ INT_PTR DialogNewSkin::TabTemplate::OnCommand(WPARAM wParam, LPARAM lParam)
 			Edit_GetText(item, buffer, _countof(buffer));
 
 			const auto& templateFolder = GetTemplateFolder();
-			std::wstring templateFile = templateFolder + buffer;
+			UString templateFile = templateFolder + buffer;
 			templateFile += L".template";
 
 			// Check if template already exists
 			bool alreadyExists = (_waccess_s(templateFile.c_str(), 0) == 0);
 			if (alreadyExists)
 			{
-				const std::wstring text = GetFormattedString(IDS_TemplateExists, buffer);
+				const UString text = GetFormattedString(IDS_TemplateExists, buffer);
 				GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONWARNING | MB_OK);
 				break;
 			}
@@ -1679,7 +1679,7 @@ INT_PTR DialogNewSkin::TabTemplate::OnCommand(WPARAM wParam, LPARAM lParam)
 			BOOL exists = CreateDirectory(templateFolder.c_str(), NULL);
 			if (!exists && GetLastError() == ERROR_PATH_NOT_FOUND)
 			{
-				const std::wstring text = GetString(IDS_TemplateFolderFail);
+				const UString text = GetString(IDS_TemplateFolderFail);
 				GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 				break;
 			}
@@ -1688,7 +1688,7 @@ INT_PTR DialogNewSkin::TabTemplate::OnCommand(WPARAM wParam, LPARAM lParam)
 
 			if (templateFile.empty())  // Could not create template file
 			{
-				const std::wstring text = GetFormattedString(IDS_TemplateFileFail, buffer);
+				const UString text = GetFormattedString(IDS_TemplateFileFail, buffer);
 				GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONERROR | MB_OK);
 				break;
 			}
@@ -1734,7 +1734,7 @@ INT_PTR DialogNewSkin::TabTemplate::OnCommand(WPARAM wParam, LPARAM lParam)
 			WCHAR buffer[MAX_PATH] = { 0 };
 			if (ListBox_GetText(item, ListBox_GetCurSel(item), buffer) > 0)
 			{
-				std::wstring args = L"\"" + GetTemplateFolder();
+				UString args = L"\"" + GetTemplateFolder();
 				args += buffer;
 				args += L".template\"";
 				CommandHandler::RunFile(GetRainmeter().GetSkinEditor(), args);
@@ -1749,7 +1749,7 @@ INT_PTR DialogNewSkin::TabTemplate::OnCommand(WPARAM wParam, LPARAM lParam)
 			const int selected = ListBox_GetCurSel(item);
 			if (ListBox_GetText(item, selected, buffer) > 0)
 			{
-				const std::wstring text = GetFormattedString(IDS_TemplateDelete, buffer);
+				const UString text = GetFormattedString(IDS_TemplateDelete, buffer);
 				if (GetRainmeter().ShowMessage(m_Window, text.c_str(), MB_ICONQUESTION | MB_YESNO) != IDYES)
 				{
 					// Cancel
@@ -1757,7 +1757,7 @@ INT_PTR DialogNewSkin::TabTemplate::OnCommand(WPARAM wParam, LPARAM lParam)
 				}
 
 				// Remove file, delete from vector, and remove from listbox
-				std::wstring file = GetTemplateFolder();
+				UString file = GetTemplateFolder();
 				file += buffer;
 				file += L".template";
 				System::RemoveFile(file);
@@ -1778,7 +1778,7 @@ INT_PTR DialogNewSkin::TabTemplate::OnCommand(WPARAM wParam, LPARAM lParam)
 	return 0;
 }
 
-void DialogNewSkin::TabTemplate::CreateTemplateMenu(HMENU menu, std::wstring selected)
+void DialogNewSkin::TabTemplate::CreateTemplateMenu(HMENU menu, UString selected)
 {
 	HWND listbox = c_Dialog->m_TabTemplate.GetControl(Id_TemplateListBox);
 	const int count = ListBox_GetCount(listbox);
@@ -1820,7 +1820,7 @@ void DialogNewSkin::TabTemplate::PopulateTemplates()
 	}
 }
 
-void DialogNewSkin::TabTemplate::CreateTemplate(std::wstring& file)
+void DialogNewSkin::TabTemplate::CreateTemplate(UString& file)
 {
 	// Create default template file
 	BOOL exists = PathFileExists(file.c_str());

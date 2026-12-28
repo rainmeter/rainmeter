@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureRecycleManager : public Measure
@@ -15,7 +16,7 @@ public:
 
 	UINT GetTypeID() override { return TypeID<MeasureRecycleManager>(); }
 
-	void Command(const std::wstring& command) override;
+	void Command(const UString& command) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;

@@ -5,11 +5,11 @@
 #include "../../Common/CharacterEntityReference.h"
 #include "../../Common/StringUtil.h"
 
-std::wstring EncodeUrl(const std::wstring& url)
+UString EncodeUrl(const UString& url)
 {
 	// Based on http://www.zedwood.com/article/111/cpp-urlencode-function
 	const WCHAR* urlChars = L" !*'();:@&=+$,/?#[]";
-	std::wstring ret;
+	UString ret;
 
 	for (size_t i = 0, max = url.length(); i < max; ++i)
 	{
@@ -100,7 +100,7 @@ void Player::FindCover()
 	}
 	else
 	{
-		std::wstring trackFolder = CCover::GetFileFolder(m_FilePath);
+		UString trackFolder = CCover::GetFileFolder(m_FilePath);
 
 		auto cover = CCover::GetLocal(L"cover", trackFolder);
 		if (!cover)
@@ -108,7 +108,7 @@ void Player::FindCover()
 			cover = CCover::GetLocal(L"folder", trackFolder);
 		}
 
-		m_CoverPath = std::move(cover).value_or(std::wstring());
+		m_CoverPath = std::move(cover).value_or(UString());
 	}
 }
 
@@ -119,7 +119,7 @@ void Player::FindLyrics()
 
 	m_Lyrics.clear();
 
-	std::wstring url = L"https://www.letras.mus.br/winamp.php?musica=";
+	UString url = L"https://www.letras.mus.br/winamp.php?musica=";
 	url += EncodeUrl(m_Title);
 	url += L"&artista=";
 	url += EncodeUrl(m_Artist);
@@ -141,12 +141,12 @@ void Player::HandleLyricsFetchResult(BYTE* data, DWORD dataSize, DWORD errorCode
 {
 	if (!data || dataSize < 100) return;
 
-	std::wstring body = StringUtil::WidenUTF8((const char*)data, (int)dataSize);
+	UString body = StringUtil::WidenUTF8((const char*)data, (int)dataSize);
 	if (body.empty()) return;
 
-	std::wstring::size_type pos = body.find(L"\"letra-cnt\"");
+	UString::size_type pos = body.find(L"\"letra-cnt\"");
 	pos = body.find(L"<p>", pos);
-	if (pos == std::wstring::npos) return;
+	if (pos == UString::npos) return;
 
 	pos += 6;
 	body.erase(0, pos);
@@ -157,12 +157,12 @@ void Player::HandleLyricsFetchResult(BYTE* data, DWORD dataSize, DWORD errorCode
 
 	CharacterEntityReference::Decode(body, 2, false);
 
-	while ((pos = body.find(L"<br/>"), pos) != std::wstring::npos)
+	while ((pos = body.find(L"<br/>"), pos) != UString::npos)
 	{
 		body.replace(pos, 5, L"\n");
 	}
 
-	while ((pos = body.find(L"</p><p>"), pos) != std::wstring::npos)
+	while ((pos = body.find(L"</p><p>"), pos) != UString::npos)
 	{
 		body.replace(pos, 7, L"\n\n");
 	}

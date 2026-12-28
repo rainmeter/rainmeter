@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include "../ThirdParty/kiss_fft/kiss_fftr.h"
 
@@ -25,7 +26,7 @@ public:
 
 	void Initialize() override;
 	void Disable() override;
-	std::optional<std::wstring_view> GetStringValue() override;
+	std::optional<UStringView> GetStringValue() override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
@@ -99,8 +100,8 @@ private:
 	double m_FreqMin;
 	double m_FreqMax;
 	double m_Sensitivity;
-	std::wstring m_OnAudioStartAction;
-	std::wstring m_OnAudioEndAction;
+	UString m_OnAudioStartAction;
+	UString m_OnAudioEndAction;
 	MeasureAudioLevel* m_Parent;
 	AudioLevelSessionMonitor* m_SessionMonitor;
 	IMMDeviceEnumerator* m_Enum;
@@ -110,8 +111,8 @@ private:
 	IAudioClient* m_ClAudio;
 	IAudioCaptureClient* m_ClCapture;
 	HANDLE m_CaptureEvent;
-	std::wstring m_ReqID;
-	std::wstring m_DevName;
+	UString m_ReqID;
+	UString m_DevName;
 	float m_KRMS[2];
 	float m_KPeak[2];
 	float m_KFFT[2];

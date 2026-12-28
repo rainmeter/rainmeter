@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include <wlanapi.h>
 
@@ -14,7 +15,7 @@ public:
 	MeasureWifiStatus(const MeasureWifiStatus& other) = delete;
 	MeasureWifiStatus& operator=(MeasureWifiStatus other) = delete;
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 	UINT GetTypeID() override { return TypeID<MeasureWifiStatus>(); }
 
@@ -55,7 +56,7 @@ private:
 	MeasureType m_Type;
 	UINT m_ListStyle;
 	UINT m_ListMax;
-	std::wstring m_StatusString;
+	UString m_StatusString;
 
 	static UINT s_Instances;
 	static HANDLE s_Client;

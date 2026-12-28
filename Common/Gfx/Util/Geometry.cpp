@@ -1,7 +1,7 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
-#include "D2DUtil.h"
+#include "Geometry.h"
 
 #include <numbers>
 
@@ -10,17 +10,17 @@ namespace Util {
 
 static constexpr float pi = std::numbers::pi_v<float>;
 
-D2D1_RECT_F ToRectF(FLOAT x, FLOAT y, FLOAT w, FLOAT h)
+Gfx::Rect ToRectF(float x, float y, float w, float h)
 {
-	return D2D1::RectF(x, y, x + w, y + h);
+	return Gfx::Rect(x, y, x + w, y + h);
 }
 
-D2D1_POINT_2F AddPoint2F(const D2D1_POINT_2F& point1, const D2D1_POINT_2F& point2)
+Gfx::Point AddPoint2F(const Gfx::Point& point1, const Gfx::Point& point2)
 {
-	return D2D1::Point2F(point1.x + point2.x, point1.y + point2.y);
+	return Gfx::Point(point1.x + point2.x, point1.y + point2.y);
 }
 
-D2D1_POINT_2F FindEdgePoint(const float theta, const float left, const float top, const float right, const float bottom)
+Gfx::Point FindEdgePoint(const float theta, const float left, const float top, const float right, const float bottom)
 {
 	float base_angle = theta;  // In degrees
 
@@ -58,19 +58,14 @@ D2D1_POINT_2F FindEdgePoint(const float theta, const float left, const float top
 	const float half_area = sqrtf(powf(width, 2.0f) + powf(height, 2.0f)) / 2.0f;
 	const float cos_axis = cosf(fabsf(axis_angle - rectangle_tangent));
 
-	return D2D1::Point2F(
+	return Gfx::Point(
 		left + (width / 2.0f) + (half_area * cos_axis * cosf(base_radians)),
 		top + (height / 2.0f) + (half_area * cos_axis * sinf(base_radians)));
 }
 
-bool RectContains(const D2D1_RECT_F& rect, const D2D1_POINT_2F& point)
+bool RectContains(const Gfx::Rect& rect, const Gfx::Point& point)
 {
 	return rect.left <= point.x && rect.right >= point.x && rect.top <= point.y && rect.bottom >= point.y;
-}
-
-bool ColorFEquals(const D2D1_COLOR_F& color1, const D2D1_COLOR_F& color2)
-{
-	return color1.r == color2.r && color1.g == color2.g && color1.b == color2.b && color1.a == color2.a;
 }
 
 }  // namespace Util

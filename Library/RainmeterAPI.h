@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include <stdint.h>
 
 #ifdef LIBRARY_EXPORTS
@@ -58,7 +59,7 @@ LIBRARY_EXPORT LPCWSTR __stdcall RmReadStringFromSection(void* rm, LPCWSTR secti
 inline LPCWSTR RmReadStringFromSection(void* rm, LPCWSTR section, LPCWSTR option, LPCWSTR defValue, BOOL replaceMeasures = TRUE)
 {
 	typedef LPCWSTR(__stdcall* RmReadStringFromSectionFunc)(void*, LPCWSTR, LPCWSTR, LPCWSTR, BOOL);
-	static auto delayedFunc = (RmReadStringFromSectionFunc)GetProcAddress(GetModuleHandle(L"Rainmeter.dll"), "RmReadStringFromSection");
+	static auto delayedFunc = (RmReadStringFromSectionFunc)GetProcAddress(GetModuleHandle(USTR("Rainmeter.dll")), "RmReadStringFromSection");
 	if (delayedFunc)
 	{
 		return delayedFunc(rm, section, option, defValue, replaceMeasures);
@@ -108,7 +109,7 @@ LIBRARY_EXPORT double __stdcall RmReadFormulaFromSection(void* rm, LPCWSTR secti
 inline double RmReadFormulaFromSection(void* rm, LPCWSTR section, LPCWSTR option, double defValue)
 {
 	typedef double(__stdcall* RmReadFormulaFromSectionFunc)(void*, LPCWSTR, LPCWSTR, double);
-	static auto delayedFunc = (RmReadFormulaFromSectionFunc)GetProcAddress(GetModuleHandle(L"Rainmeter.dll"), "RmReadFormulaFromSection");
+	static auto delayedFunc = (RmReadFormulaFromSectionFunc)GetProcAddress(GetModuleHandle(USTR("Rainmeter.dll")), "RmReadFormulaFromSection");
 	if (delayedFunc)
 	{
 		return delayedFunc(rm, section, option, defValue);
@@ -191,7 +192,7 @@ LIBRARY_EXPORT LPCWSTR __stdcall RmReplaceVariables(void* rm, LPCWSTR str);
 /// <code>
 /// PLUGIN_EXPORT void Reload(void* data, void* rm, double* maxValue)
 /// {
-/// 	std::wstring somePath = L"..\\SomeFolder";
+/// 	UString somePath = L"..\\SomeFolder";
 /// 	LPCWSTR path = RmPathToAbsolute(rm, somePath.c_str());
 /// }
 /// </code>
@@ -251,6 +252,9 @@ enum RmGetType
 	RMG_SKINTRANSPARENCY = 9,
 	RMG_SKINCLICKTHROUGH = 10,
 	RMG_SKINDRAGGABLE    = 11,
+
+	// Available in API version 3.
+	RMG_SKINZPOS         = 12,
 };
 
 /// <summary>
@@ -279,7 +283,7 @@ LIBRARY_EXPORT void __stdcall RmLog(void* rm, int level, LPCWSTR message);
 /// <returns>No return type</returns>
 /// <example>
 /// <code>
-/// std::wstring notice = L"notice";
+/// UString notice = L"notice";
 /// RmLogF(rm, LOG_NOTICE, L"I am a '%s' log message with a source", notice.c_str());
 /// </code>
 /// </example>
@@ -299,6 +303,7 @@ enum class RmSkinSettingChange : uint8_t
 	Transparency = 1,
 	ClickThrough = 2,
 	Draggable = 3,
+	ZPosition = 4,
 };
 
 //
@@ -538,6 +543,15 @@ __inline bool RmGetSkinClickThrough(void* rm)
 __inline bool RmGetSkinDraggable(void* rm)
 {
 	return RmApiVersion() >= 2 ? !!(INT_PTR)RmGet(rm, RMG_SKINDRAGGABLE) : true;
+}
+
+/// <summary>
+/// Gets the skin's z-position setting, using the same values as !ZPos.
+/// </summary>
+/// <remarks>Supported on API version 3. On earlier versions, returns 0 (Normal).</remarks>
+__inline int RmGetSkinZPos(void* rm)
+{
+	return (int)(INT_PTR)RmGet(rm, RMG_SKINZPOS);
 }
 
 /// <summary>

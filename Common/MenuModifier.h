@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <string>
+#include "String.h"
 #include <vector>
 #include <Windows.h>
 
@@ -28,8 +28,8 @@ private:
 		int virtualKey;
 		UINT command;
 		UINT alternateCommand;
-		std::wstring text;
-		std::wstring alternateText;
+		UString text;
+		UString alternateText;
 		bool isAlternate;
 	};
 

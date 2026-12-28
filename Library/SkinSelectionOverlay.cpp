@@ -60,16 +60,80 @@ static HCURSOR GetZoomDragCursorForHit(int hit)
 	return nullptr;
 }
 
-static int HitTestZoomDragRect(const RECT& rect, POINT screenPos)
+POINT SkinSelectionOverlay::GetDragPosition(POINT origin, POINT offset, UINT startDpi, UINT dpi)
+{
+	return { origin.x + MulDiv(offset.x, dpi, startDpi), origin.y + MulDiv(offset.y, dpi, startDpi) };
+}
+
+SkinSelectionOverlay::DragAnchor SkinSelectionOverlay::GetDragAnchor(const RECT& dragged, const RECT& other)
+{
+	// Only change the anchor for a shared edge. Preserve deliberate gaps and overlaps.
+	if (other.top < dragged.bottom && other.bottom > dragged.top)
+	{
+		if (other.right == dragged.left) return DragAnchor::Right;
+		if (other.left == dragged.right) return DragAnchor::Left;
+	}
+	if (other.left < dragged.right && other.right > dragged.left)
+	{
+		if (other.bottom == dragged.top) return DragAnchor::Bottom;
+		if (other.top == dragged.bottom) return DragAnchor::Top;
+	}
+	return DragAnchor::None;
+}
+
+POINT SkinSelectionOverlay::GetAnchoredPosition(POINT pos, DragAnchor anchor, const RECT& dragged, SIZE size)
+{
+	switch (anchor)
+	{
+	case DragAnchor::Left:   pos.x = dragged.right; break;
+	case DragAnchor::Right:  pos.x = dragged.left - size.cx; break;
+	case DragAnchor::Top:    pos.y = dragged.bottom; break;
+	case DragAnchor::Bottom: pos.y = dragged.top - size.cy; break;
+	}
+
+	return pos;
+}
+
+void SkinSelectionOverlay::Nudge::CheckSharedEdge(const Nudge& other)
+{
+	const auto anchor = GetDragAnchor(other.bounds, bounds);
+	if (anchor == DragAnchor::Left && (!left || other.bounds.top == bounds.top)) left = &other;
+	if (anchor == DragAnchor::Top && (!above || other.bounds.left == bounds.left)) above = &other;
+	if (anchor != DragAnchor::None) adjacent = true;
+}
+
+std::optional<POINT> SkinSelectionOverlay::Nudge::GetPosition(int dx, int dy) const
+{
+	// Wait for the actual resized edge rather than scaling an already rounded offset.
+	if ((left && !left->moved) || (above && !above->moved)) return std::nullopt;
+
+	// While only one column or row has changed DPI, a grid can temporarily lose
+	// contact along one edge. Keep the alignment along the other shared edge.
+	POINT pos = { bounds.left + dx, bounds.top + dy };
+	if (left)
+	{
+		pos.x = left->resized.right;
+		if (left->bounds.top == bounds.top) pos.y = left->resized.top;
+	}
+	if (above)
+	{
+		pos.y = above->resized.bottom;
+		if (!left && above->bounds.left == bounds.left) pos.x = above->resized.left;
+	}
+	return pos;
+}
+
+int SkinSelectionOverlay::HitTestZoomDragRect(const RECT& rect, POINT screenPos)
 {
 	if (!PtInRect(&rect, screenPos)) return HTCLIENT;
 
 	const int w = (int)(rect.right - rect.left);
 	const int h = (int)(rect.bottom - rect.top);
-	const int edgeX = std::min(g_ZoomDragEdgeSize, std::max(1, w / 2));
-	const int edgeY = std::min(g_ZoomDragEdgeSize, std::max(1, h / 2));
-	const int cornerX = std::min(g_ZoomDragCornerSize, std::max(1, w / 2));
-	const int cornerY = std::min(g_ZoomDragCornerSize, std::max(1, h / 2));
+	// Leave at least half of each dimension available for moving small skins.
+	const int edgeX = std::min(g_ZoomDragEdgeSize, w / 4);
+	const int edgeY = std::min(g_ZoomDragEdgeSize, h / 4);
+	const int cornerX = std::min(g_ZoomDragCornerSize, w / 4);
+	const int cornerY = std::min(g_ZoomDragCornerSize, h / 4);
 	const int leftDistance = screenPos.x - rect.left;
 	const int rightDistance = rect.right - screenPos.x - 1;
 	const int topDistance = screenPos.y - rect.top;
@@ -127,7 +191,7 @@ static BYTE ColorToByte(float value)
 	return (BYTE)std::max(0, std::min(255, (int)roundf(value * 255.0f)));
 }
 
-static DWORD MakePixel(const D2D1_COLOR_F& color, BYTE alpha)
+static DWORD MakePixel(const Gfx::Color& color, BYTE alpha)
 {
 	const float alphaScale = (float)alpha / 255.0f;
 	const BYTE r = ColorToByte(color.r * alphaScale);
@@ -266,7 +330,7 @@ void SkinSelectionOverlay::Update()
 	std::fill(pixels, pixels + (width * height), fillColor);
 
 	const DWORD dashColor = MakePixel(m_Skin->m_SelectedColor, 240);
-	const DWORD alternateDashColor = MakePixel(D2D1::ColorF(D2D1::ColorF::Black), 240);
+	const DWORD alternateDashColor = MakePixel(Gfx::Color(Gfx::Color::Black), 240);
 	DrawHorizontalDash(pixels, width, height, 0, dashColor, alternateDashColor);
 	DrawHorizontalDash(pixels, width, height, std::max(0, height - g_DashThickness), dashColor, alternateDashColor);
 	DrawVerticalDash(pixels, width, height, 0, dashColor, alternateDashColor);

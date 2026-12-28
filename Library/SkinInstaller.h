@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <string>
+#include "../Common/String.h"
 #include "zip.h"
 #include "unzip.h"
 
@@ -11,10 +11,10 @@
 
 struct GlobalData
 {
-	std::wstring programPath;
-	std::wstring settingsPath;
-	std::wstring skinsPath;
-	std::wstring iniFile;
+	UString programPath;
+	UString settingsPath;
+	UString skinsPath;
+	UString iniFile;
 };
 
 HINSTANCE GetInstanceHandle();

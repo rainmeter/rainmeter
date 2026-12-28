@@ -21,13 +21,13 @@ unsigned int GetRainmeterVersion()
 	return RAINMETER_VERSION;
 }
 
-const wchar_t* GetBuildTime()
+const wchar_t* GetBuildDate()
 {
-#ifdef BUILD_TIME
-	return BUILD_TIME;
+#ifdef BUILD_DATE
+	return BUILD_DATE;
 #else
 	return nullptr;
-#endif
+#endif // BUILD_DATE
 }
 
 const wchar_t* GetCommitHash()

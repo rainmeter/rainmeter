@@ -3,7 +3,7 @@
 #pragma once
 
 #include "Measure.h"
-#include <string>
+#include "../Common/String.h"
 
 class PingTask;
 
@@ -25,11 +25,11 @@ protected:
 	void UpdateValue() override;
 
 private:
-	std::wstring m_Destination;
+	UString m_Destination;
 	DWORD m_Timeout;
 	double m_TimeoutValue;
 	DWORD m_UpdateRate;
 	DWORD m_UpdateRateCounter;
-	std::wstring m_FinishAction;
+	UString m_FinishAction;
 	PingTask* m_Task;
 };

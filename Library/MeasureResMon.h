@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureResMon : public Measure
@@ -29,5 +30,5 @@ private:
 	};
 
 	Type m_Type;
-	std::wstring m_ProcessName;
+	UString m_ProcessName;
 };

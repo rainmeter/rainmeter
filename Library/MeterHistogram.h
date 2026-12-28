@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "../Common/String.h"
+#include "../Common/Gfx/Types.h"
 #include "Meter.h"
 #include "GeneralImage.h"
 
@@ -31,17 +33,17 @@ private:
 	void DisposeBuffer();
 	void CreateBuffer();
 
-	D2D1_COLOR_F m_PrimaryColor;
-	D2D1_COLOR_F m_SecondaryColor;
-	D2D1_COLOR_F m_OverlapColor;
+	Gfx::Color m_PrimaryColor;
+	Gfx::Color m_SecondaryColor;
+	Gfx::Color m_OverlapColor;
 
 	int m_MeterPos;							// New value placement position
 	bool m_Autoscale;
 	bool m_Flip;
 
-	std::wstring m_PrimaryImageName;
-	std::wstring m_SecondaryImageName;
-	std::wstring m_OverlapImageName;
+	UString m_PrimaryImageName;
+	UString m_SecondaryImageName;
+	UString m_OverlapImageName;
 
 	GeneralImage m_PrimaryImage;
 	GeneralImage m_SecondaryImage;

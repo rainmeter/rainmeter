@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "../String.h"
+#include "Types.h"
 #include "Canvas.h"
 
 namespace Gfx {
@@ -21,7 +23,7 @@ public:
 	UINT GetWidth() { return m_Width; }
 	UINT GetHeight() { return m_Height; }
 
-	D2D1_RECT_F GetRect() { return D2D1::RectF((FLOAT)m_X, (FLOAT)m_Y, (FLOAT)m_Width, (FLOAT)m_Height); }
+	Gfx::Rect GetRect() { return Gfx::Rect((FLOAT)m_X, (FLOAT)m_Y, (FLOAT)m_Width, (FLOAT)m_Height); }
 
 	ID2D1Bitmap1* GetBitmap() { return m_Bitmap.Get(); }
 
@@ -41,7 +43,7 @@ struct FileInfo
 	FileInfo() : m_Path(), m_FileSize(), m_FileTime()
 	{}
 
-	std::wstring m_Path;
+	UString m_Path;
 	DWORD m_FileSize;
 	ULONGLONG m_FileTime;
 
@@ -51,7 +53,7 @@ struct FileInfo
 class Bitmap
 {
 public:
-	Bitmap(const std::wstring& path, int exifOrientation = 0, bool createAlphaMask = false);
+	Bitmap(const UString& path, int exifOrientation = 0, bool createAlphaMask = false);
 	~Bitmap();
 
 	UINT GetWidth() const{ return m_Width; }
@@ -72,21 +74,21 @@ public:
 	ULONGLONG GetFileTime() { return m_FileTime; }
 	void SetFileTime(const ULONGLONG& fileTime) { m_FileTime= fileTime; }
 
-	bool HasFileChanged(const std::wstring& file);
+	bool HasFileChanged(const UString& file);
 
-	std::wstring& GetPath() { return m_Path; }
+	UString& GetPath() { return m_Path; }
 
 	HRESULT Load(const Canvas& canvas);
 	HRESULT LoadFromIcon(const Canvas& canvas, HICON icon, float scale = 1.0f);
 
 	Util::EffectStream* CreateEffectStream();
-	bool GetPixel(Canvas& canvas, int px, int py, D2D1_COLOR_F& color);
+	bool GetPixel(Canvas& canvas, int px, int py, Gfx::Color& color);
 	bool IsPixelOpaque(int px, int py) const;
 
 	bool HasDeviceResources() const { return !m_Segments.empty(); }
 	void InvalidateDeviceResources() { m_Segments.clear(); }
 
-	static HRESULT GetFileInfo(const std::wstring& path, FileInfo* fileInfo);
+	static HRESULT GetFileInfo(const UString& path, FileInfo* fileInfo);
 
 private:
 	friend class Canvas;
@@ -106,7 +108,7 @@ private:
 
 	int m_ExifOrientation;
 
-	std::wstring m_Path;
+	UString m_Path;
 	DWORD m_FileSize;
 	ULONGLONG m_FileTime;
 

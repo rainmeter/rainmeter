@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 struct BangInteger;
@@ -18,8 +19,8 @@ public:
 	UINT GetTypeID() override { return TypeID<MeasureAudio>(); }
 
 	void Initialize() override;
-	std::optional<std::wstring_view> GetStringValue() override;
-	void Command(const std::wstring& command) override;
+	std::optional<UStringView> GetStringValue() override;
+	void Command(const UString& command) override;
 
 protected:
 	void UpdateValue() override;
@@ -48,8 +49,8 @@ private:
 	UINT GetDefaultEndpointIndex();
 	HRESULT RegisterDevice(const WCHAR* deviceID);
 
-	std::vector<std::wstring> m_EndpointIDs;
-	std::wstring m_StringValue;
+	std::vector<UString> m_EndpointIDs;
+	UString m_StringValue;
 	BOOL m_IsMute;
 	float m_MasterVolume;
 };

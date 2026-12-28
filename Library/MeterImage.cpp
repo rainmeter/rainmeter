@@ -7,11 +7,11 @@
 #include "../Common/PathUtil.h"
 #include "../Common/Gfx/Canvas.h"
 
-GeneralImageHelper_DefineOptionArray(MeterImage::c_MaskOptionArray, L"Mask");
+GeneralImageHelper_DefineOptionArray(MeterImage::c_MaskOptionArray, "Mask");
 
 MeterImage::MeterImage(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Image(L"ImageName", nullptr, false, skin),
-	m_MaskImage(L"MaskImageName", c_MaskOptionArray, false, skin),
+	m_Image(USTR("ImageName"), nullptr, false, skin),
+	m_MaskImage(USTR("MaskImageName"), c_MaskOptionArray, false, skin),
 	m_NeedsRedraw(false),
 	m_Tile(false),
 	m_AspectRatioMode(AspectRatioMode::Stretch),
@@ -50,7 +50,7 @@ void MeterImage::InvalidateDeviceResources()
 	m_MaskImage.InvalidateDeviceResources();
 }
 
-void MeterImage::LoadImage(const std::wstring& imageName, bool bLoadAlways)
+void MeterImage::LoadImage(const UString& imageName, bool bLoadAlways)
 {
 	m_Image.LoadImage(imageName);
 
@@ -100,8 +100,8 @@ void MeterImage::ReadOptions(ConfigParser::OptionReader& reader)
 	auto& parser = m_Skin->GetParser();
 	Meter::ReadOptions(reader);
 
-	reader.ReadString<"ImageName">(m_ImageName, L"");
-	reader.ReadString<"MaskImageName">(m_MaskImageName, L"");
+	reader.ReadString<"ImageName">(m_ImageName, USTR(""));
+	reader.ReadString<"MaskImageName">(m_MaskImageName, USTR(""));
 
 	m_Tile = reader.ReadBool<"Tile">(false);
 	if (!m_Tile)
@@ -112,17 +112,17 @@ void MeterImage::ReadOptions(ConfigParser::OptionReader& reader)
 	static const RECT defMargins = { 0 };
 	m_ScaleMargins = reader.ReadRECT<"ScaleMargins">(defMargins);
 
-	std::wstring path;
+	UString path;
 	if (m_Skin->GetSyntaxVersion() < 2)
 	{
-		path = reader.ReadString<"Path">(L"");
+		path = reader.ReadString<"Path">(USTR(""));
 		PathUtil::AppendBackslashIfMissing(path);
 	}
 
 	// Read tinting options
 	m_Image.ReadOptions(parser, reader, path.c_str());
 
-	m_MaskImage.ReadOptions(parser, reader, L"");
+	m_MaskImage.ReadOptions(parser, reader, USTR(""));
 
 	if (m_Initialized && m_Measures.empty() && !m_DynamicVariables)
 	{
@@ -138,7 +138,7 @@ bool MeterImage::Update()
 		if (!m_Measures.empty() || m_DynamicVariables)
 		{
 			// Store the current values so we know if the image needs to be updated
-			std::wstring oldResult = m_ImageNameResult;
+			UString oldResult = m_ImageNameResult;
 
 			if (!m_Measures.empty())  // read from the measures
 			{
@@ -188,7 +188,7 @@ bool MeterImage::Draw(Gfx::Canvas& canvas)
 
 		if (imageW == 0 || imageH == 0 || m_W == 0 || m_H == 0) return true;
 
-		D2D1_RECT_F meterRect = GetMeterRectPadding();
+		Gfx::Rect meterRect = GetMeterRectPadding();
 
 		FLOAT drawW = meterRect.right - meterRect.left;
 		FLOAT drawH = meterRect.bottom - meterRect.top;
@@ -202,7 +202,7 @@ bool MeterImage::Draw(Gfx::Canvas& canvas)
 			UINT imageMW = drawBitmap->GetWidth();
 			UINT imageMH = drawBitmap->GetHeight();
 
-			D2D1_RECT_F crop = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+			Gfx::Rect crop = Gfx::Rect(0.0f, 0.0f, 0.0f, 0.0f);
 			crop.right = (FLOAT)imageMW;
 			crop.bottom = (FLOAT)imageMH;
 
@@ -224,21 +224,21 @@ bool MeterImage::Draw(Gfx::Canvas& canvas)
 			}
 
 			canvas.DrawMaskedBitmap(
-				drawBitmap, maskBitmap, meterRect, D2D1::RectF(0.0f, 0.0f, (FLOAT)imageW, (FLOAT)imageH), crop);
+				drawBitmap, maskBitmap, meterRect, Gfx::Rect(0.0f, 0.0f, (FLOAT)imageW, (FLOAT)imageH), crop);
 		}
 
 		else if (drawW == imageW && drawH == imageH &&
 			m_ScaleMargins.left == 0 && m_ScaleMargins.top == 0 && m_ScaleMargins.right == 0 && m_ScaleMargins.bottom == 0)
 		{
-			canvas.DrawBitmap(drawBitmap, meterRect, D2D1::RectF(0.0f, 0.0f, drawW, drawH));
+			canvas.DrawBitmap(drawBitmap, meterRect, Gfx::Rect(0.0f, 0.0f, drawW, drawH));
 		}
 		else if (m_Tile)
 		{
-			canvas.DrawTiledBitmap(drawBitmap, meterRect, D2D1::RectF(0.0f, 0.0f, drawW, drawH));
+			canvas.DrawTiledBitmap(drawBitmap, meterRect, Gfx::Rect(0.0f, 0.0f, drawW, drawH));
 		}
 		else if (m_AspectRatioMode == AspectRatioMode::Fit || m_AspectRatioMode == AspectRatioMode::Crop)
 		{
-			D2D1_RECT_F crop = D2D1::RectF(0.0f, 0.0f, 0.0f, 0.0f);
+			Gfx::Rect crop = Gfx::Rect(0.0f, 0.0f, 0.0f, 0.0f);
 			crop.right = (FLOAT)imageW;
 			crop.bottom = (FLOAT)imageH;
 
@@ -278,7 +278,7 @@ bool MeterImage::Draw(Gfx::Canvas& canvas)
 				}
 			}
 
-			D2D1_RECT_F rect = meterRect;
+			Gfx::Rect rect = meterRect;
 			rect.right = rect.left + drawW;
 			rect.bottom = rect.top + drawH;
 

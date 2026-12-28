@@ -5,7 +5,7 @@
 
 namespace {
 
-bool WriteCoverToFile(const TagLib::ByteVector& data, const std::wstring& target)
+bool WriteCoverToFile(const TagLib::ByteVector& data, const UString& target)
 {
 	FILE* f = _wfopen(target.c_str(), L"wb");
 	if (f)
@@ -18,7 +18,7 @@ bool WriteCoverToFile(const TagLib::ByteVector& data, const std::wstring& target
 	return false;
 }
 
-bool ExtractAPE(TagLib::APE::Tag* tag, const std::wstring& target)
+bool ExtractAPE(TagLib::APE::Tag* tag, const UString& target)
 {
 	const TagLib::APE::ItemListMap& listMap = tag->itemListMap();
 	if (listMap.contains("COVER ART (FRONT)"))
@@ -36,7 +36,7 @@ bool ExtractAPE(TagLib::APE::Tag* tag, const std::wstring& target)
 	return false;
 }
 
-bool ExtractID3(TagLib::ID3v2::Tag* tag, const std::wstring& target)
+bool ExtractID3(TagLib::ID3v2::Tag* tag, const UString& target)
 {
 	const TagLib::ID3v2::FrameList& frameList = tag->frameList("APIC");
 	if (!frameList.isEmpty())
@@ -49,7 +49,7 @@ bool ExtractID3(TagLib::ID3v2::Tag* tag, const std::wstring& target)
 	return false;
 }
 
-bool ExtractASF(TagLib::ASF::File* file, const std::wstring& target)
+bool ExtractASF(TagLib::ASF::File* file, const UString& target)
 {
 	const TagLib::ASF::AttributeListMap& attrListMap = file->tag()->attributeListMap();
 	if (attrListMap.contains("WM/Picture"))
@@ -69,7 +69,7 @@ bool ExtractASF(TagLib::ASF::File* file, const std::wstring& target)
 	return false;
 }
 
-bool ExtractFLAC(TagLib::FLAC::File* file, const std::wstring& target)
+bool ExtractFLAC(TagLib::FLAC::File* file, const UString& target)
 {
 	const TagLib::List<TagLib::FLAC::Picture*>& picList = file->pictureList();
 	if (!picList.isEmpty())
@@ -82,7 +82,7 @@ bool ExtractFLAC(TagLib::FLAC::File* file, const std::wstring& target)
 	return false;
 }
 
-bool ExtractVorbis(TagLib::Ogg::Vorbis::File* file, const std::wstring& target)
+bool ExtractVorbis(TagLib::Ogg::Vorbis::File* file, const UString& target)
 {
 	const auto& picList = file->tag()->pictureList();
 	if (!picList.isEmpty())
@@ -94,7 +94,7 @@ bool ExtractVorbis(TagLib::Ogg::Vorbis::File* file, const std::wstring& target)
 	return false;
 }
 
-bool ExtractMP4(TagLib::MP4::File* file, const std::wstring& target)
+bool ExtractMP4(TagLib::MP4::File* file, const UString& target)
 {
 	TagLib::MP4::Tag* tag = file->tag();
 	const TagLib::MP4::ItemListMap& itemListMap = tag->itemListMap();
@@ -113,9 +113,9 @@ bool ExtractMP4(TagLib::MP4::File* file, const std::wstring& target)
 
 }  // namespace
 
-std::optional<std::wstring> CCover::GetLocal(std::wstring_view filename, std::wstring_view folder)
+std::optional<UString> CCover::GetLocal(UStringView filename, UStringView folder)
 {
-	std::wstring testPath;
+	UString testPath;
 	testPath.reserve(folder.length() + filename.length() + 5);
 	testPath += folder;
 	testPath += filename;
@@ -137,7 +137,7 @@ std::optional<std::wstring> CCover::GetLocal(std::wstring_view filename, std::ws
 	return std::nullopt;
 }
 
-bool CCover::GetEmbedded(const TagLib::FileRef& fr, const std::wstring& target)
+bool CCover::GetEmbedded(const TagLib::FileRef& fr, const UString& target)
 {
 	bool found = false;
 
@@ -191,10 +191,10 @@ bool CCover::GetEmbedded(const TagLib::FileRef& fr, const std::wstring& target)
 	return found;
 }
 
-std::wstring CCover::GetFileFolder(const std::wstring& file)
+UString CCover::GetFileFolder(const UString& file)
 {
-	std::wstring::size_type pos = file.find_last_of(L'\\');
-	if (pos != std::wstring::npos)
+	UString::size_type pos = file.find_last_of(L'\\');
+	if (pos != UString::npos)
 	{
 		return file.substr(0, ++pos);
 	}

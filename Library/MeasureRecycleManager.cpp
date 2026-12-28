@@ -195,7 +195,7 @@ void MeasureRecycleManager::UpdateValue()
 	}
 }
 
-void MeasureRecycleManager::Command(const std::wstring& command)
+void MeasureRecycleManager::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
 	if (_wcsicmp(args, L"EmptyBin") == 0)

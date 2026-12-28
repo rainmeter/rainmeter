@@ -46,7 +46,7 @@ void Logger::StartLogFile()
 		}
 		else
 		{
-			const std::wstring text = GetFormattedString(IDS_LogFileCreateFail, filePath);
+			const UString text = GetFormattedString(IDS_LogFileCreateFail, filePath);
 			GetRainmeter().ShowMessage(nullptr, text.c_str(), MB_OK | MB_ICONERROR);
 			SetLogToFile(false);
 			return;
@@ -66,7 +66,7 @@ void Logger::DeleteLogFile()
 	const WCHAR* filePath = m_LogFilePath.c_str();
 	if (_waccess_s(filePath, 0) == 0)
 	{
-		const std::wstring text = GetFormattedString(IDS_LogFileDelete, filePath);
+		const UString text = GetFormattedString(IDS_LogFileDelete, filePath);
 		const int res = GetRainmeter().ShowMessage(nullptr, text.c_str(), MB_YESNO | MB_ICONQUESTION);
 		if (res == IDYES)
 		{
@@ -79,7 +79,7 @@ void Logger::DeleteLogFile()
 void Logger::SetLogToFile(bool logToFile)
 {
 	m_LogToFile = logToFile;
-	IniFile::WriteKey(GetRainmeter().GetIniFile(), L"Rainmeter", L"Logging", logToFile ? L"1" : L"0");
+	IniFile::WriteKey(GetRainmeter().GetIniFile(), USTR("Rainmeter"), USTR("Logging"), logToFile ? USTR("1") : USTR("0"));
 }
 
 void Logger::LogInternal(Level level, std::chrono::system_clock::time_point timestamp, const WCHAR* source, const WCHAR* msg)
@@ -92,14 +92,14 @@ void Logger::LogInternal(Level level, std::chrono::system_clock::time_point time
 	size_t len = _snwprintf_s(
 		timestampSz,
 		_TRUNCATE,
-		L"%02i:%02i:%02i.%03llu",
+		USTR("%02i:%02i:%02i.%03llu"),
 		time->tm_hour,
 		time->tm_min,
 		time->tm_sec,
 		milliseconds.count() % 1000);
 
 	// Store up to MAX_LOG_ENTIRES entries.
-	const auto& entry = m_Entries.emplace_back(level, std::wstring(timestampSz, len), source, msg);
+	const auto& entry = m_Entries.emplace_back(level, UString(timestampSz, len), source, msg);
 	if (m_Entries.size() > MAX_LOG_ENTIRES)
 	{
 		m_Entries.pop_front();
@@ -116,19 +116,19 @@ void Logger::WriteToLogFile(const Entry& entry)
 #endif
 
 	const WCHAR* levelSz =
-		(entry.level == Level::Error) ? L"ERRO" :
-		(entry.level == Level::Warning) ? L"WARN" :
-		(entry.level == Level::Notice) ? L"NOTE" :
-		L"DBUG";
+		(entry.level == Level::Error) ? USTR("ERRO") :
+		(entry.level == Level::Warning) ? USTR("WARN") :
+		(entry.level == Level::Notice) ? USTR("NOTE") :
+		USTR("DBUG");
 
-	std::wstring message = levelSz;
-	message += L" (";
+	UString message = levelSz;
+	message += USTR(" (");
 	message.append(entry.timestamp);
-	message += L") ";
+	message += USTR(") ");
 	message += entry.source;
-	message += L": ";
+	message += USTR(": ");
 	message += entry.message;
-	message += L'\n';
+	message += USTR('\n');
 
 #ifdef _DEBUG
 	_RPTW0(_CRT_WARN, message.c_str());
@@ -143,7 +143,7 @@ void Logger::WriteToLogFile(const Entry& entry)
 	}
 	else
 	{
-		FILE* file = _wfopen(filePath, L"a+, ccs=UTF-8");
+		FILE* file = _wfopen(filePath, USTR("a+, ccs=UTF-8"));
 		if (file)
 		{
 			fputws(message.c_str(), file);
@@ -166,8 +166,8 @@ void Logger::Log(Level level, const WCHAR* source, const WCHAR* msg)
 	{
 		Level level;
 		std::chrono::system_clock::time_point timestamp;
-		std::wstring source;
-		std::wstring message;
+		UString source;
+		UString message;
 	};
 	static std::list<DelayedEntry> s_DelayedEntries;
 
@@ -227,7 +227,7 @@ void Logger::LogVF(Level level, const WCHAR* source, const WCHAR* format, va_lis
 	if (errno != 0)
 	{
 		level = Level::Error;
-		_snwprintf_s(buffer, bufSize, _TRUNCATE, L"Internal error: %s", format);
+		_snwprintf_s(buffer, bufSize, _TRUNCATE, USTR("Internal error: %s"), format);
 	}
 
 	_set_thread_local_invalid_parameter_handler(oldHandler);
@@ -241,40 +241,40 @@ void Logger::LogVF(Level level, const WCHAR* source, const WCHAR* format, va_lis
 	}
 }
 
-std::wstring GetSectionSourceString(Section* section)
+UString GetSectionSourceString(Section* section)
 {
-	std::wstring source;
+	UString source;
 	if (section)
 	{
 		Skin* skin = section->GetSkin();
 		if (skin)
 		{
 			source = skin->GetSkinPath();
-			source += L" - ";
+			source += USTR(" - ");
 		}
 
-		source += L'[';
+		source += USTR('[');
 		source += section->GetOriginalName();
-		source += L']';
+		source += USTR(']');
 	}
 	return source;
 }
 
 void Logger::LogSection(Logger::Level level, Section* section, const WCHAR* message)
 {
-	const std::wstring source = GetSectionSourceString(section);
+	const UString source = GetSectionSourceString(section);
 	GetLogger().Log(level, source.c_str(), message);
 }
 
 void Logger::LogSectionVF(Logger::Level level, Section* section, const WCHAR* format, va_list args)
 {
-	const std::wstring source = GetSectionSourceString(section);
+	const UString source = GetSectionSourceString(section);
 	GetLogger().LogVF(level, source.c_str(), format, args);
 }
 
 void Logger::LogSkinVF(Logger::Level level, Skin* skin, const WCHAR* format, va_list args)
 {
-	std::wstring source;
+	UString source;
 	if (skin)
 	{
 		source = skin->GetSkinPath();
@@ -284,15 +284,15 @@ void Logger::LogSkinVF(Logger::Level level, Skin* skin, const WCHAR* format, va_
 
 void Logger::LogSkinSVF(Logger::Level level, Skin* skin, const WCHAR* section, const WCHAR* format, va_list args)
 {
-	std::wstring source;
+	UString source;
 	if (skin)
 	{
 		source = skin->GetSkinPath();
 		if (section)
 		{
-			source += L" - [";
+			source += USTR(" - [");
 			source += section;
-			source += L']';
+			source += USTR(']');
 		}
 	}
 	GetLogger().LogVF(level, source.c_str(), format, args);
@@ -302,7 +302,7 @@ void Logger::LogMeasureVF(Logger::Level level, Measure* measure, const WCHAR* fo
 {
 	if (!measure || !measure->IsDisabled())
 	{
-		const std::wstring source = GetSectionSourceString(measure);
+		const UString source = GetSectionSourceString(measure);
 		GetLogger().LogVF(level, source.c_str(), format, args);
 	}
 }

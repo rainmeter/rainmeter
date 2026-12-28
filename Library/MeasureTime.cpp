@@ -5,6 +5,7 @@
 #include "Rainmeter.h"
 #include "../Common/DateTimeParser.h"
 #include "../Common/StringUtil.h"
+#include "../Common/TimeUtil.h"
 
 const double LOCAL_TIMEZONE = DBL_MIN;
 
@@ -108,7 +109,7 @@ size_t MeasureTime::TimeToString(WCHAR* buf, size_t bufLen, const WCHAR* format,
 		}
 		if (errno == EINVAL)
 		{
-			LogErrorF(this, L"Time: \"Format=%s\" invalid", format);
+			LogErrorF(this, USTR("Time: \"Format=%s\" invalid"), format);
 			buf[0] = 0;
 			length = 0;
 		}
@@ -210,7 +211,7 @@ void MeasureTime::FillCurrentTime()
 	}
 	else // m_TimeStampType == FIXED
 	{
-		m_Time.QuadPart = (LONGLONG)(m_TimeStamp * 10000000);
+		m_Time.QuadPart = (LONGLONG)(m_TimeStamp * TimeUtil::TicksPerSecond);
 	}
 }
 
@@ -233,11 +234,11 @@ void MeasureTime::UpdateValue()
 		FileTimeToSystemTime(&ftToday, &sysToday);
 
 		const WCHAR* format = m_Format.c_str();
-		if (_wcsicmp(L"locale-time", format) == 0)
+		if (_wcsicmp(USTR("locale-time"), format) == 0)
 		{
 			GetTimeFormat(LOCALE_USER_DEFAULT, 0, &sysToday, nullptr, tmpSz, MAX_LINE_LENGTH);
 		}
-		else if (_wcsicmp(L"locale-date", format) == 0)
+		else if (_wcsicmp(USTR("locale-date"), format) == 0)
 		{
 			GetDateFormat(LOCALE_USER_DEFAULT, 0, &sysToday, nullptr, tmpSz, MAX_LINE_LENGTH);
 		}
@@ -264,12 +265,12 @@ void MeasureTime::UpdateValue()
 	}
 	else
 	{
-		m_Value = (double)(m_Time.QuadPart / 10000000);
+		m_Value = (double)(m_Time.QuadPart / TimeUtil::TicksPerSecond);
 	}
 }
 
 
-std::optional<std::wstring_view> MeasureTime::GetStringValue()
+std::optional<UStringView> MeasureTime::GetStringValue()
 {
 	static WCHAR tmpSz[MAX_LINE_LENGTH];
 	struct tm today = { 0 };
@@ -296,12 +297,12 @@ std::optional<std::wstring_view> MeasureTime::GetStringValue()
 	if (!m_Format.empty())
 	{
 		const WCHAR* format = m_Format.c_str();
-		if (_wcsicmp(L"locale-time", format) == 0)
+		if (_wcsicmp(USTR("locale-time"), format) == 0)
 		{
 			const int result = GetTimeFormat(LOCALE_USER_DEFAULT, 0, &sysToday, nullptr, tmpSz, MAX_LINE_LENGTH);
 			length = result > 0 ? result - 1 : 0;
 		}
-		else if (_wcsicmp(L"locale-date", format) == 0)
+		else if (_wcsicmp(USTR("locale-date"), format) == 0)
 		{
 			const int result = GetDateFormat(LOCALE_USER_DEFAULT, 0, &sysToday, nullptr, tmpSz, MAX_LINE_LENGTH);
 			length = result > 0 ? result - 1 : 0;
@@ -313,16 +314,16 @@ std::optional<std::wstring_view> MeasureTime::GetStringValue()
 	}
 	else
 	{
-		length = TimeToString(tmpSz, MAX_LINE_LENGTH, L"%H:%M:%S", &today);
+		length = TimeToString(tmpSz, MAX_LINE_LENGTH, USTR("%H:%M:%S"), &today);
 	}
 
-	return CheckSubstitute(std::wstring_view(tmpSz, length));
+	return CheckSubstitute(UStringView(tmpSz, length));
 }
 
 void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	auto& parser = m_Skin->GetParser();
-	auto ParseYear = [&](std::wstring year, size_t pos) -> void
+	auto ParseYear = [&](UString year, size_t pos) -> void
 	{
 		year = year.substr(pos);
 		m_TimeStamp = parser.ParseDouble(year.c_str(), DBL_MIN);
@@ -330,32 +331,32 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"Format">(m_Format, L"");
+	reader.ReadString<"Format">(m_Format, USTR(""));
 
-	std::wstring timeStamp = reader.ReadString<"TimeStamp">(L"-1");
-	if (wcsncmp(timeStamp.c_str(), L"DSTStart", 8) == 0)
+	UString timeStamp = reader.ReadString<"TimeStamp">(USTR("-1"));
+	if (wcsncmp(timeStamp.c_str(), USTR("DSTStart"), 8) == 0)
 	{
 		m_TimeStampType = DST_START;
 		ParseYear(timeStamp, 8);
 	}
-	else if (wcsncmp(timeStamp.c_str(), L"DSTEnd", 6) == 0)
+	else if (wcsncmp(timeStamp.c_str(), USTR("DSTEnd"), 6) == 0)
 	{
 		m_TimeStampType = DST_END;
 		ParseYear(timeStamp, 6);
 	}
-	else if (_wcsicmp(timeStamp.c_str(), L"DSTNextStart") == 0)
+	else if (_wcsicmp(timeStamp.c_str(), USTR("DSTNextStart")) == 0)
 	{
 		m_TimeStampType = DST_NEXT_START;
 		m_TimeStamp = DBL_MIN;
 	}
-	else if (_wcsicmp(timeStamp.c_str(), L"DSTNextEnd") == 0)
+	else if (_wcsicmp(timeStamp.c_str(), USTR("DSTNextEnd")) == 0)
 	{
 		m_TimeStampType = DST_NEXT_END;
 		m_TimeStamp = DBL_MIN;
 	}
 	else
 	{
-		std::wstring tsformat = reader.ReadString<"TimeStampFormat">(L"");
+		UString tsformat = reader.ReadString<"TimeStampFormat">(USTR(""));
 		if (tsformat.empty())
 		{
 			m_TimeStamp = parser.ParseDouble(timeStamp.c_str(), -1.0);
@@ -364,8 +365,8 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 				// |TimeStamp| is invalid, measure returns the current time
 				m_TimeStampType = INVALID;
 
-				const WCHAR* timezone = reader.ReadString<"TimeZone">(L"local").c_str();
-				if (_wcsicmp(L"local", timezone) == 0)
+				const WCHAR* timezone = reader.ReadString<"TimeZone">(USTR("local")).c_str();
+				if (_wcsicmp(USTR("local"), timezone) == 0)
 				{
 					m_TimeZone = LOCAL_TIMEZONE;
 				}
@@ -389,35 +390,35 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 			m_TimeStampType = FIXED;
 
 			bool useSystemLocale = false;
-			if (StringUtil::EqualsIgnoreCase(tsformat, L"locale-date"))
+			if (StringUtil::EqualsIgnoreCase(tsformat, USTR("locale-date")))
 			{
-				tsformat = L"%x";
+				tsformat = USTR("%x");
 				useSystemLocale = true;
 			}
-			else if (StringUtil::EqualsIgnoreCase(tsformat, L"locale-time"))
+			else if (StringUtil::EqualsIgnoreCase(tsformat, USTR("locale-time")))
 			{
-				tsformat = L"%X";
+				tsformat = USTR("%X");
 				useSystemLocale = true;
 			}
 
-			const auto& configuredLocale = reader.ReadString<"TimeStampLocale">(L"C");
-			const std::wstring_view locale = useSystemLocale ? L"local" : std::wstring_view(configuredLocale);
+			const auto& configuredLocale = reader.ReadString<"TimeStampLocale">(USTR("C"));
+			const UStringView locale = useSystemLocale ? USTR("local") : UStringView(configuredLocale);
 			const auto result = DateTimeParser::Parse(timeStamp, tsformat, locale);
 			if (!result)
 			{
 				switch (result.error)
 				{
 				case DateTimeParser::ParseError::InvalidLocale:
-					LogErrorF(this, L"Invalid TimeStampLocale: %s", configuredLocale.c_str());
+					LogErrorF(this, USTR("Invalid TimeStampLocale: %s"), configuredLocale.c_str());
 					break;
 				case DateTimeParser::ParseError::InvalidTimeZone:
-					LogErrorF(this, L"Invalid time zone in TimeStamp: %s", timeStamp.c_str());
+					LogErrorF(this, USTR("Invalid time zone in TimeStamp: %s"), timeStamp.c_str());
 					break;
 				case DateTimeParser::ParseError::InvalidDate:
-					LogErrorF(this, L"Parsing error: %s", tsformat.c_str());
+					LogErrorF(this, USTR("Parsing error: %s"), tsformat.c_str());
 					break;
 				default:
-					LogErrorF(this, L"Invalid TimeStampFormat: %s", tsformat.c_str());
+					LogErrorF(this, USTR("Invalid TimeStampFormat: %s"), tsformat.c_str());
 					break;
 				}
 
@@ -428,20 +429,20 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 				LARGE_INTEGER timestamp = {};
 				timestamp.HighPart = result.timestamp.dwHighDateTime;
 				timestamp.LowPart = result.timestamp.dwLowDateTime;
-				m_TimeStamp = (double)(timestamp.QuadPart / 10000000);
+				m_TimeStamp = (double)(timestamp.QuadPart / TimeUtil::TicksPerSecond);
 			}
 		}
 	}
 
 	// Format locale
 	FreeLocale();
-	const WCHAR* formatLocale = reader.ReadString<"FormatLocale">(L"").c_str();
+	const WCHAR* formatLocale = reader.ReadString<"FormatLocale">(USTR("")).c_str();
 	if (*formatLocale)
 	{
-		if (_wcsicmp(formatLocale, L"local") == 0)
+		if (_wcsicmp(formatLocale, USTR("local")) == 0)
 		{
 			// An empty string represents the user's locale, instead of the default "C" locale.
-			m_FormatLocale = _wcreate_locale(LC_TIME, L"");
+			m_FormatLocale = _wcreate_locale(LC_TIME, USTR(""));
 		}
 		else
 		{
@@ -450,7 +451,7 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 
 		if (!m_FormatLocale)
 		{
-			LogErrorF(this, L"Invalid FormatLocale: %s", formatLocale);
+			LogErrorF(this, USTR("Invalid FormatLocale: %s"), formatLocale);
 		}
 	}
 
@@ -492,11 +493,11 @@ void MeasureTime::UpdateDelta()
 			TIME_ZONE_INFORMATION tzi = { 0 };
 			GetTimeZoneInformation(&tzi);
 
-			m_Delta.QuadPart = (LONGLONG)((m_TimeZone * 3600) - tzi.DaylightBias * 60) * 10000000;
+			m_Delta.QuadPart = (LONGLONG)((m_TimeZone * 3600) - tzi.DaylightBias * 60) * TimeUtil::TicksPerSecond;
 		}
 		else
 		{
-			m_Delta.QuadPart = (LONGLONG)(m_TimeZone * 3600) * 10000000;
+			m_Delta.QuadPart = (LONGLONG)(m_TimeZone * 3600) * TimeUtil::TicksPerSecond;
 		}
 	}
 }

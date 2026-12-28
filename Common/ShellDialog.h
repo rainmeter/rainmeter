@@ -6,7 +6,7 @@
 #include <ShObjIdl.h>
 #include <optional>
 #include <span>
-#include <string>
+#include "String.h"
 
 // Wrappers around the Vista+ common item dialog (IFileDialog). All functions return the selected
 // path, or an empty optional if the dialog could not be created or the user cancelled it.
@@ -28,8 +28,8 @@ struct Options
 	const WCHAR* initialPath = nullptr;
 };
 
-std::optional<std::wstring> SelectFolder(const Options& options);
-std::optional<std::wstring> SelectFile(const Options& options);
-std::optional<std::wstring> SaveFile(const Options& options);
+std::optional<UString> SelectFolder(const Options& options);
+std::optional<UString> SelectFile(const Options& options);
+std::optional<UString> SaveFile(const Options& options);
 
 }  // namespace ShellDialog

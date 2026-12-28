@@ -437,7 +437,7 @@ void PlayerWMP::UpdateData()
 
 				BSTR url = nullptr;
 				spMedia->get_sourceURL(&url);
-				std::wstring targetPath = url;
+				UString targetPath = url;
 
 				if (targetPath != m_FilePath)
 				{
@@ -581,7 +581,7 @@ void PlayerWMP::ClosePlayer()
 	}
 }
 
-void PlayerWMP::OpenPlayer(std::wstring& path)
+void PlayerWMP::OpenPlayer(UString& path)
 {
 	ShellExecute(nullptr, L"open", path.empty() ? L"wmplayer.exe" : path.c_str(), nullptr, nullptr, SW_SHOW);
 }

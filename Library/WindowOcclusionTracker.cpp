@@ -44,20 +44,12 @@ bool IsWindowCloaked(HWND hwnd)
 bool IsWindowFullyOpaque(HWND hwnd)
 {
 	const LONG_PTR exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
-	if ((exStyle & WS_EX_TRANSPARENT) != 0)
+
+	// Tool windows such as shell and capture overlays can have transparent areas. The taskbar
+	// (Shell_TrayWnd) can also be transparent, so skins beneath it may still be visible.
+	if ((exStyle & (WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW)) != 0)
 	{
 		return false;
-	}
-
-	if ((exStyle & WS_EX_TOOLWINDOW) != 0)
-	{
-		// Shell and capture overlays can have transparent areas inside their window bounds.
-		WCHAR className[64];
-		if (GetClassName(hwnd, className, _countof(className)) <= 0 ||
-			wcscmp(className, L"Shell_TrayWnd") != 0)
-		{
-			return false;
-		}
 	}
 
 	if ((exStyle & WS_EX_LAYERED) != 0)
@@ -91,14 +83,21 @@ bool WindowCanOccludeOtherWindows(HWND hwnd, RECT* rect)
 		!IsWindowVisible(hwnd) ||
 		IsIconic(hwnd) ||
 		IsWindowCloaked(hwnd) ||
-		!GetWindowRect(hwnd, rect) ||
-		rect->left >= rect->right ||
-		rect->top >= rect->bottom)
+		!IsWindowFullyOpaque(hwnd))
 	{
 		return false;
 	}
 
-	return IsWindowFullyOpaque(hwnd);
+	// Invisible resize borders on maximized windows can extend into the taskbar or onto another
+	// monitor. DWM's visible bounds exclude those borders.
+	if (IsZoomed(hwnd) &&
+		SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, rect, sizeof(*rect))) &&
+		!IsRectEmpty(rect))
+	{
+		return true;
+	}
+
+	return GetWindowRect(hwnd, rect) && !IsRectEmpty(rect);
 }
 
 bool IsThumbnailPreviewWindow(HWND hwnd)
@@ -121,13 +120,6 @@ void SetSkinOcclusionState(HWND hwnd, SkinWindowOcclusionState state)
 {
 	if (Skin* skin = GetRainmeter().GetSkin(hwnd))
 	{
-		const auto previousState = skin->GetWindowOcclusionState();
-		if (GetRainmeter().GetDebug() && state != previousState)
-		{
-			constexpr const WCHAR* stateNames[] = { L"unknown", L"visible", L"covered", L"hidden" };
-			LogDebugF(skin, L"Occlusion: Visibility changed from %s to %s", stateNames[(int)previousState], stateNames[(int)state]);
-		}
-
 		skin->SetWindowOcclusionState(state);
 	}
 }
@@ -323,28 +315,6 @@ BOOL CALLBACK ComputeTrackedWindowOcclusionProc(HWND hwnd, LPARAM lParam)
 	tracked->second = EqualRgn(context.unoccludedRegion, currentUnoccludedRegion) ?
 		SkinWindowOcclusionState::Occluded :
 		SkinWindowOcclusionState::Visible;
-
-	if (GetRainmeter().GetDebug() && tracked->second == SkinWindowOcclusionState::Occluded)
-	{
-		Skin* skin = GetRainmeter().GetSkin(hwnd);
-		if (skin && skin->GetWindowOcclusionState() != SkinWindowOcclusionState::Occluded && GetWindowRect(hwnd, &windowRect))
-		{
-			for (HWND occludingWindow : g_OccludingWindows)
-			{
-				if (occludingWindow == hwnd) continue;
-
-				RECT bounds;
-				RECT intersection;
-				if (GetWindowRect(occludingWindow, &bounds) && IntersectRect(&intersection, &windowRect, &bounds))
-				{
-					WCHAR className[256] = {};
-					GetClassName(occludingWindow, className, _countof(className));
-					LogDebugF(skin, L"Occlusion: Overlapping window above skin: hwnd=0x%p class=%s bounds=(%ld,%ld,%ld,%ld)",
-						occludingWindow, className, bounds.left, bounds.top, bounds.right, bounds.bottom);
-				}
-			}
-		}
-	}
 
 	DeleteObject(currentUnoccludedRegion);
 	return TRUE;
@@ -548,15 +518,6 @@ void WindowOcclusionTracker::UntrackWindow(HWND hwnd)
 void WindowOcclusionTracker::HandleWindowZOrderChange(HWND hwnd)
 {
 	if (!IsTrackedWindow(hwnd)) return;
-
-	if (GetRainmeter().GetDebug())
-	{
-		Skin* skin = GetRainmeter().GetSkin(hwnd);
-		if (skin && !skin->IsWindowUnoccluded())
-		{
-			LogDebugF(skin, L"Occlusion: Stacking order changed; rechecking visibility");
-		}
-	}
 
 	ScheduleOcclusionCalculationIfNeeded(g_MessageWindow);
 }

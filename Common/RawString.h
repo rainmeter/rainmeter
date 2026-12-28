@@ -3,9 +3,8 @@
 #pragma once
 
 #include <malloc.h>
-#include <string>
+#include "String.h"
 #include <string.h>
-#include <string_view>
 
 class RawString
 {
@@ -17,13 +16,13 @@ public:
 	{
 	}
 
-	RawString(std::wstring_view str) :
+	RawString(UStringView str) :
 		m_String(str_alloc(str.data(), str.size()))
 	{
 	}
 
-	RawString(const std::wstring& str) :
-		RawString(std::wstring_view(str))
+	RawString(const UString& str) :
+		RawString(UStringView(str))
 	{
 	}
 
@@ -49,15 +48,15 @@ public:
 		return *this;
 	}
 
-	RawString& operator=(std::wstring_view rhs)
+	RawString& operator=(UStringView rhs)
 	{
 		assign(rhs.data(), rhs.size());
 		return *this;
 	}
 
-	RawString& operator=(const std::wstring& rhs)
+	RawString& operator=(const UString& rhs)
 	{
-		return operator=(std::wstring_view(rhs));
+		return operator=(UStringView(rhs));
 	}
 
 	RawString& operator=(const RawString& rhs)
@@ -82,7 +81,7 @@ public:
 
 	const wchar_t* c_str() const
 	{
-		return m_String ? m_String : L"";
+		return m_String ? m_String : USTR("");
 	}
 
 	bool empty() const
@@ -115,7 +114,7 @@ private:
 		if (buffer)
 		{
 			if (length) wmemcpy(buffer, str, length);
-			buffer[length] = L'\0';
+			buffer[length] = USTR('\0');
 		}
 		return buffer;
 	}
@@ -149,7 +148,7 @@ private:
 		{
 			m_String = buffer;
 			if (length) wmemcpy(m_String, str, length);
-			m_String[length] = L'\0';
+			m_String[length] = USTR('\0');
 		}
 	}
 

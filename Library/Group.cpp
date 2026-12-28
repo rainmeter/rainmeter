@@ -3,17 +3,14 @@
 #include "StdAfx.h"
 #include "Group.h"
 #include "../Common/StringParser.h"
+#include "../Common/StringUtil.h"
 
-bool ConsumeGroupSelector(std::wstring_view& name)
+bool ConsumeGroupSelector(UStringView& name)
 {
-	constexpr std::wstring_view groupSelector = L"Group=";
-	if (!name.starts_with(groupSelector)) return false;
-
-	name.remove_prefix(groupSelector.length());
-	return true;
+	return StringUtil::ConsumePrefixIgnoreCase(name, USTR("Group="));
 }
 
-void Group::InitializeGroup(const std::wstring& groups)
+void Group::InitializeGroup(const UString& groups)
 {
 	if (wcscmp(groups.c_str(), m_OldGroups.c_str()) != 0)
 	{
@@ -22,29 +19,29 @@ void Group::InitializeGroup(const std::wstring& groups)
 
 		if (!groups.empty())
 		{
-			StringParser::ForEachToken(groups, L'|', [&](std::wstring_view token)
+			StringParser::ForEachToken(groups, USTR('|'), [&](UStringView token)
 			{
-				std::wstring group(token);
+				UString group(token);
 				m_Groups.insert(CreateGroup(group));
 			});
 		}
 	}
 }
 
-bool Group::AddToGroup(const std::wstring& group)
+bool Group::AddToGroup(const UString& group)
 {
 	if (!group.empty() && m_Groups.find(VerifyGroup(group)) == m_Groups.end())
 	{
 		if (!m_OldGroups.empty())
 		{
-			m_OldGroups.append(1, L'|');
+			m_OldGroups.append(1, USTR('|'));
 		}
 
 		m_OldGroups.append(group);
 
-		StringParser::ForEachToken(group, L'|', [&](std::wstring_view token)
+		StringParser::ForEachToken(group, USTR('|'), [&](UStringView token)
 		{
-			std::wstring newGroup(token);
+			UString newGroup(token);
 			m_Groups.insert(m_Groups.end(), CreateGroup(newGroup));
 		});
 
@@ -54,7 +51,7 @@ bool Group::AddToGroup(const std::wstring& group)
 	return false;
 }
 
-bool Group::BelongsToGroup(std::wstring_view group) const
+bool Group::BelongsToGroup(UStringView group) const
 {
 	enum class MatchMode
 	{
@@ -70,10 +67,10 @@ bool Group::BelongsToGroup(std::wstring_view group) const
 	while (true)
 	{
 		WCHAR delimiter;
-		const auto token = parser.ConsumeUntilOrRest(L"&|", StringParser::SkipWhitespace, &delimiter);
+		const auto token = parser.ConsumeUntilOrRest(USTR("&|"), StringParser::SkipWhitespace, &delimiter);
 		if (delimiter)
 		{
-			const MatchMode nextMode = delimiter == L'&' ? MatchMode::All : MatchMode::Any;
+			const MatchMode nextMode = delimiter == USTR('&') ? MatchMode::All : MatchMode::Any;
 			if (mode != MatchMode::Single && mode != nextMode) return false;
 
 			mode = nextMode;
@@ -96,21 +93,21 @@ bool Group::BelongsToGroup(std::wstring_view group) const
 	}
 }
 
-std::wstring& Group::CreateGroup(std::wstring& str) const
+UString& Group::CreateGroup(UString& str) const
 {
 	_wcsupr(&str[0]);
 	return str;
 }
 
-std::wstring Group::VerifyGroup(std::wstring_view str) const
+UString Group::VerifyGroup(UStringView str) const
 {
-	std::wstring strTmp;
+	UString strTmp;
 
-	const auto pos = str.find_first_not_of(L" \t\r\n");
-	if (pos != std::wstring_view::npos)
+	const auto pos = str.find_first_not_of(USTR(" \t\r\n"));
+	if (pos != UStringView::npos)
 	{
 		// Trim white-space
-		strTmp.assign(str, pos, str.find_last_not_of(L" \t\r\n") - pos + 1);
+		strTmp.assign(str, pos, str.find_last_not_of(USTR(" \t\r\n")) - pos + 1);
 
 		CreateGroup(strTmp);
 	}

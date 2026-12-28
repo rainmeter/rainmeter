@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "../Common/Dialog.h"
 #include "resource.h"
 
@@ -25,6 +26,7 @@ public:
 
 	static void UpdateSkins(Skin* skin, bool deleted = false);
 	static void UpdateSkinDraggableCheckBox();
+	static void UpdateSkinZoom();
 	static void UpdateLayouts();
 	static void UpdateGameMode();
 
@@ -92,6 +94,7 @@ private:
 
 		void UpdateSelected(Skin* skin);
 		void Update(Skin* skin, bool deleted);
+		void UpdateZoomControls();
 		void UpdateDraggableCheckBox();
 
 		static void SelectTreeItem(HWND tree, HTREEITEM item, LPCWSTR name);
@@ -102,7 +105,8 @@ private:
 		INT_PTR OnCommand(WPARAM wParam, LPARAM lParam);
 
 	private:
-		void SetControls();
+		void UpdateCoordinateText(HWND focusedEdit = nullptr);
+		void SetControls(HWND focusedEdit = nullptr);
 		void DisableControls(bool clear = false);
 		void ReadSkin();
 		void DestroyImageList();
@@ -116,11 +120,11 @@ private:
 		static LRESULT CALLBACK DescriptionEditSubclass(HWND hwnd, UINT msg, WPARAM wParam,
 			LPARAM lParam, UINT_PTR uId, DWORD_PTR data);
 
-		static std::wstring GetTreeSelectionPath(HWND tree);
+		static UString GetTreeSelectionPath(HWND tree);
 		static int PopulateTree(HWND tree, TVINSERTSTRUCT& tvi, int index = 0);
 
-		std::wstring m_SkinFileName;
-		std::wstring m_SkinFolderPath;
+		UString m_SkinFileName;
+		UString m_SkinFolderPath;
 		Skin* m_SkinWindow;
 		bool m_HandleCommands;
 		bool m_IgnoreUpdate;

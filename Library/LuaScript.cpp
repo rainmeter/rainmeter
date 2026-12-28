@@ -24,7 +24,7 @@ LuaScript::~LuaScript()
 	Uninitialize();
 }
 
-bool LuaScript::Initialize(const std::wstring& scriptFile)
+bool LuaScript::Initialize(const UString& scriptFile)
 {
 	assert(!IsInitialized());
 
@@ -44,6 +44,7 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 	{
 		// Initialize Lua
 		m_State = luaL_newstate();
+		if (!m_State) return false;
 
 		luaL_openlibs(m_State);
 
@@ -70,7 +71,7 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 		lua_pop(L, 1);
 	}
 
-	std::wstring tmp = std::wstring(scriptFile, scriptFile.find_last_of(L'\\') + 1);
+	UString tmp = UString(scriptFile, scriptFile.find_last_of(USTR('\\')) + 1);
 	std::string file = m_Unicode ? StringUtil::NarrowUTF8(tmp) : StringUtil::Narrow(tmp);
 	file.insert(0, "@");
 
@@ -113,6 +114,7 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 		// Stack: [script, table]
 		// Put the table into the global table
 		m_Ref = luaL_ref(L, LUA_GLOBALSINDEX);
+		L.SetRef(m_Ref);
 
 		// Stack: [script]
 		lua_rawgeti(L, LUA_GLOBALSINDEX, m_Ref);
@@ -135,7 +137,6 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 		{
 			// Stack: [error]
 			LuaHelper::LogAndPopError();
-			Uninitialize();
 		}
 	}
 	else
@@ -144,6 +145,7 @@ bool LuaScript::Initialize(const std::wstring& scriptFile)
 		LuaHelper::LogAndPopError();
 	}
 
+	Uninitialize();
 	return false;
 }
 
@@ -154,6 +156,7 @@ void LuaScript::Uninitialize()
 		lua_close(m_State);
 		m_State = nullptr;
 		m_File.clear();
+		m_Ref = LUA_NOREF;
 	}
 }
 
@@ -178,7 +181,7 @@ bool LuaScript::IsFunction(const char* funcName)
 
 LuaResult LuaScript::RunFunction(const char* funcName)
 {
-	if (!IsInitialized()) return LuaResult::Fail(L"Not initialized");
+	if (!IsInitialized()) return LuaResult::Fail(USTR("Not initialized"));
 
 	auto L = GetState();
 
@@ -204,11 +207,11 @@ LuaResult LuaScript::RunFunction(const char* funcName)
 	}
 }
 
-LuaResult LuaScript::RunFunctionWithReturn(const char* funcName, int& valueType, double& numValue, std::wstring& strValue)
+LuaResult LuaScript::RunFunctionWithReturn(const char* funcName, int& valueType, double& numValue, UString& strValue)
 {
 	valueType = LUA_TNIL;
 
-	if (!IsInitialized()) return LuaResult::Fail(L"Not initialized");
+	if (!IsInitialized()) return LuaResult::Fail(USTR("Not initialized"));
 
 	auto L = GetState();
 
@@ -278,9 +281,9 @@ LuaResult LuaScript::RunFunctionWithReturn(const char* funcName, int& valueType,
 	}
 }
 
-LuaResult LuaScript::RunString(const std::wstring& str)
+LuaResult LuaScript::RunString(const UString& str)
 {
-	if (!IsInitialized()) return LuaResult::Fail(L"Not initialized");
+	if (!IsInitialized()) return LuaResult::Fail(USTR("Not initialized"));
 
 	auto L = GetState();
 
@@ -315,7 +318,7 @@ LuaResult LuaScript::RunString(const std::wstring& str)
 	return LuaResult::Success();
 }
 
-bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<std::wstring_view>& args, std::wstring& strValue)
+bool LuaScript::RunCustomFunction(UStringView funcName, const std::vector<UStringView>& args, UString& strValue)
 {
 	if (!IsInitialized()) return false;
 
@@ -326,15 +329,15 @@ bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<
 		StringUtil::Narrow(funcName.data(), (int)funcName.length());
 	if (!IsFunction(nFuncName.c_str()))
 	{
-		strValue = L"Not a valid function name: \"";
+		strValue = USTR("Not a valid function name: \"");
 		strValue.append(funcName.data(), funcName.length());
-		strValue += L'"';
+		strValue += USTR('"');
 		return false;
 	}
 
 	if (lua_checkstack(L, (int)args.size() + 2) == FALSE)
 	{
-		strValue = L"Lua: Could not increase the stack size";
+		strValue = USTR("Lua: Could not increase the stack size");
 		return false;
 	}
 
@@ -349,7 +352,7 @@ bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<
 	for (const auto& arg : args)
 	{
 		StringParser value(arg);
-		if (arg.size() > 1 && (arg.front() == L'\"' || arg.front() == L'\''))
+		if (arg.size() > 1 && (arg.front() == USTR('\"') || arg.front() == USTR('\'')))
 		{
 			const auto str = StringUtil::StripLeadingAndTrailingQuotes(arg, true);
 			const std::string nArg = m_Unicode ?
@@ -358,33 +361,33 @@ bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<
 
 			lua_pushlstring(L, nArg.c_str(), nArg.size());
 		}
-		else if (value.ConsumeRest(L"true"))
+		else if (value.ConsumeRest(USTR("true")))
 		{
 			lua_pushboolean(L, 1);
 		}
-		else if (value.ConsumeRest(L"false"))
+		else if (value.ConsumeRest(USTR("false")))
 		{
 			lua_pushboolean(L, 0);
 		}
-		else if (value.ConsumeRest(L"nil"))
+		else if (value.ConsumeRest(USTR("nil")))
 		{
 			lua_pushnil(L);
 		}
 		else
 		{
 			double num = 0.0;
-			if (!arg.empty() && arg.front() == L'(')
+			if (!arg.empty() && arg.front() == USTR('('))
 			{
 				// CheckedParse needs a null terminated formula.
-				const std::wstring formula(arg);
+				const UString formula(arg);
 				const WCHAR* errMsg = m_MathParser.CheckedParse(formula.c_str(), &num);
 				if (errMsg)
 				{
-					strValue = L"Formula: ";
+					strValue = USTR("Formula: ");
 					strValue += errMsg;
-					strValue += L" in parameter: \"";
+					strValue += USTR(" in parameter: \"");
 					strValue.append(arg);
-					strValue += L'"';
+					strValue += USTR('"');
 
 					// Stack: [table, function, args...]
 					lua_pop(L, 2 + numArgs);
@@ -418,13 +421,13 @@ bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<
 		{
 			double val = lua_tonumber(L, -1);
 			WCHAR buffer[128];
-			int bufferLen = _snwprintf_s(buffer, _TRUNCATE, L"%.5f", val);
+			int bufferLen = _snwprintf_s(buffer, _TRUNCATE, USTR("%.5f"), val);
 			Measure::RemoveTrailingZero(buffer, bufferLen);
 			strValue = buffer;
 		}
 		else if (type == LUA_TBOOLEAN)
 		{
-			strValue = (lua_toboolean(L, -1) == 0) ? L"0" : L"1";
+			strValue = (lua_toboolean(L, -1) == 0) ? USTR("0") : USTR("1");
 		}
 		else if (type == LUA_TSTRING)
 		{
@@ -435,20 +438,20 @@ bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<
 		}
 		else if (type == LUA_TNONE || type == LUA_TNIL)
 		{
-			strValue = L"Return type in function \"";
+			strValue = USTR("Return type in function \"");
 			strValue += funcName;
-			strValue += L"\" not found or is nil";
+			strValue += USTR("\" not found or is nil");
 			result = false;
 		}
 		else
 		{
 			const char* t = lua_typename(L, type);
-			strValue = L"Invalid return type in function \"";
+			strValue = USTR("Invalid return type in function \"");
 			strValue += funcName;
-			strValue += L"\" (";
+			strValue += USTR("\" (");
 			strValue += m_Unicode ?
 				StringUtil::WidenUTF8(t) : StringUtil::Widen(t);
-			strValue += L")";
+			strValue += USTR(")");
 			result = false;
 		}
 
@@ -462,7 +465,7 @@ bool LuaScript::RunCustomFunction(std::wstring_view funcName, const std::vector<
 	return result;
 }
 
-bool LuaScript::GetLuaVariable(std::wstring_view varName, std::wstring& strValue)
+bool LuaScript::GetLuaVariable(UStringView varName, UString& strValue)
 {
 	if (!IsInitialized()) return false;
 
@@ -486,13 +489,13 @@ bool LuaScript::GetLuaVariable(std::wstring_view varName, std::wstring& strValue
 	{
 		double val = lua_tonumber(L, -1);
 		WCHAR buffer[128];
-		int bufferLen = _snwprintf_s(buffer, _TRUNCATE, L"%.5f", val);
+		int bufferLen = _snwprintf_s(buffer, _TRUNCATE, USTR("%.5f"), val);
 		Measure::RemoveTrailingZero(buffer, bufferLen);
 		strValue = buffer;
 	}
 	else if (type == LUA_TBOOLEAN)
 	{
-		strValue = (lua_toboolean(L, -1) == 0) ? L"0" : L"1";
+		strValue = (lua_toboolean(L, -1) == 0) ? USTR("0") : USTR("1");
 	}
 	else if (type == LUA_TSTRING)
 	{
@@ -503,18 +506,18 @@ bool LuaScript::GetLuaVariable(std::wstring_view varName, std::wstring& strValue
 	}
 	else if (type == LUA_TNONE || type == LUA_TNIL)
 	{
-		strValue = L"Variable \"";
+		strValue = USTR("Variable \"");
 		strValue += varName;
-		strValue += L"\" not found or is nil";
+		strValue += USTR("\" not found or is nil");
 		result = false;
 	}
 	else
 	{
 		const char* t = lua_typename(L, type);
-		strValue = L"Invalid variable type (";
+		strValue = USTR("Invalid variable type (");
 		strValue += m_Unicode ?
 			StringUtil::WidenUTF8(t) : StringUtil::Widen(t);
-		strValue += L")";
+		strValue += USTR(")");
 		result = false;
 	}
 

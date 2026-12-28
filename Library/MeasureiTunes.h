@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 enum COMMAND_TYPE : int;
@@ -17,8 +18,8 @@ public:
 
 	UINT GetTypeID() override { return TypeID<MeasureiTunes>(); }
 
-	std::optional<std::wstring_view> GetStringValue() override;
-	void Command(const std::wstring& command) override;
+	std::optional<UStringView> GetStringValue() override;
+	void Command(const UString& command) override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
@@ -26,8 +27,8 @@ protected:
 
 private:
 	COMMAND_TYPE m_Command;
-	std::wstring m_BaseDir;
-	std::wstring m_DefaultTrackArtworkPath;
-	std::wstring m_CurrentTrackArtworkPath;
-	std::wstring m_StringValue;
+	UString m_BaseDir;
+	UString m_DefaultTrackArtworkPath;
+	UString m_CurrentTrackArtworkPath;
+	UString m_StringValue;
 };

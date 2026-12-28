@@ -4,8 +4,7 @@
 
 #include <Windows.h>
 #include <optional>
-#include <string>
-#include <string_view>
+#include "../Common/String.h"
 #include <vector>
 #include <tuple>
 #include <type_traits>
@@ -145,9 +144,9 @@ enum class BangTarget : BYTE
 	Skin
 };
 
-using MeterBangFunc = void (*)(Meter* meter, std::vector<std::wstring>& args, Skin* skin);
-using MeasureBangFunc = void (*)(Measure* measure, std::vector<std::wstring>& args, Skin* skin);
-using SkinBangFunc = void (*)(std::vector<std::wstring>& args, Skin* skin);
+using MeterBangFunc = void (*)(Meter* meter, std::vector<UString>& args, Skin* skin);
+using MeasureBangFunc = void (*)(Measure* measure, std::vector<UString>& args, Skin* skin);
+using SkinBangFunc = void (*)(std::vector<UString>& args, Skin* skin);
 
 struct BangNumber
 {
@@ -166,17 +165,17 @@ class CommandHandler
 {
 public:
 	void ExecuteCommand(const WCHAR* command, Skin* skin, bool multi = true);
-	void ExecuteBang(std::wstring_view name, std::vector<std::wstring>& args, Skin* skin, BangTarget target = BangTarget::Default);
+	void ExecuteBang(UStringView name, std::vector<UString>& args, Skin* skin, BangTarget target = BangTarget::Default);
 
-	static void RunCommand(std::wstring command);
-	static void RunFile(const std::wstring& file, const std::wstring& args = {});
+	static void RunCommand(UString command);
+	static void RunFile(const UString& file, const UString& args = {});
 
-	static std::vector<std::wstring> ParseString(const WCHAR* str, ConfigParser* parser = nullptr);
+	static std::vector<UString> ParseString(const WCHAR* str, ConfigParser* parser = nullptr);
 
 	// A leading sign selects relative mode only when allowed. Parenthesized signs are part of the formula.
-	static std::optional<BangNumber> ParseBangNumber(const ConfigParser& parser, std::wstring_view argument, bool allowRelative = false);
-	static std::optional<BangInteger> ParseBangInteger(const ConfigParser& parser, std::wstring_view argument, bool allowRelative = false);
-	static std::optional<UINT> ParseBangUInt(const ConfigParser& parser, std::wstring_view argument);
+	static std::optional<BangNumber> ParseBangNumber(const ConfigParser& parser, UStringView argument, bool allowRelative = false);
+	static std::optional<BangInteger> ParseBangInteger(const ConfigParser& parser, UStringView argument, bool allowRelative = false);
+	static std::optional<UINT> ParseBangUInt(const ConfigParser& parser, UStringView argument);
 
 	static void RegisterMeterBang(UINT typeId, const WCHAR* name, uint8_t argCount, MeterBangFunc handlerFunc);
 	static void RegisterMeasureBang(UINT typeId, const WCHAR* name, uint8_t argCount, MeasureBangFunc handlerFunc);
@@ -185,7 +184,7 @@ public:
 	template<typename T, auto Handler>
 	static void RegisterMeterBang(UINT typeId, const WCHAR* name)
 	{
-		RegisterMeterBang(typeId, name, GetBangArgumentCount(Handler), [](Meter* meter, std::vector<std::wstring>& args, Skin* skin)
+		RegisterMeterBang(typeId, name, GetBangArgumentCount(Handler), [](Meter* meter, std::vector<UString>& args, Skin* skin)
 		{
 			InvokeBang((T*)meter, args, skin, Handler);
 		});
@@ -194,7 +193,7 @@ public:
 	template<typename T, auto Handler>
 	static void RegisterMeasureBang(UINT typeId, const WCHAR* name)
 	{
-		RegisterMeasureBang(typeId, name, GetBangArgumentCount(Handler), [](Measure* measure, std::vector<std::wstring>& args, Skin* skin)
+		RegisterMeasureBang(typeId, name, GetBangArgumentCount(Handler), [](Measure* measure, std::vector<UString>& args, Skin* skin)
 		{
 			InvokeBang((T*)measure, args, skin, Handler);
 		});
@@ -205,7 +204,7 @@ public:
 	template<auto Handler>
 	static void RegisterSkinBang(const WCHAR* name)
 	{
-		RegisterSkinBang(name, GetBangArgumentCount(Handler), [](std::vector<std::wstring>& args, Skin* skin)
+		RegisterSkinBang(name, GetBangArgumentCount(Handler), [](std::vector<UString>& args, Skin* skin)
 		{
 			InvokeBang(skin, args, skin, Handler);
 		});
@@ -213,8 +212,8 @@ public:
 
 private:
 	static const ConfigParser& GetBangParser(Skin* skin);
-	static void ReportInvalidBangArgument(Section* section, size_t index, const std::wstring& argument);
-	static void ReportInvalidBangArgument(Skin* skin, size_t index, const std::wstring& argument);
+	static void ReportInvalidBangArgument(Section* section, size_t index, const UString& argument);
+	static void ReportInvalidBangArgument(Skin* skin, size_t index, const UString& argument);
 
 	template<typename T, typename... Args>
 	static constexpr uint8_t GetBangArgumentCount(void (T::*handler)(Args...))
@@ -224,7 +223,7 @@ private:
 	}
 
 	template<typename T>
-	static std::optional<T> ParseBangArgument(Skin* skin, const std::wstring& argument)
+	static std::optional<T> ParseBangArgument(Skin* skin, const UString& argument)
 	{
 		static_assert(std::is_same_v<T, const WCHAR*> || std::is_same_v<T, int> || std::is_same_v<T, UINT> || std::is_same_v<T, double> || std::is_same_v<T, BangInteger> || std::is_same_v<T, BangNumber>, "Unsupported bang argument type");
 		if constexpr (std::is_same_v<T, const WCHAR*>)
@@ -266,13 +265,13 @@ private:
 	}
 
 	template<typename SectionType, typename T, typename... Args>
-	static void InvokeBang(SectionType* section, std::vector<std::wstring>& args, Skin* skin, void (T::*handler)(Args...))
+	static void InvokeBang(SectionType* section, std::vector<UString>& args, Skin* skin, void (T::*handler)(Args...))
 	{
 		InvokeBang(section, args, skin, handler, std::index_sequence_for<Args...>{});
 	}
 
 	template<typename SectionType, typename T, typename... Args, size_t... Indices>
-	static void InvokeBang(SectionType* section, std::vector<std::wstring>& args, Skin* skin, void (T::*handler)(Args...), std::index_sequence<Indices...>)
+	static void InvokeBang(SectionType* section, std::vector<UString>& args, Skin* skin, void (T::*handler)(Args...), std::index_sequence<Indices...>)
 	{
 		const std::tuple<std::optional<Args>...> parsed{ ParseBangArgument<Args>(skin, args[Indices])... };
 		if ((std::get<Indices>(parsed).has_value() && ...))

@@ -3,14 +3,15 @@
 #include "StdAfx.h"
 #include "MeasurePhysicalMemory.h"
 #include "ConfigParser.h"
+#include "../Common/HardwareUtil.h"
 
 MeasurePhysicalMemory::MeasurePhysicalMemory(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_Total(false)
 {
-	MEMORYSTATUSEX stat;
-	stat.dwLength = sizeof(MEMORYSTATUSEX);
-	GlobalMemoryStatusEx(&stat);
-	m_MaxValue = (double)(__int64)stat.ullTotalPhys;
+	if (const auto memory = HardwareUtil::GetMemorySnapshot())
+	{
+		m_MaxValue = (double)memory->physical.total;
+	}
 }
 
 MeasurePhysicalMemory::~MeasurePhysicalMemory()
@@ -19,13 +20,10 @@ MeasurePhysicalMemory::~MeasurePhysicalMemory()
 
 void MeasurePhysicalMemory::UpdateValue()
 {
-	if (!m_Total)
+	if (const auto memory = HardwareUtil::GetMemorySnapshot())
 	{
-		MEMORYSTATUSEX stat;
-		stat.dwLength = sizeof(MEMORYSTATUSEX);
-		GlobalMemoryStatusEx(&stat);
-
-		m_Value = (double)(__int64)(stat.ullTotalPhys - stat.ullAvailPhys);
+		m_MaxValue = (double)memory->physical.total;
+		m_Value = m_Total ? m_MaxValue : (double)memory->physical.used;
 	}
 }
 

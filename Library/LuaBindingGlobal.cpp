@@ -51,7 +51,7 @@ static int Dofile(lua_State* L)
 {
 	const auto currentRef = LuaStateScope::GetCurrent()->GetRef();
 	const char* fname = luaL_optstring(L, 1, NULL);
-	std::wstring path = LuaStateScope::GetCurrent()->IsUnicode() ? StringUtil::WidenUTF8(fname) : StringUtil::Widen(fname);
+	UString path = LuaStateScope::GetCurrent()->IsUnicode() ? StringUtil::WidenUTF8(fname) : StringUtil::Widen(fname);
 
 	int n = lua_gettop(L);
 
@@ -59,7 +59,7 @@ static int Dofile(lua_State* L)
 	auto fileData = FileUtil::ReadFullFile(path, &fileSize);
 	if (!fileData)
 	{
-		LogErrorF(L"Script: Unable to open the file: %s", path.c_str());
+		LogErrorF(USTR("Script: Unable to open the file: %s"), path.c_str());
 		return 0;
 	}
 
@@ -67,7 +67,7 @@ static int Dofile(lua_State* L)
 	const auto encoding = FileUtil::GetEncoding(fileData.get(), fileSize);
 	const bool unicode = encoding != FileUtil::Encoding::ANSI;
 
-	std::wstring tmp = std::wstring(path, path.find_last_of(L'\\') + 1);
+	UString tmp = UString(path, path.find_last_of(USTR('\\')) + 1);
 	std::string file = unicode ? StringUtil::NarrowUTF8(tmp) : StringUtil::Narrow(tmp);
 	file.insert(0, "@");
 
@@ -86,11 +86,15 @@ static int Dofile(lua_State* L)
 
 	if (scriptLoaded)
 	{
-		LuaStateScope script(L, unicode, currentRef);
-		lua_rawgeti(L, LUA_GLOBALSINDEX, script.GetRef());
-		lua_setfenv(L, -2);
+		int result;
+		{
+			LuaStateScope script(L, unicode, currentRef);
+			lua_rawgeti(L, LUA_GLOBALSINDEX, script.GetRef());
+			lua_setfenv(L, -2);
 
-		lua_call(L, 0, -1);
+			result = lua_pcall(L, 0, LUA_MULTRET, 0);
+		}
+		if (result != 0) return lua_error(L);
 		return lua_gettop(L) - n;
 	}
 	else

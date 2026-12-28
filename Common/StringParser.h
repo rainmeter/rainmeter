@@ -4,7 +4,7 @@
 
 #include <Windows.h>
 #include <optional>
-#include <string>
+#include "String.h"
 #include <vector>
 
 class MathParser;
@@ -33,13 +33,13 @@ public:
 		SkipQuoted = 1 << 3
 	};
 
-	explicit StringParser(std::wstring_view str);
+	explicit StringParser(UStringView str);
 	explicit StringParser(const WCHAR* str, int length = -1);
 
 	// Splits |str| on |delimiter| and calls |func| with a view of each non-empty token, trimmed
 	// as per |option|.
 	template <typename Func>
-	static void ForEachToken(std::wstring_view str, WCHAR delimiter, Func&& func, Option option = SkipWhitespace)
+	static void ForEachToken(UStringView str, WCHAR delimiter, Func&& func, Option option = SkipWhitespace)
 	{
 		StringParser parser(str);
 		while (!parser.IsConsumed())
@@ -53,7 +53,7 @@ public:
 
 	// Like ForEachToken, but collects the non-empty tokens into |out| instead of calling back.
 	// |out| is cleared first.
-	static void Split(std::wstring_view str, WCHAR delimiter, std::vector<std::wstring>& out, Option option = SkipWhitespace);
+	static void Split(UStringView str, WCHAR delimiter, std::vector<UString>& out, Option option = SkipWhitespace);
 
 	template <size_t N>
 	bool Consume(const WCHAR (&str)[N], Option option = None)
@@ -84,28 +84,28 @@ public:
 	// consuming anything, if the range does not contain |ch|.
 	bool ConsumeSuffixFromLast(WCHAR ch);
 
-	bool Consume(const std::wstring& str, Option option = None) { return Consume(str.c_str(), str.length(), option); }
-	bool ConsumeRest(const std::wstring& str, Option option = None) { return ConsumeRest(str.c_str(), str.length(), option); }
-	bool ConsumeSuffix(const std::wstring& str) { return ConsumeSuffix(str.c_str(), str.length()); }
+	bool Consume(const UString& str, Option option = None) { return Consume(str.c_str(), str.length(), option); }
+	bool ConsumeRest(const UString& str, Option option = None) { return ConsumeRest(str.c_str(), str.length(), option); }
+	bool ConsumeSuffix(const UString& str) { return ConsumeSuffix(str.c_str(), str.length()); }
 
 	bool Consume(WCHAR ch, Option option = None);
 	bool ConsumeRest(WCHAR ch, Option option = None);
 
 	// Returns the value before the delimiter, or an empty view if the range contains no delimiter.
 	// The delimiter and, when no delimiter is found, the rest of the range are consumed.
-	std::wstring_view ConsumeUntil(WCHAR delimiter, Option option = None);
-	std::wstring_view ConsumeUntil(std::wstring_view delimiters, Option option = None, WCHAR* matchedDelimiter = nullptr);
+	UStringView ConsumeUntil(WCHAR delimiter, Option option = None);
+	UStringView ConsumeUntil(UStringView delimiters, Option option = None, WCHAR* matchedDelimiter = nullptr);
 
 	// Returns the value before the last delimiter preceding |stop|. Searches the entire remaining
 	// range if |stop| is not present. The behavior on a missing delimiter matches ConsumeUntil.
-	std::wstring_view ConsumeUntilLast(WCHAR delimiter, WCHAR stop);
+	UStringView ConsumeUntilLast(WCHAR delimiter, WCHAR stop);
 
 	// Like ConsumeUntil, but returns the rest of the range if it contains no delimiter. Intended
 	// for tokenizing a delimited list until IsConsumed.
-	std::wstring_view ConsumeUntilOrRest(WCHAR delimiter, Option option = None);
-	std::wstring_view ConsumeUntilOrRest(std::wstring_view delimiters, Option option = None, WCHAR* matchedDelimiter = nullptr);
+	UStringView ConsumeUntilOrRest(WCHAR delimiter, Option option = None);
+	UStringView ConsumeUntilOrRest(UStringView delimiters, Option option = None, WCHAR* matchedDelimiter = nullptr);
 
-	std::wstring_view ConsumeRest(Option option = None);
+	UStringView ConsumeRest(Option option = None);
 
 	std::optional<double> ConsumeDouble(Option option = None);
 	std::optional<double> ConsumeRestDouble(Option option = None);
@@ -131,12 +131,12 @@ public:
 	bool IsConsumed() const { return m_Current >= m_End; }
 
 	// Returns the unconsumed part of the range without consuming it.
-	std::wstring_view Remaining() const { return std::wstring_view(m_Current, m_End - m_Current); }
+	UStringView Remaining() const { return UStringView(m_Current, m_End - m_Current); }
 
 private:
 	// Advances to the next delimiter, or to the end of the range if there is none. Returns the
 	// start of the value.
-	const WCHAR* ScanToDelimiter(std::wstring_view delimiters, Option option);
+	const WCHAR* ScanToDelimiter(UStringView delimiters, Option option);
 
 	const WCHAR* m_Current;
 	const WCHAR* m_End;

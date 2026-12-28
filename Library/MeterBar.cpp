@@ -8,8 +8,8 @@
 #include "../Common/Gfx/Canvas.h"
 
 MeterBar::MeterBar(Skin* skin, const WCHAR* name) : Meter(skin, name),
-	m_Image(L"BarImage", nullptr, false, skin),
-	m_Color(D2D1::ColorF(D2D1::ColorF::Green)),
+	m_Image(USTR("BarImage"), nullptr, false, skin),
+	m_Color(Gfx::Color(Gfx::Color::Green)),
 	m_Orientation(VERTICAL),
 	m_Value(),
 	m_Border(),
@@ -56,13 +56,13 @@ void MeterBar::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	auto& parser = m_Skin->GetParser();
 	// Store the current values so we know if the image needs to be updated
-	std::wstring oldImageName = m_ImageName;
+	UString oldImageName = m_ImageName;
 
 	Meter::ReadOptions(reader);
 
-	m_Color = reader.ReadColor<"BarColor">(D2D1::ColorF(D2D1::ColorF::Green));
+	m_Color = reader.ReadColor<"BarColor">(Gfx::Color(Gfx::Color::Green));
 
-	reader.ReadString<"BarImage">(m_ImageName, L"");
+	reader.ReadString<"BarImage">(m_ImageName, USTR(""));
 	if (!m_ImageName.empty())
 	{
 		// Read tinting options
@@ -75,8 +75,8 @@ void MeterBar::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<ORIENTATION> s_Orientations[] =
 	{
-		{ L"VERTICAL", VERTICAL },
-		{ L"HORIZONTAL", HORIZONTAL },
+		{ USTR("VERTICAL"), VERTICAL },
+		{ USTR("HORIZONTAL"), HORIZONTAL },
 	};
 	m_Orientation = reader.ReadEnum<"BarOrientation">(VERTICAL, s_Orientations);
 
@@ -100,7 +100,7 @@ bool MeterBar::Draw(Gfx::Canvas& canvas)
 {
 	if (!Meter::Draw(canvas)) return false;
 
-	const D2D1_RECT_F rect = GetMeterRectPadding();
+	const Gfx::Rect rect = GetMeterRectPadding();
 	const FLOAT width = rect.right - rect.left;
 	const FLOAT height = rect.bottom - rect.top;
 	const FLOAT border = (FLOAT)m_Border;

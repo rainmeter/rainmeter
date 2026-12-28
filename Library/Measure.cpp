@@ -73,7 +73,7 @@ static const double g_TblScale[2][4] = {
 	}
 };
 
-Measure::Substitute::Substitute(std::wstring pattern, std::wstring replacement) :
+Measure::Substitute::Substitute(UString pattern, UString replacement) :
 	pattern(std::move(pattern)),
 	replacement(std::move(replacement))
 {
@@ -83,13 +83,13 @@ Measure::Substitute::~Substitute() = default;
 Measure::Substitute::Substitute(Substitute&&) noexcept = default;
 Measure::Substitute& Measure::Substitute::operator=(Substitute&&) noexcept = default;
 
-static int FormatValue(WCHAR* buffer, size_t size, double value, int decimals, std::wstring_view suffix = {})
+static int FormatValue(WCHAR* buffer, size_t size, double value, int decimals, UStringView suffix = {})
 {
 	if (size == 0) return 0;
 
-	const auto result = fmt::format_to_n(buffer, size - 1, L"{:.{}f}{}", value, decimals, suffix);
+	const auto result = fmt::format_to_n(buffer, size - 1, USTR("{:.{}f}{}"), value, decimals, suffix);
 	const size_t length = std::min(result.size, size - 1);
-	buffer[length] = L'\0';
+	buffer[length] = USTR('\0');
 	return (int)length;
 }
 
@@ -165,12 +165,12 @@ void Measure::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	m_RegExpSubstitute = reader.ReadBool<"RegExpSubstitute">(false);
-	std::wstring subs = reader.ReadString<"Substitute">(L"");
+	UString subs = reader.ReadString<"Substitute">(USTR(""));
 	if (!subs.empty())
 	{
 		if (!ParseSubstitute(subs))
 		{
-			LogErrorF(this, L"Measure: Invalid Substitute=%s", subs.c_str());
+			LogErrorF(this, USTR("Measure: Invalid Substitute=%s"), subs.c_str());
 		}
 	}
 
@@ -185,13 +185,13 @@ void Measure::ReadOptions(ConfigParser::OptionReader& reader)
 // skin files.
 LocaleUtil::NumberFormat Measure::ReadNumberFormatOption(ConfigParser::OptionReader& reader)
 {
-	const std::wstring& option = reader.ReadString<"NumberConversionFormat">(L"");
+	const UString& option = reader.ReadString<"NumberConversionFormat">(USTR(""));
 
-	if (_wcsicmp(option.c_str(), L"Locale") == 0) return LocaleUtil::NumberFormat::Locale;
+	if (_wcsicmp(option.c_str(), USTR("Locale")) == 0) return LocaleUtil::NumberFormat::Locale;
 
-	if (!option.empty() && _wcsicmp(option.c_str(), L"Default") != 0)
+	if (!option.empty() && _wcsicmp(option.c_str(), USTR("Default")) != 0)
 	{
-		LogErrorF(this, L"Measure: Invalid NumberConversionFormat=%s", option.c_str());
+		LogErrorF(this, USTR("Measure: Invalid NumberConversionFormat=%s"), option.c_str());
 	}
 
 	return LocaleUtil::NumberFormat::Default;
@@ -202,7 +202,7 @@ void Measure::Disable()
 	m_Disabled = true;
 
 	// Change the option as well to avoid reset in ReadOptions().
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Disabled">(), L"1");
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Disabled">(), USTR("1"));
 }
 
 void Measure::Enable()
@@ -210,7 +210,7 @@ void Measure::Enable()
 	m_Disabled = false;
 
 	// Change the option as well to avoid reset in ReadOptions().
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Disabled">(), L"0");
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Disabled">(), USTR("0"));
 }
 
 void Measure::Pause()
@@ -218,7 +218,7 @@ void Measure::Pause()
 	m_Paused = true;
 
 	// Change the option as well to avoid reset in ReadOptions().
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Paused">(), L"1");
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Paused">(), USTR("1"));
 }
 
 void Measure::Unpause()
@@ -226,17 +226,17 @@ void Measure::Unpause()
 	m_Paused = false;
 
 	// Change the option as well to avoid reset in ReadOptions().
-	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Paused">(), L"0");
+	m_Skin->GetParser().SetValue(m_ID, IniNameRegistry::InternOption<"Paused">(), USTR("0"));
 }
 
 // Substitutes text using a straight find and replace method
-void Measure::MakePlainSubstitute(std::wstring& str, const std::wstring& pattern, const std::wstring& replacement)
+void Measure::MakePlainSubstitute(UString& str, const UString& pattern, const UString& replacement)
 {
 	size_t start = 0;
 	while (true)
 	{
 		const size_t pos = str.find(pattern, start);
-		if (pos == std::wstring::npos) break;
+		if (pos == UString::npos) break;
 
 		str.replace(pos, pattern.length(), replacement);
 		start = pos + replacement.length();
@@ -244,9 +244,9 @@ void Measure::MakePlainSubstitute(std::wstring& str, const std::wstring& pattern
 }
 
 // Substitutes part of the text
-std::wstring_view Measure::CheckSubstitute(std::wstring_view buffer)
+UStringView Measure::CheckSubstitute(UStringView buffer)
 {
-	static std::wstring str;
+	static UString str;
 
 	if (m_Substitute.empty())
 	{
@@ -292,7 +292,7 @@ std::wstring_view Measure::CheckSubstitute(std::wstring_view buffer)
 						break;
 					}
 
-					std::wstring result = substitute.replacement;
+					UString result = substitute.replacement;
 
 					if (rc > 1)
 					{
@@ -305,7 +305,7 @@ std::wstring_view Measure::CheckSubstitute(std::wstring_view buffer)
 							if (newStart < 0 || inLength < 1) continue;
 
 							WCHAR tmpName[64];
-							size_t cutLength = _snwprintf_s(tmpName, _TRUNCATE, L"\\%i", j);
+							size_t cutLength = _snwprintf_s(tmpName, _TRUNCATE, USTR("\\%i"), j);
 							size_t start = 0, pos;
 							do
 							{
@@ -335,17 +335,17 @@ std::wstring_view Measure::CheckSubstitute(std::wstring_view buffer)
 
 // Reads the buffer for "Name":"Value"-pairs separated with comma and
 // fills the map with the parsed data.
-bool Measure::ParseSubstitute(std::wstring_view buffer)
+bool Measure::ParseSubstitute(UStringView buffer)
 {
 	if (buffer.empty()) return true;
 
-	auto isQuote = [](WCHAR ch) { return ch == L'"' || ch == L'\''; };
-	auto unquote = [isQuote](std::wstring_view value, bool missingClosingQuote = false) -> std::optional<std::wstring_view>
+	auto isQuote = [](WCHAR ch) { return ch == USTR('"') || ch == USTR('\''); };
+	auto unquote = [isQuote](UStringView value, bool missingClosingQuote = false) -> std::optional<UStringView>
 	{
 		if (missingClosingQuote)
 		{
 			if (value.empty()) return value;
-			if (value.front() != L'"') return std::nullopt;
+			if (value.front() != USTR('"')) return std::nullopt;
 			return value.substr(1);
 		}
 
@@ -360,22 +360,22 @@ bool Measure::ParseSubstitute(std::wstring_view buffer)
 	};
 
 	const bool hasOuterQuotes =
-		(buffer.front() == L'"' && buffer.back() == L'\'') ||
-		(buffer.front() == L'\'' && buffer.back() == L'"');
+		(buffer.front() == USTR('"') && buffer.back() == USTR('\'')) ||
+		(buffer.front() == USTR('\'') && buffer.back() == USTR('"'));
 	const bool quotesStripped = !hasOuterQuotes;
-	std::optional<std::wstring_view> patternValue;
+	std::optional<UStringView> patternValue;
 	if (quotesStripped)
 	{
 		// The INI parser removed the opening quote. Find its closing quote and the pair separator.
-		const size_t closingQuote = buffer.find(L'"');
-		if (closingQuote == std::wstring_view::npos || closingQuote + 1 >= buffer.length()) return false;
+		const size_t closingQuote = buffer.find(USTR('"'));
+		if (closingQuote == UStringView::npos || closingQuote + 1 >= buffer.length()) return false;
 		patternValue = buffer.substr(0, closingQuote);
-		if (buffer[closingQuote + 1] == L':')
+		if (buffer[closingQuote + 1] == USTR(':'))
 		{
 			buffer.remove_prefix(closingQuote + 2);
 		}
 		else if (closingQuote + 3 < buffer.length() &&
-			buffer[closingQuote + 1] == L'"' && buffer[closingQuote + 2] == L':' && buffer[closingQuote + 3] == L'"')
+			buffer[closingQuote + 1] == USTR('"') && buffer[closingQuote + 2] == USTR(':') && buffer[closingQuote + 3] == USTR('"'))
 		{
 			buffer.remove_prefix(closingQuote + 4);
 		}
@@ -391,13 +391,13 @@ bool Measure::ParseSubstitute(std::wstring_view buffer)
 	{
 		if (!patternValue)
 		{
-			const std::wstring_view patternToken = parser.ConsumeUntil(L':', options);
+			const UStringView patternToken = parser.ConsumeUntil(USTR(':'), options);
 			if (patternToken.empty()) return false;
 			patternValue = unquote(patternToken);
 		}
 
-		std::wstring_view replacementToken = parser.Remaining();
-		const std::wstring_view parsedReplacementToken = parser.ConsumeUntilOrRest(L',', options);
+		UStringView replacementToken = parser.Remaining();
+		const UStringView parsedReplacementToken = parser.ConsumeUntilOrRest(USTR(','), options);
 		const bool missingClosingQuote = quotesStripped && parser.IsConsumed();
 		if (!missingClosingQuote)
 		{
@@ -412,13 +412,13 @@ bool Measure::ParseSubstitute(std::wstring_view buffer)
 
 		if (*patternValue != *replacementValue)
 		{
-			std::wstring pattern(*patternValue);
+			UString pattern(*patternValue);
 			if (m_RegExpSubstitute && pattern.empty())
 			{
-				pattern = L"^$";
+				pattern = USTR("^$");
 			}
 
-			Substitute& substitute = m_Substitute.emplace_back(std::move(pattern), std::wstring(*replacementValue));
+			Substitute& substitute = m_Substitute.emplace_back(std::move(pattern), UString(*replacementValue));
 			if (m_RegExpSubstitute)
 			{
 				const char* error;
@@ -426,7 +426,7 @@ bool Measure::ParseSubstitute(std::wstring_view buffer)
 				if (!*substitute.regexp)
 				{
 					substitute.regexp.reset();
-					LogNoticeF(this, L"Substitute: %S", error);
+					LogNoticeF(this, USTR("Substitute: %S"), error);
 				}
 			}
 		}
@@ -553,14 +553,14 @@ double Measure::GetValueRange()
 
 // Base implementation. Derivied classes can provide an alternative implementation if they have a
 // string value that is not based on m_Value.
-std::optional<std::wstring_view> Measure::GetStringValue()
+std::optional<UStringView> Measure::GetStringValue()
 {
 	return std::nullopt;
 }
 
-std::wstring_view Measure::GetStringOrFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual)
+UStringView Measure::GetStringOrFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual)
 {
-	const std::optional<std::wstring_view> stringValue = GetStringValue();
+	const std::optional<UStringView> stringValue = GetStringValue();
 	if (stringValue) return *stringValue;
 	return GetFormattedValue(autoScale, scale, decimals, percentual);
 }
@@ -572,7 +572,7 @@ std::wstring_view Measure::GetStringOrFormattedValue(AUTOSCALE autoScale, double
 // scale      The scale to use if autoScale is false.
 // decimals   Number of decimals used in the value. If -1, removes ".00000" for dynamic variables.
 // percentual Return the value as % from the maximum value.
-std::wstring_view Measure::GetFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual)
+UStringView Measure::GetFormattedValue(AUTOSCALE autoScale, double scale, int decimals, bool percentual)
 {
 	static WCHAR buffer[128];
 
@@ -605,7 +605,7 @@ std::wstring_view Measure::GetFormattedValue(AUTOSCALE autoScale, double scale, 
 void Measure::GetScaledValue(AUTOSCALE autoScale, int decimals, double theValue, WCHAR* buffer, size_t sizeInWords)
 {
 	double value = 0;
-	std::wstring_view suffix;
+	UStringView suffix;
 
 	const double* tblScale =
 		g_TblScale[(autoScale == AUTOSCALE_1000 || autoScale == AUTOSCALE_1000K) ? AUTOSCALE_INDEX_1000 : AUTOSCALE_INDEX_1024];
@@ -613,27 +613,27 @@ void Measure::GetScaledValue(AUTOSCALE autoScale, int decimals, double theValue,
 	if (theValue >= tblScale[0])
 	{
 		value = theValue / tblScale[0];
-		suffix = L" T";
+		suffix = USTR(" T");
 	}
 	else if (theValue >= tblScale[1])
 	{
 		value = theValue / tblScale[1];
-		suffix = L" G";
+		suffix = USTR(" G");
 	}
 	else if (theValue >= tblScale[2])
 	{
 		value = theValue / tblScale[2];
-		suffix = L" M";
+		suffix = USTR(" M");
 	}
 	else if (autoScale == AUTOSCALE_1024K || autoScale == AUTOSCALE_1000K || theValue >= tblScale[3])
 	{
 		value = theValue / tblScale[3];
-		suffix = L" k";
+		suffix = USTR(" k");
 	}
 	else
 	{
 		value = theValue;
-		suffix = L" ";
+		suffix = USTR(" ");
 	}
 	FormatValue(buffer, sizeInWords, value, decimals, suffix);
 }
@@ -643,16 +643,16 @@ void Measure::RemoveTrailingZero(WCHAR* str, int strLen)
 	--strLen;
 	while (strLen >= 0)
 	{
-		if (str[strLen] == L'0')
+		if (str[strLen] == USTR('0'))
 		{
-			str[strLen] = L'\0';
+			str[strLen] = USTR('\0');
 			--strLen;
 		}
 		else
 		{
-			if (str[strLen] == L'.')
+			if (str[strLen] == USTR('.'))
 			{
-				str[strLen] = L'\0';
+				str[strLen] = USTR('\0');
 			}
 			break;
 		}
@@ -666,7 +666,7 @@ void Measure::DoChangeAction(bool execute)
 	if (!m_OnChangeAction.empty() && m_ValueAssigned)
 	{
 		double newValue = GetValue();
-		const std::wstring_view newStringValue = GetStringValue().value_or(L"");
+		const UStringView newStringValue = GetStringValue().value_or(USTR(""));
 
 		if (!m_OldValue)
 		{
@@ -692,185 +692,185 @@ Measure* Measure::Create(const WCHAR* measure, Skin* skin, const WCHAR* name)
 {
 	// Comparison is caseinsensitive
 
-	if (_wcsicmp(L"CPU", measure) == 0)
+	if (_wcsicmp(USTR("CPU"), measure) == 0)
 	{
 		return new MeasureCPU(skin, name);
 	}
-	else if (_wcsicmp(L"CoreTemp", measure) == 0)
+	else if (_wcsicmp(USTR("CoreTemp"), measure) == 0)
 	{
 		return new MeasureCoreTemp(skin, name);
 	}
-	else if (_wcsicmp(L"ActionTimer", measure) == 0)
+	else if (_wcsicmp(USTR("ActionTimer"), measure) == 0)
 	{
 		return new MeasureActionTimer(skin, name);
 	}
-	else if (_wcsicmp(L"AdvancedCPU", measure) == 0)
+	else if (_wcsicmp(USTR("AdvancedCPU"), measure) == 0)
 	{
 		return new MeasureAdvancedCPU(skin, name);
 	}
-	else if (_wcsicmp(L"Audio", measure) == 0)
+	else if (_wcsicmp(USTR("Audio"), measure) == 0)
 	{
 		return new MeasureAudio(skin, name);
 	}
-	else if (_wcsicmp(L"AudioLevel", measure) == 0)
+	else if (_wcsicmp(USTR("AudioLevel"), measure) == 0)
 	{
 		return new MeasureAudioLevel(skin, name);
 	}
-	else if (_wcsicmp(L"MediaKey", measure) == 0)
+	else if (_wcsicmp(USTR("MediaKey"), measure) == 0)
 	{
 		return new MeasureMediaKey(skin, name);
 	}
-	else if (_wcsicmp(L"Memory", measure) == 0)
+	else if (_wcsicmp(USTR("Memory"), measure) == 0)
 	{
 		return new MeasureMemory(skin, name);
 	}
-	else if (_wcsicmp(L"Mouse", measure) == 0)
+	else if (_wcsicmp(USTR("Mouse"), measure) == 0)
 	{
 		return new MeasureMouse(skin, name);
 	}
-	else if (_wcsicmp(L"NetIn", measure) == 0)
+	else if (_wcsicmp(USTR("NetIn"), measure) == 0)
 	{
 		return new MeasureNetIn(skin, name);
 	}
-	else if (_wcsicmp(L"NetOut", measure) == 0)
+	else if (_wcsicmp(USTR("NetOut"), measure) == 0)
 	{
 		return new MeasureNetOut(skin, name);
 	}
-	else if (_wcsicmp(L"NetTotal", measure) == 0)
+	else if (_wcsicmp(USTR("NetTotal"), measure) == 0)
 	{
 		return new MeasureNetTotal(skin, name);
 	}
-	else if (_wcsicmp(L"NowPlaying", measure) == 0)
+	else if (_wcsicmp(USTR("NowPlaying"), measure) == 0)
 	{
 		return new MeasureNowPlaying(skin, name);
 	}
-	else if (_wcsicmp(L"PhysicalMemory", measure) == 0)
+	else if (_wcsicmp(USTR("PhysicalMemory"), measure) == 0)
 	{
 		return new MeasurePhysicalMemory(skin, name);
 	}
-	else if (_wcsicmp(L"PerfMon", measure) == 0)
+	else if (_wcsicmp(USTR("PerfMon"), measure) == 0)
 	{
 		return new MeasurePerfMon(skin, name);
 	}
-	else if (_wcsicmp(L"Ping", measure) == 0)
+	else if (_wcsicmp(USTR("Ping"), measure) == 0)
 	{
 		return new MeasurePing(skin, name);
 	}
-	else if (_wcsicmp(L"SwapMemory", measure) == 0)
+	else if (_wcsicmp(USTR("SwapMemory"), measure) == 0)
 	{
 		return new MeasureVirtualMemory(skin, name);
 	}
-	else if (_wcsicmp(L"FreeDiskSpace", measure) == 0)
+	else if (_wcsicmp(USTR("FreeDiskSpace"), measure) == 0)
 	{
 		return new MeasureDiskSpace(skin, name);
 	}
-	else if (_wcsicmp(L"FolderInfo", measure) == 0)
+	else if (_wcsicmp(USTR("FolderInfo"), measure) == 0)
 	{
 		return new MeasureFolderInfo(skin, name);
 	}
-	else if (_wcsicmp(L"FileView", measure) == 0)
+	else if (_wcsicmp(USTR("FileView"), measure) == 0)
 	{
 		return new MeasureFileView(skin, name);
 	}
-	else if (_wcsicmp(L"iTunes", measure) == 0)
+	else if (_wcsicmp(USTR("iTunes"), measure) == 0)
 	{
 		return new MeasureiTunes(skin, name);
 	}
-	else if (_wcsicmp(L"Uptime", measure) == 0)
+	else if (_wcsicmp(USTR("Uptime"), measure) == 0)
 	{
 		return new MeasureUptime(skin, name);
 	}
-	else if (_wcsicmp(L"Time", measure) == 0)
+	else if (_wcsicmp(USTR("Time"), measure) == 0)
 	{
 		return new MeasureTime(skin, name);
 	}
-	else if (_wcsicmp(L"Plugin", measure) == 0)
+	else if (_wcsicmp(USTR("Plugin"), measure) == 0)
 	{
 		return new MeasurePlugin(skin, name);
 	}
-	else if (_wcsicmp(L"Power", measure) == 0)
+	else if (_wcsicmp(USTR("Power"), measure) == 0)
 	{
 		return new MeasurePower(skin, name);
 	}
-	else if (_wcsicmp(L"Process", measure) == 0)
+	else if (_wcsicmp(USTR("Process"), measure) == 0)
 	{
 		return new MeasureProcess(skin, name);
 	}
-	else if (_wcsicmp(L"Quote", measure) == 0)
+	else if (_wcsicmp(USTR("Quote"), measure) == 0)
 	{
 		return new MeasureQuote(skin, name);
 	}
-	else if (_wcsicmp(L"RecycleManager", measure) == 0)
+	else if (_wcsicmp(USTR("RecycleManager"), measure) == 0)
 	{
 		return new MeasureRecycleManager(skin, name);
 	}
-	else if (_wcsicmp(L"Registry", measure) == 0)
+	else if (_wcsicmp(USTR("Registry"), measure) == 0)
 	{
 		return new MeasureRegistry(skin, name);
 	}
-	else if (_wcsicmp(L"ResMon", measure) == 0)
+	else if (_wcsicmp(USTR("ResMon"), measure) == 0)
 	{
 		return new MeasureResMon(skin, name);
 	}
-	else if (_wcsicmp(L"UsageMonitor", measure) == 0)
+	else if (_wcsicmp(USTR("UsageMonitor"), measure) == 0)
 	{
 		return new MeasureUsageMonitor(skin, name);
 	}
-	else if (_wcsicmp(L"RunCommand", measure) == 0)
+	else if (_wcsicmp(USTR("RunCommand"), measure) == 0)
 	{
 		return new MeasureRunCommand(skin, name);
 	}
-	else if (_wcsicmp(L"Calc", measure) == 0)
+	else if (_wcsicmp(USTR("Calc"), measure) == 0)
 	{
 		return new MeasureCalc(skin, name);
 	}
-	else if (_wcsicmp(L"Script", measure) == 0)
+	else if (_wcsicmp(USTR("Script"), measure) == 0)
 	{
 		return new MeasureScript(skin, name);
 	}
-	else if (_wcsicmp(L"String", measure) == 0)
+	else if (_wcsicmp(USTR("String"), measure) == 0)
 	{
 		return new MeasureString(skin, name);
 	}
-	else if (_wcsicmp(L"InputText", measure) == 0)
+	else if (_wcsicmp(USTR("InputText"), measure) == 0)
 	{
 		return new MeasureInputText(skin, name);
 	}
-	else if (_wcsicmp(L"SpeedFan", measure) == 0)
+	else if (_wcsicmp(USTR("SpeedFan"), measure) == 0)
 	{
 		return new MeasureSpeedFan(skin, name);
 	}
-	else if (_wcsicmp(L"SysInfo", measure) == 0)
+	else if (_wcsicmp(USTR("SysInfo"), measure) == 0)
 	{
 		return new MeasureSysInfo(skin, name);
 	}
-	else if (_wcsicmp(L"Loop", measure) == 0)
+	else if (_wcsicmp(USTR("Loop"), measure) == 0)
 	{
 		return new MeasureLoop(skin, name);
 	}
-	else if (_wcsicmp(L"WebParser", measure) == 0)
+	else if (_wcsicmp(USTR("WebParser"), measure) == 0)
 	{
 		return new MeasureWebParser(skin, name);
 	}
-	else if (_wcsicmp(L"WifiStatus", measure) == 0)
+	else if (_wcsicmp(USTR("WifiStatus"), measure) == 0)
 	{
 		return new MeasureWifiStatus(skin, name);
 	}
-	else if (_wcsicmp(L"WindowMessage", measure) == 0)
+	else if (_wcsicmp(USTR("WindowMessage"), measure) == 0)
 	{
 		return new MeasureWindowMessage(skin, name);
 	}
-	else if (_wcsicmp(L"DragDrop", measure) == 0)
+	else if (_wcsicmp(USTR("DragDrop"), measure) == 0)
 	{
 		return new MeasureDragDrop(skin, name);
 	}
 
-	LogErrorF(skin, L"Measure=%s is not valid in [%s]", measure, name);
+	LogErrorF(skin, USTR("Measure=%s is not valid in [%s]"), measure, name);
 
 	return nullptr;
 }
 
-void Measure::Command(const std::wstring& command)
+void Measure::Command(const UString& command)
 {
-	LogWarningF(this, L"!CommandMeasure: Not supported");
+	LogWarningF(this, USTR("!CommandMeasure: Not supported"));
 }

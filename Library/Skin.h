@@ -2,11 +2,14 @@
 
 #pragma once
 
+#include "../Common/String.h"
+#include "../Common/Gfx/Types.h"
 #include "CommandHandler.h"
 #include "ConfigParser.h"
 #include "Group.h"
 #include "Mouse.h"
 #include "SkinPosition.h"
+#include "SkinSelectionOverlay.h"
 #include "../Common/Gfx/Canvas.h"
 #include "../Common/MathParser.h"
 
@@ -18,7 +21,7 @@
 #define WM_METERWINDOW_DELAYED_REFRESH WM_APP + 1
 #define WM_METERWINDOW_DELAYED_MOVE    WM_APP + 3
 
-#define METERWINDOW_CLASS_NAME L"RainmeterMeterWindow"
+#define METERWINDOW_CLASS_NAME USTR("RainmeterMeterWindow")
 
 #define RI_MOUSE_HORIZONTAL_WHEEL 0x0800
 
@@ -92,7 +95,6 @@ class Measure;
 class Meter;
 class MeterTextEdit;
 class GeneralImage;
-class SkinSelectionOverlay;
 class SkinDropTarget;
 
 namespace Gfx {
@@ -102,7 +104,7 @@ class FontCollection;
 class Skin : public Group
 {
 public:
-	Skin(const std::wstring& folderPath, const std::wstring& file, const bool hasSettings);
+	Skin(const UString& folderPath, const UString& file, const bool hasSettings);
 	~Skin();
 
 	Skin(const Skin& other) = delete;
@@ -110,34 +112,34 @@ public:
 
 	void Initialize();
 
-	void DoBang(Bang bang, const std::vector<std::wstring>& args);
+	void DoBang(Bang bang, const std::vector<UString>& args);
 	void DoDelayedCommand(const WCHAR* command, UINT delay);
 
-	void HideMeter(std::wstring_view name, bool group = false);
-	void ShowMeter(std::wstring_view name, bool group = false);
-	void ToggleMeter(std::wstring_view name, bool group = false);
-	void MoveMeter(std::wstring_view name, int x, int y);
-	void UpdateMeter(std::wstring_view name, bool group = false);
-	void DisableMouseAction(std::wstring_view name, const std::wstring& options, bool group = false);
-	void ClearMouseAction(std::wstring_view name, const std::wstring& options, bool group = false);
-	void EnableMouseAction(std::wstring_view name, const std::wstring& options, bool group = false);
-	void ToggleMouseAction(std::wstring_view name, const std::wstring& options, bool group = false);
-	void DisableMeasure(std::wstring_view name, bool group = false);
-	void EnableMeasure(std::wstring_view name, bool group = false);
-	void ToggleMeasure(std::wstring_view name, bool group = false);
-	void PauseMeasure(std::wstring_view name, bool group = false);
-	void UnpauseMeasure(std::wstring_view name, bool group = false);
-	void TogglePauseMeasure(std::wstring_view name, bool group = false);
-	void UpdateMeasure(std::wstring_view name, bool group = false);
-	void CommandMeasure(std::wstring_view name, const std::wstring& command, bool group = false);
+	void HideMeter(UStringView name, bool group = false);
+	void ShowMeter(UStringView name, bool group = false);
+	void ToggleMeter(UStringView name, bool group = false);
+	void MoveMeter(UStringView name, int x, int y);
+	void UpdateMeter(UStringView name, bool group = false);
+	void DisableMouseAction(UStringView name, const UString& options, bool group = false);
+	void ClearMouseAction(UStringView name, const UString& options, bool group = false);
+	void EnableMouseAction(UStringView name, const UString& options, bool group = false);
+	void ToggleMouseAction(UStringView name, const UString& options, bool group = false);
+	void DisableMeasure(UStringView name, bool group = false);
+	void EnableMeasure(UStringView name, bool group = false);
+	void ToggleMeasure(UStringView name, bool group = false);
+	void PauseMeasure(UStringView name, bool group = false);
+	void UnpauseMeasure(UStringView name, bool group = false);
+	void TogglePauseMeasure(UStringView name, bool group = false);
+	void UpdateMeasure(UStringView name, bool group = false);
+	void CommandMeasure(UStringView name, const UString& command, bool group = false);
 	void Deactivate();
 	void Refresh(bool init, bool all = false);
 	void Redraw();
 	void UpdateWindowContents();
 
-	void SetVariable(std::wstring_view variable, std::wstring_view value);
-	void SetOption(std::wstring_view section, std::wstring_view option, std::wstring_view value, bool group);
-	bool HandleContainer(Meter* container);
+	void SetVariable(UStringView variable, UStringView value);
+	void SetOption(UStringView section, UStringView option, UStringView value, bool group);
+
 	void ResetRelativeMeters() { m_ResetRelativeMeters = true; }
 	void InvalidateToolTips() { m_ToolTipsDirty = true; }
 
@@ -149,7 +151,7 @@ public:
 	void MoveWindow(int x, int y, SkinPositionSpace posSpace);
 	void MoveSelectedWindow(int dx, int dy);
 	bool IsSelected() const { return m_SelectionOverlay != nullptr; }
-	void SelectSkinsGroup(const ankerl::unordered_dense::set<std::wstring>& groups);
+	void SelectSkinsGroup(const ankerl::unordered_dense::set<UString>& groups);
 	void Select();
 	void Deselect();
 
@@ -171,7 +173,7 @@ public:
 	void HideFade();
 	void ShowFade();
 
-	void ResizeBlur(const std::wstring& arg, int mode);
+	void ResizeBlur(const UString& arg, int mode);
 	bool IsBlur() { return m_Blur; }
 	void SetBlur(bool b) { m_Blur = b; }
 
@@ -185,13 +187,13 @@ public:
 	int GetSyntaxVersion() const { return m_Parser.GetSyntaxVersion(); }
 	const MathParser& GetMathParser() const { return m_MathParser; }
 
-	const std::wstring& GetFolderPath() { return m_FolderPath; }
-	const std::wstring& GetFileName() { return m_FileName; }
-	std::wstring GetFilePath();
-	std::wstring GetRootName();
-	std::wstring GetRootPath();
-	const std::wstring& GetResourcesPath() const { return m_ResourcesPath; }
-	std::wstring GetSkinPath();
+	const UString& GetFolderPath() { return m_FolderPath; }
+	const UString& GetFileName() { return m_FileName; }
+	UString GetFilePath();
+	UString GetRootName();
+	UString GetRootPath();
+	const UString& GetResourcesPath() const { return m_ResourcesPath; }
+	UString GetSkinPath();
 
 	const std::vector<Measure*>& GetMeasures() { return m_Measures; }
 	const std::vector<Meter*>& GetMeters() { return m_Meters; }
@@ -203,7 +205,7 @@ public:
 	// Passing |dismissCommand| marks this as the user leaving the field: the outgoing meter fills
 	// it with OnDismissAction, which the caller must run last since it may destroy the skin.
 	// Without a sink the focus is dropped silently.
-	bool SetInputFocus(MeterTextEdit* meter, std::wstring* dismissCommand = nullptr);
+	bool SetInputFocus(MeterTextEdit* meter, UString* dismissCommand = nullptr);
 	bool ClearInputFocus() { return SetInputFocus(nullptr); }
 
 	// Drops the caret because the user moved away from the field: runs OnDismissAction.
@@ -267,16 +269,16 @@ public:
 
 	const Mouse& GetMouse() { return m_Mouse; }
 
-	void MakePathAbsolute(std::wstring& path);
+	void MakePathAbsolute(UString& path);
 
 	Gfx::FontCollection* GetFontCollection() { return m_FontCollection; }
 
 	Microsoft::WRL::ComPtr<SkinDropTarget> GetDropTarget();
 	void ClearDropTarget();
 
-	Section* GetSection(std::wstring_view sectionName) { return m_Parser.GetSection(sectionName); }
-	Meter* GetMeter(std::wstring_view meterName) { return m_Parser.GetMeter(meterName); }
-	Measure* GetMeasure(std::wstring_view measureName) { return m_Parser.GetMeasure(measureName); }
+	Section* GetSection(UStringView sectionName) { return m_Parser.GetSection(sectionName); }
+	Meter* GetMeter(UStringView meterName) { return m_Parser.GetMeter(meterName); }
+	Measure* GetMeasure(UStringView measureName) { return m_Parser.GetMeasure(measureName); }
 
 	static bool GetMathParserValue(const WCHAR* str, int len, double* value, void* context);
 
@@ -296,6 +298,8 @@ protected:
 	LRESULT OnTimer(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnCommand(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnSysCommand(UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT OnMoving(UINT uMsg, WPARAM wParam, LPARAM lParam);
+	LRESULT OnCancelMode(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnEnterSizeMove(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnExitSizeMove(UINT uMsg, WPARAM wParam, LPARAM lParam);
 	LRESULT OnNcHitTest(UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -368,6 +372,9 @@ private:
 	void InvalidateDeviceResources();
 	bool ReinitializeCanvasDeviceContext();
 
+	bool PrepareContainerTextures();
+	bool DrawContainer(Meter* container);
+
 	bool HitTest(int x, int y);
 	bool HitTestDevice(int x, int y);
 
@@ -383,6 +390,8 @@ private:
 	void UpdateWindowBounds(UINT flags);
 	bool UpdateWindowMonitor(std::optional<POINT> center = std::nullopt);
 	void NudgeWindowCenterFromMonitorBoundary();
+	bool HasMixedDpi() const;
+	void NudgeSelectedSkins(int dx, int dy);
 	void UpdateWindowDpi(UINT dpi = 0);
 	void UpdateWindowDpiAndBounds(UINT dpi = 0);
 	void ComputePositionFromOptions(bool inheritMonitorDpi = false);
@@ -472,23 +481,22 @@ private:
 
 	Mouse m_Mouse;
 	bool m_MouseOver;
-	bool m_MouseInputRegistered;
 	bool m_HasMouseScrollAction;
 
-	std::wstring m_OnRefreshAction;
-	std::wstring m_OnCloseAction;
-	std::wstring m_OnFocusAction;
-	std::wstring m_OnUnfocusAction;
-	std::wstring m_OnUpdateAction;
-	std::wstring m_OnWakeAction;
-	std::wstring m_OnDisplayMetricsChangeAction;
-	std::wstring m_OnVisibilityChangeAction;
+	UString m_OnRefreshAction;
+	UString m_OnCloseAction;
+	UString m_OnFocusAction;
+	UString m_OnUnfocusAction;
+	UString m_OnUpdateAction;
+	UString m_OnWakeAction;
+	UString m_OnDisplayMetricsChangeAction;
+	UString m_OnVisibilityChangeAction;
 
 	Section* m_CurrentSection;
 
-	std::wstring m_SkinGroup;
-	std::wstring m_ResourcesPath;
-	std::wstring m_BackgroundName;
+	UString m_SkinGroup;
+	UString m_ResourcesPath;
+	UString m_BackgroundName;
 	RECT m_BackgroundMargins;
 	RECT m_DragMargins;
 
@@ -543,28 +551,39 @@ private:
 	bool m_KeepOnScreen;
 	bool m_AutoSelectScreen;
 	bool m_Dragging;
-	bool m_Dragged;
+	bool m_MoveLoopEntered;
+	bool m_SuppressMoveLoopClick;
+	bool m_IgnoreDragRelease;
 	bool m_DragStartValid;
 	POINT m_DragStartCursor;
 	POINT m_DragStartWindowPos;
 	SIZE m_DragStartWindowSize;
 	POINT m_DragCursorOffset;
 	UINT m_DragCursorOffsetDpi;
+
+	struct SelectionOffset
+	{
+		POINT offset;
+		SkinSelectionOverlay::DragAnchor anchor;
+	};
+	ankerl::unordered_dense::map<HWND, SelectionOffset> m_DragSelectionOffsets;
+	SkinSelectionOverlay::DragAnchor m_SelectionDragAnchor = SkinSelectionOverlay::DragAnchor::None;
+
 	bool m_MouseMeasureCapture;
 	BGMODE m_BackgroundMode;
-	D2D1_COLOR_F m_SolidColor;
-	D2D1_COLOR_F m_SolidColor2;
+	Gfx::Color m_SolidColor;
+	Gfx::Color m_SolidColor2;
 	FLOAT m_SolidAngle;
 
 	BEVELTYPE m_SolidBevel;
-	D2D1_COLOR_F m_BevelColor;
-	D2D1_COLOR_F m_BevelColor2;
+	Gfx::Color m_BevelColor;
+	Gfx::Color m_BevelColor2;
 
 	bool m_OldWindowDraggable;
 	bool m_OldKeepOnScreen;
 	bool m_OldClickThrough;
 
-	D2D1_COLOR_F m_SelectedColor;
+	Gfx::Color m_SelectedColor;
 
 	Group m_DragGroup;
 
@@ -580,6 +599,7 @@ private:
 	int m_TransparencyValue;
 
 	STATE m_State;
+	bool m_InRefreshAction;
 
 	bool m_Hidden;
 	SkinWindowOcclusionState m_WindowOcclusionState;
@@ -591,13 +611,13 @@ private:
 	bool m_ToolTipsDirty;
 	RESIZEMODE m_ResizeWindow;
 
-	std::map<UINT_PTR, std::wstring> m_DelayedCommands;
+	std::map<UINT_PTR, UString> m_DelayedCommands;
 
 	std::vector<Measure*> m_Measures;
 	std::vector<Meter*> m_Meters;
 
-	const std::wstring m_FolderPath;
-	const std::wstring m_FileName;
+	const UString m_FolderPath;
+	const UString m_FileName;
 
 	int m_UpdateCounter;
 	UINT m_MouseMoveCounter;
@@ -610,6 +630,7 @@ private:
 
 	static int c_InstanceCount;
 	static bool c_IsInSelectionMode;
+	static HWND c_MouseInputWindow;
 };
 
 // Lua callbacks and nested actions can query CURRENTSECTION. Keep the active section available

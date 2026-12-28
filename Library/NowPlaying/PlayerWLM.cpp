@@ -72,10 +72,10 @@ LRESULT CALLBACK PlayerWLM::WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM l
 			if (cds->dwData != 1351) return 0;
 
 			// lpData: \0Music\0<status>\0<format>\0<title>\0<artist>\0<album>\0
-			std::wstring data = (WCHAR*)cds->lpData;
+			UString data = (WCHAR*)cds->lpData;
 
 			// Some players include player name in the beginning. Skip that.
-			std::wstring::size_type len = data.find(L"\\0Music\\0");
+			UString::size_type len = data.find(L"\\0Music\\0");
 			len += 9;
 			data.erase(0, len); // Get rid of \0Music\0
 

@@ -11,8 +11,8 @@
 
 namespace {
 
-std::wstring LookupPingErrorCode(DWORD errorCode);
-std::wstring LookupErrorCode(DWORD errorCode);
+UString LookupPingErrorCode(DWORD errorCode);
+UString LookupErrorCode(DWORD errorCode);
 
 }  // namespace
 
@@ -21,7 +21,7 @@ class PingTask : public AsyncTask
 public:
 	typedef void (* ResultCallback)(const PingTask*, void*, double, bool);
 
-	static PingTask* Create(void* requestor, std::wstring destination, DWORD timeout, double timeoutValue, ResultCallback resultCallback)
+	static PingTask* Create(void* requestor, UString destination, DWORD timeout, double timeoutValue, ResultCallback resultCallback)
 	{
 		auto* task = new PingTask(requestor, std::move(destination), timeout, timeoutValue, resultCallback);
 		if (!task->Start())
@@ -34,7 +34,7 @@ public:
 	}
 
 private:
-	PingTask(void* requestor, std::wstring destination, DWORD timeout, double timeoutValue, ResultCallback resultCallback) :
+	PingTask(void* requestor, UString destination, DWORD timeout, double timeoutValue, ResultCallback resultCallback) :
 		AsyncTask(requestor),
 		m_Destination(std::move(destination)),
 		m_Timeout(timeout),
@@ -46,7 +46,7 @@ private:
 	void StartWorkOnWorkerThread() override;
 	void FinishWorkOnMainThread() override;
 
-	std::wstring m_Destination;
+	UString m_Destination;
 	DWORD m_Timeout;
 	double m_Value;
 	ResultCallback m_ResultCallback;
@@ -64,7 +64,7 @@ void PingTask::StartWorkOnWorkerThread()
 	int wsaStartupError = WSAStartup(0x0101, &wsaData);
 	if (wsaStartupError != 0)
 	{
-		LogErrorF(L"Ping: Unable to start WSA (Error %d: %s)", wsaStartupError, LookupErrorCode(wsaStartupError).c_str());
+		LogErrorF(USTR("Ping: Unable to start WSA (Error %d: %s)"), wsaStartupError, LookupErrorCode(wsaStartupError).c_str());
 		return;
 	}
 
@@ -73,7 +73,7 @@ void PingTask::StartWorkOnWorkerThread()
 	if (GetAddrInfo(m_Destination.c_str(), nullptr, nullptr, &destAddrInfo) != 0)
 	{
 		DWORD errorCode = WSAGetLastError();
-		LogErrorF(L"Ping: WSA failed for: %s (Error %d: %s)", m_Destination.c_str(), errorCode, LookupErrorCode(errorCode).c_str());
+		LogErrorF(USTR("Ping: WSA failed for: %s (Error %d: %s)"), m_Destination.c_str(), errorCode, LookupErrorCode(errorCode).c_str());
 		WSACleanup();
 		return;
 	}
@@ -94,7 +94,7 @@ void PingTask::StartWorkOnWorkerThread()
 
 	if (!foundAnAddress)
 	{
-		LogErrorF(L"Ping: Could not find any IPv4 or IPv6 address for: %s", m_Destination.c_str());
+		LogErrorF(USTR("Ping: Could not find any IPv4 or IPv6 address for: %s"), m_Destination.c_str());
 		FreeAddrInfo(destAddrInfo);
 		WSACleanup();
 		return;
@@ -166,7 +166,7 @@ void PingTask::StartWorkOnWorkerThread()
 
 			if (result != IP_SUCCESS && result != IP_REQ_TIMED_OUT)
 			{
-				LogDebugF(L"Ping: Ping failed (Error %d: %s)", result, LookupPingErrorCode(result).c_str());
+				LogDebugF(USTR("Ping: Ping failed (Error %d: %s)"), result, LookupPingErrorCode(result).c_str());
 			}
 
 			IcmpCloseHandle(hIcmpFile);
@@ -219,7 +219,7 @@ void MeasurePing::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"DestAddress">(m_Destination, L"");
+	reader.ReadString<"DestAddress">(m_Destination, USTR(""));
 	m_UpdateRate = reader.ReadUInt<"UpdateRate">(32);
 	m_Timeout = reader.ReadUInt<"Timeout">(30000);
 	m_TimeoutValue = reader.ReadFloat<"TimeoutValue">(30000.0);
@@ -274,7 +274,7 @@ void MeasurePing::AdvanceUpdateCounter(UINT count)
 
 namespace {
 
-std::wstring LookupErrorCode(DWORD errorCode)
+UString LookupErrorCode(DWORD errorCode)
 {
 	LPWSTR lpMsgBuf = nullptr;
 
@@ -287,17 +287,17 @@ std::wstring LookupErrorCode(DWORD errorCode)
 		0,
 		nullptr))
 	{
-		return L"";
+		return USTR("");
 	}
 
-	std::wstring retval(lpMsgBuf);
+	UString retval(lpMsgBuf);
 
 	LocalFree(lpMsgBuf);
 
 	return retval;
 }
 
-std::wstring LookupPingErrorCode(DWORD errorCode)
+UString LookupPingErrorCode(DWORD errorCode)
 {
 	DWORD bufferSize = 1023;
 	WCHAR* buffer = new WCHAR[bufferSize + 1]();
@@ -309,7 +309,7 @@ std::wstring LookupPingErrorCode(DWORD errorCode)
 		return LookupErrorCode(errorCode);
 	}
 
-	std::wstring retval(buffer);
+	UString retval(buffer);
 
 	delete [] buffer;
 	buffer = nullptr;

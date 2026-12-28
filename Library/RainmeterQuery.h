@@ -18,7 +18,7 @@ Usage:
 
 -----
 #include <Windows.h>
-#include <string>
+#include "../Common/String.h"
 #include "RainmeterQuery.h"
 
 void QueryRainmeterSkinsPath(HWND hWndSelf)
@@ -40,7 +40,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
 			// Copy ID and string to local
 			DWORD id = cds->dwData;                       // contains QUERY ID (RAINMETER_QUERY_ID_XXXXX)
-			std::wstring string = (WCHAR*)cds->lpData;    // contains requested string in wide char
+			UString string = (WCHAR*)cds->lpData;    // contains requested string in wide char
 
 			//
 			...

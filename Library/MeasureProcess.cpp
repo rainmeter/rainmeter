@@ -3,9 +3,8 @@
 #include "StdAfx.h"
 #include "MeasureProcess.h"
 #include "ConfigParser.h"
-#include "Logger.h"
-#include "System.h"
-#include <TlHelp32.h>
+#include "../Common/ProcessUtil.h"
+#include "../Common/StringUtil.h"
 
 MeasureProcess::MeasureProcess(Skin* skin, const WCHAR* name) : Measure(skin, name)
 {
@@ -19,11 +18,11 @@ void MeasureProcess::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"ProcessName">(m_ProcessNameLowercase, L"");
+	reader.ReadString<"ProcessName">(m_ProcessNameLowercase, USTR(""));
 	StringUtil::ToLowerCase(m_ProcessNameLowercase);
 }
 
 void MeasureProcess::UpdateValue()
 {
-	m_Value = System::IsProcessRunningCached(m_ProcessNameLowercase) ? 1.0 : -1.0;
+	m_Value = ProcessUtil::IsProcessRunningCached(m_ProcessNameLowercase) ? 1.0 : -1.0;
 }

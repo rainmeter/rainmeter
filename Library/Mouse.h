@@ -3,7 +3,7 @@
 #pragma once
 
 #include "ConfigParser.h"
-#include <string_view>
+#include "../Common/String.h"
 
 enum MOUSEACTION : uint32_t
 {
@@ -66,7 +66,7 @@ enum MOUSECURSOR
 struct MouseAction
 {
 	MOUSEACTION type;
-	std::wstring action;
+	UString action;
 	MOUSEACTIONSTATE state;
 	MOUSEACTIONSTATE previousState;
 
@@ -84,7 +84,7 @@ public:
 
 	void ReadOptions(ConfigParser& parser, ConfigParser::OptionReader& reader, bool isSkinLevel = false);
 
-	static MOUSECURSOR GetCursorTypeFromName(Skin* skin, std::wstring_view cursorName);
+	static MOUSECURSOR GetCursorTypeFromName(Skin* skin, UStringView cursorName);
 	static HCURSOR GetSystemCursor(MOUSECURSOR cursorType);
 
 	MOUSECURSOR GetCursorType() const { return m_CursorType; }
@@ -93,49 +93,49 @@ public:
 
 	void DestroyCustomCursor();
 
-	void DisableMouseAction(const std::wstring& options);
-	void ClearMouseAction(const std::wstring& options);
-	void EnableMouseAction(const std::wstring& options);
-	void ToggleMouseAction(const std::wstring& options);
+	void DisableMouseAction(const UString& options);
+	void ClearMouseAction(const UString& options);
+	void EnableMouseAction(const UString& options);
+	void ToggleMouseAction(const UString& options);
 
-	bool GetActionCommand(MOUSEACTION type, std::wstring& command) const;
-	const std::wstring& GetAction(MOUSEACTION action) const;
+	bool GetActionCommand(MOUSEACTION type, UString& command) const;
+	const UString& GetAction(MOUSEACTION action) const;
 
 	bool HasEnabledAction(MOUSEACTION types) const { return HasAction(types, true); }
 
 	bool HasButtonAction() const { return HasAction(MOUSEACTION_BUTTON); }
 	bool HasScrollAction() const { return HasAction(MOUSE_MW_UP | MOUSE_MW_DOWN | MOUSE_MW_LEFT | MOUSE_MW_RIGHT); }
 
-	const std::wstring& GetLeftUpAction() const            { return GetAction(MOUSE_LMB_UP); }
-	const std::wstring& GetLeftDownAction() const          { return GetAction(MOUSE_LMB_DOWN); }
-	const std::wstring& GetLeftDoubleClickAction() const   { return GetAction(MOUSE_LMB_DBLCLK); }
-	const std::wstring& GetMiddleUpAction() const          { return GetAction(MOUSE_MMB_UP); }
-	const std::wstring& GetMiddleDownAction() const        { return GetAction(MOUSE_MMB_DOWN); }
-	const std::wstring& GetMiddleDoubleClickAction() const { return GetAction(MOUSE_MMB_DBLCLK); }
-	const std::wstring& GetRightUpAction() const           { return GetAction(MOUSE_RMB_UP); }
-	const std::wstring& GetRightDownAction() const         { return GetAction(MOUSE_RMB_DOWN); }
-	const std::wstring& GetRightDoubleClickAction() const  { return GetAction(MOUSE_RMB_DBLCLK); }
-	const std::wstring& GetX1UpAction() const              { return GetAction(MOUSE_X1MB_UP); }
-	const std::wstring& GetX1DownAction() const            { return GetAction(MOUSE_X1MB_DOWN); }
-	const std::wstring& GetX1DoubleClickAction() const     { return GetAction(MOUSE_X1MB_DBLCLK); }
-	const std::wstring& GetX2UpAction() const              { return GetAction(MOUSE_X2MB_UP); }
-	const std::wstring& GetX2DownAction() const            { return GetAction(MOUSE_X2MB_DOWN); }
-	const std::wstring& GetX2DoubleClickAction() const     { return GetAction(MOUSE_X2MB_DBLCLK); }
+	const UString& GetLeftUpAction() const            { return GetAction(MOUSE_LMB_UP); }
+	const UString& GetLeftDownAction() const          { return GetAction(MOUSE_LMB_DOWN); }
+	const UString& GetLeftDoubleClickAction() const   { return GetAction(MOUSE_LMB_DBLCLK); }
+	const UString& GetMiddleUpAction() const          { return GetAction(MOUSE_MMB_UP); }
+	const UString& GetMiddleDownAction() const        { return GetAction(MOUSE_MMB_DOWN); }
+	const UString& GetMiddleDoubleClickAction() const { return GetAction(MOUSE_MMB_DBLCLK); }
+	const UString& GetRightUpAction() const           { return GetAction(MOUSE_RMB_UP); }
+	const UString& GetRightDownAction() const         { return GetAction(MOUSE_RMB_DOWN); }
+	const UString& GetRightDoubleClickAction() const  { return GetAction(MOUSE_RMB_DBLCLK); }
+	const UString& GetX1UpAction() const              { return GetAction(MOUSE_X1MB_UP); }
+	const UString& GetX1DownAction() const            { return GetAction(MOUSE_X1MB_DOWN); }
+	const UString& GetX1DoubleClickAction() const     { return GetAction(MOUSE_X1MB_DBLCLK); }
+	const UString& GetX2UpAction() const              { return GetAction(MOUSE_X2MB_UP); }
+	const UString& GetX2DownAction() const            { return GetAction(MOUSE_X2MB_DOWN); }
+	const UString& GetX2DoubleClickAction() const     { return GetAction(MOUSE_X2MB_DBLCLK); }
 
-	const std::wstring& GetMouseScrollUpAction() const     { return GetAction(MOUSE_MW_UP); }
-	const std::wstring& GetMouseScrollDownAction() const   { return GetAction(MOUSE_MW_DOWN); }
-	const std::wstring& GetMouseScrollLeftAction() const   { return GetAction(MOUSE_MW_LEFT); }
-	const std::wstring& GetMouseScrollRightAction() const  { return GetAction(MOUSE_MW_RIGHT); }
+	const UString& GetMouseScrollUpAction() const     { return GetAction(MOUSE_MW_UP); }
+	const UString& GetMouseScrollDownAction() const   { return GetAction(MOUSE_MW_DOWN); }
+	const UString& GetMouseScrollLeftAction() const   { return GetAction(MOUSE_MW_LEFT); }
+	const UString& GetMouseScrollRightAction() const  { return GetAction(MOUSE_MW_RIGHT); }
 
-	const std::wstring& GetOverAction() const              { return GetAction(MOUSE_OVER); }
-	const std::wstring& GetLeaveAction() const             { return GetAction(MOUSE_LEAVE); }
+	const UString& GetOverAction() const              { return GetAction(MOUSE_OVER); }
+	const UString& GetLeaveAction() const             { return GetAction(MOUSE_LEAVE); }
 
 private:
 	bool HasAction(uint32_t types, bool enabledOnly = false) const;
 
-	void ReplaceMouseVariables(std::wstring& result) const;
+	void ReplaceMouseVariables(UString& result) const;
 	const MouseAction* GetMouseActionForType(MOUSEACTION type) const;
-	MOUSEACTION OptionStringToMouseActions(const std::wstring& options) const;
+	MOUSEACTION OptionStringToMouseActions(const UString& options) const;
 
 	std::vector<MouseAction> m_MouseActions;
 	uint32_t m_MouseActionTypes;

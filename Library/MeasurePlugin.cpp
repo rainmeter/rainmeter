@@ -90,10 +90,10 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 		return;
 	}
 
-	const std::wstring& plugin = reader.ReadString<"Plugin">(L"");
-	size_t pos = plugin.find_last_of(L"\\/");
-	std::wstring pluginName;
-	if (pos != std::wstring::npos)
+	const UString& plugin = reader.ReadString<"Plugin">(USTR(""));
+	size_t pos = plugin.find_last_of(USTR("\\/"));
+	UString pluginName;
+	if (pos != UString::npos)
 	{
 		pluginName.assign(plugin, pos, plugin.length() - pos);
 	}
@@ -105,13 +105,13 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 	// Append ".dll" if it doesn't exist
 	if (!*PathFindExtension(plugin.c_str()))
 	{
-		pluginName.append(L".dll");
+		pluginName.append(USTR(".dll"));
 	}
 
 	const bool logInitialLoad = GetRainmeter().GetDebug() && !GetModuleHandle(pluginName.c_str());
 
 	// First try from program path
-	std::wstring pluginFile = GetRainmeter().GetPluginPath();
+	UString pluginFile = GetRainmeter().GetPluginPath();
 	pluginFile += pluginName;
 	m_Plugin = System::RmLoadLibrary(pluginFile.c_str());
 	if (!m_Plugin)
@@ -127,8 +127,8 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 		{
 			const auto lastError = GetLastError();
 			LogErrorF(
-				this, L"Plugin: Unable to %s \"%s\" (error %ld)",
-				lastError == ERROR_MOD_NOT_FOUND ? L"find DLL for" : L"load",
+				this, USTR("Plugin: Unable to %s \"%s\" (error %ld)"),
+				lastError == ERROR_MOD_NOT_FOUND ? USTR("find DLL for") : USTR("load"),
 				pluginName.c_str(), lastError);
 			return;
 		}
@@ -137,7 +137,7 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 	WCHAR pluginPath[MAX_PATH] = { 0 };
 	if (logInitialLoad && GetModuleFileName(m_Plugin, pluginPath, _countof(pluginPath)) > 0)
 	{
-		LogDebugF(L"Plugin loaded: %s", pluginPath);
+		LogDebugF(USTR("Plugin loaded: %s"), pluginPath);
 	}
 
 	FARPROC initializeFunc = GetProcAddress(m_Plugin, "Initialize");
@@ -150,12 +150,12 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 	const WCHAR* pluginFileName = PathFindFileName(pluginName.c_str());
 
 	// Chameleon expects monitor variables such as #SCREENAREAWIDTH# to resolve to physical pixels.
-	m_MonitorVariableMode = (!IsDpiAware() && _wcsicmp(pluginFileName, L"Chameleon.dll") == 0) ?
+	m_MonitorVariableMode = (!IsDpiAware() && _wcsicmp(pluginFileName, USTR("Chameleon.dll")) == 0) ?
 		ConfigParser::MonitorVariableMode::FORCE_PHYSICAL :
 		ConfigParser::MonitorVariableMode::DEFAULT_LOGICAL;
 
 	// Remove current directory from DLL search path
-	SetDllDirectory(L"");
+	SetDllDirectory(USTR(""));
 
 	double maxValue = 0.0;
 
@@ -187,7 +187,7 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 			maxValue = ((INITIALIZE)initializeFunc)(m_Plugin, m_Skin->GetFilePath().c_str(), GetName(), m_InstanceID);
 		}
 	}
-	const std::wstring& szMaxValue = reader.ReadString<"MaxValue">(L"");
+	const UString& szMaxValue = reader.ReadString<"MaxValue">(USTR(""));
 	if (szMaxValue.empty())
 	{
 		if (maxValue == 0.0)
@@ -203,13 +203,13 @@ void MeasurePlugin::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	// Reset to default
-	SetDllDirectory(L"");
+	SetDllDirectory(USTR(""));
 	System::ResetWorkingDirectory();
 
 	++id;
 }
 
-std::optional<std::wstring_view> MeasurePlugin::GetStringValue()
+std::optional<UStringView> MeasurePlugin::GetStringValue()
 {
 	if (m_GetStringFunc)
 	{
@@ -229,7 +229,7 @@ std::optional<std::wstring_view> MeasurePlugin::GetStringValue()
 	return std::nullopt;
 }
 
-void MeasurePlugin::Command(const std::wstring& command)
+void MeasurePlugin::Command(const UString& command)
 {
 	if (m_ExecuteBangFunc)
 	{
@@ -249,29 +249,29 @@ void MeasurePlugin::Command(const std::wstring& command)
 	}
 }
 
-bool MeasurePlugin::CommandWithReturn(std::wstring_view command, std::wstring& strValue, void* delayedLogEntry)
+bool MeasurePlugin::CommandWithReturn(UStringView command, UString& strValue, void* delayedLogEntry)
 {
 	if (!m_Initialized)
 	{
-		strValue = L"0";
+		strValue = USTR("0");
 		return true;
 	}
 
 	// A command is a function call, "Function(Arg1, Arg2)".
 	StringParser parser(command);
-	const std::wstring_view funcName = parser.ConsumeUntil(L'(');
+	const UStringView funcName = parser.ConsumeUntil(USTR('('));
 	if (!funcName.empty() || !parser.IsConsumed())
 	{
-		if (funcName.empty() || !parser.ConsumeSuffixFromLast(L')'))
+		if (funcName.empty() || !parser.ConsumeSuffixFromLast(USTR(')')))
 		{
 			WCHAR errMsg[MAX_LINE_LENGTH];
-			_snwprintf_s(errMsg, _TRUNCATE, L"Invalid function call: %.*s", (int)command.length(), command.data());
+			_snwprintf_s(errMsg, _TRUNCATE, USTR("Invalid function call: %.*s"), (int)command.length(), command.data());
 			if (delayedLogEntry)
 			{
-				std::wstring source = m_Skin->GetSkinPath();
-				source += L" - [";
+				UString source = m_Skin->GetSkinPath();
+				source += USTR(" - [");
 				source += GetOriginalName();
-				source += L']';
+				source += USTR(']');
 
 				// Since plugins can accept single brackets as input, the nested variable parser
 				// can send incomplete section variable to the plugin, so store a delayed message
@@ -279,7 +279,7 @@ bool MeasurePlugin::CommandWithReturn(std::wstring_view command, std::wstring& s
 				// parser finds is a valid variable, this error message will not be logged.
 				// See: |ConfigParser::ParseVariables|
 				auto* log = (Logger::Entry*)delayedLogEntry;
-				*log = { Logger::Level::Error, L"", source.c_str(), errMsg };
+				*log = { Logger::Level::Error, USTR(""), source.c_str(), errMsg };
 			}
 			else
 			{
@@ -296,6 +296,7 @@ bool MeasurePlugin::CommandWithReturn(std::wstring_view command, std::wstring& s
 			function == "GetString" ||
 			function == "ExecuteBang" ||
 			function == "Finalize" ||
+			function == "HandleSkinSettingChange" ||
 			function == "Update2" ||				// Old API
 			function == "GetPluginAuthor" ||		// Old API
 			function == "GetPluginVersion")			// Old API
@@ -311,7 +312,7 @@ bool MeasurePlugin::CommandWithReturn(std::wstring_view command, std::wstring& s
 		while (!parser.IsConsumed())
 		{
 			const auto arg = parser.ConsumeUntilOrRest(
-				L',', StringParser::SkipWhitespace | StringParser::SkipQuoted);
+				USTR(','), StringParser::SkipWhitespace | StringParser::SkipQuoted);
 			args.emplace_back(StringUtil::StripLeadingAndTrailingQuotes(arg, true));
 			parser.ConsumeWhitespace();
 		}
@@ -327,12 +328,12 @@ bool MeasurePlugin::CommandWithReturn(std::wstring_view command, std::wstring& s
 			}
 			else
 			{
-				LogErrorF(this, L"Invalid return type in function: %.*s", (int)funcName.length(), funcName.data());
+				LogErrorF(this, USTR("Invalid return type in function: %.*s"), (int)funcName.length(), funcName.data());
 			}
 		}
 		else
 		{
-			LogErrorF(this, L"Cannot find function: %.*s", (int)funcName.length(), funcName.data());
+			LogErrorF(this, USTR("Cannot find function: %.*s"), (int)funcName.length(), funcName.data());
 		}
 	}
 

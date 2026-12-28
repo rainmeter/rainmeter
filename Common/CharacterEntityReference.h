@@ -2,10 +2,10 @@
 
 #pragma once
 
-#include <string>
+#include "String.h"
 
 namespace CharacterEntityReference {
 
-void Decode(std::wstring& str, int opt, bool unescape);
+void Decode(UString& str, int opt, bool unescape);
 
 } // namespace CharacterEntityReference

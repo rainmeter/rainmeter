@@ -15,13 +15,13 @@
 #include <chrono>
 #include <optional>
 
-const WCHAR* err_UnknownCmd = L"Error 100: Unknown command: %s";
-const WCHAR* err_CmdRunning = L"Error 101: Program still running: %s";
-const WCHAR* err_NotRunning = L"Error 102: Program not running: %s";
-const WCHAR* err_Process    = L"Error 103: Cannot start program: %s";
-const WCHAR* err_SaveFile   = L"Error 104: Cannot save file: %s";
-const WCHAR* err_Terminate  = L"Error 105: Cannot terminate process: %s";	// Rare!
-const WCHAR* err_CreatePipe = L"Error 106: Cannot create pipe";				// Rare!
+const WCHAR* err_UnknownCmd = USTR("Error 100: Unknown command: %s");
+const WCHAR* err_CmdRunning = USTR("Error 101: Program still running: %s");
+const WCHAR* err_NotRunning = USTR("Error 102: Program not running: %s");
+const WCHAR* err_Process    = USTR("Error 103: Cannot start program: %s");
+const WCHAR* err_SaveFile   = USTR("Error 104: Cannot save file: %s");
+const WCHAR* err_Terminate  = USTR("Error 105: Cannot terminate process: %s");	// Rare!
+const WCHAR* err_CreatePipe = USTR("Error 106: Cannot create pipe");				// Rare!
 
 namespace {
 
@@ -29,6 +29,8 @@ struct PipeHandles
 {
 	HANDLE outputReadTmp = INVALID_HANDLE_VALUE;
 	HANDLE inputWriteTmp = INVALID_HANDLE_VALUE;
+	HANDLE outputWrite = INVALID_HANDLE_VALUE;
+	HANDLE inputRead = INVALID_HANDLE_VALUE;
 	HANDLE errorWrite = INVALID_HANDLE_VALUE;
 	HANDLE outputRead = INVALID_HANDLE_VALUE;
 	HANDLE inputWrite = INVALID_HANDLE_VALUE;
@@ -47,6 +49,8 @@ void ClosePipeHandles(PipeHandles& pipes)
 {
 	CloseHandleIfValid(pipes.outputReadTmp);
 	CloseHandleIfValid(pipes.inputWriteTmp);
+	CloseHandleIfValid(pipes.outputWrite);
+	CloseHandleIfValid(pipes.inputRead);
 	CloseHandleIfValid(pipes.errorWrite);
 	CloseHandleIfValid(pipes.inputWrite);
 	CloseHandleIfValid(pipes.outputRead);
@@ -66,12 +70,14 @@ std::optional<PipeHandles> CreateProcessPipes(STARTUPINFO& startupInfo)
 	const HANDLE currentProcess = GetCurrentProcess();
 
 	if (
-		CreatePipe(&pipes.outputReadTmp, &startupInfo.hStdOutput, &security, 0) &&
-		DuplicateHandle(currentProcess, startupInfo.hStdOutput, currentProcess, &pipes.errorWrite, 0, TRUE, DUPLICATE_SAME_ACCESS) &&
-		CreatePipe(&startupInfo.hStdInput, &pipes.inputWriteTmp, &security, 0) &&
+		CreatePipe(&pipes.outputReadTmp, &pipes.outputWrite, &security, 0) &&
+		DuplicateHandle(currentProcess, pipes.outputWrite, currentProcess, &pipes.errorWrite, 0, TRUE, DUPLICATE_SAME_ACCESS) &&
+		CreatePipe(&pipes.inputRead, &pipes.inputWriteTmp, &security, 0) &&
 		DuplicateHandle(currentProcess, pipes.outputReadTmp, currentProcess, &pipes.outputRead, 0, FALSE, DUPLICATE_SAME_ACCESS) &&
 		DuplicateHandle(currentProcess, pipes.inputWriteTmp, currentProcess, &pipes.inputWrite, 0, FALSE, DUPLICATE_SAME_ACCESS))
 	{
+		startupInfo.hStdOutput = pipes.outputWrite;
+		startupInfo.hStdInput = pipes.inputRead;
 		startupInfo.hStdError = pipes.errorWrite;
 		return pipes;
 	}
@@ -80,7 +86,7 @@ std::optional<PipeHandles> CreateProcessPipes(STARTUPINFO& startupInfo)
 	return std::nullopt;
 }
 
-void ReadAvailableOutput(HANDLE outputRead, OutputType type, std::wstring& result)
+void ReadAvailableOutput(HANDLE outputRead, OutputType type, UString& result)
 {
 	auto appendOutputChunk = [&](const BYTE* buffer, DWORD bytesRead)
 	{
@@ -136,17 +142,17 @@ void ReadAvailableOutput(HANDLE outputRead, OutputType type, std::wstring& resul
 	while (totalBytesAvailable > 0);
 }
 
-bool SaveOutputToFile(const std::wstring& path, const std::wstring& output, OutputType type)
+bool SaveOutputToFile(const UString& path, const UString& output, OutputType type)
 {
-	std::wstring encoding = L"w+";
+	UString encoding = USTR("w+");
 	switch (type)
 	{
 	case OUTPUTTYPE_UTF8:
-		encoding.append(L", ccs=UTF-8");
+		encoding.append(USTR(", ccs=UTF-8"));
 		break;
 
 	case OUTPUTTYPE_UTF16:
-		encoding.append(L", ccs=UTF-16LE");
+		encoding.append(USTR(", ccs=UTF-16LE"));
 		break;
 
 	case OUTPUTTYPE_ANSI:
@@ -239,11 +245,11 @@ public:
 	static RunCommandTask* Create(
 		MeasureRunCommand* measure,
 		const std::shared_ptr<SharedData>& data,
-		std::wstring program,
-		std::wstring parameter,
-		std::wstring finishAction,
-		std::wstring outputFile,
-		std::wstring folder,
+		UString program,
+		UString parameter,
+		UString finishAction,
+		UString outputFile,
+		UString folder,
 		WORD state,
 		int timeout,
 		OutputType outputType)
@@ -251,7 +257,7 @@ public:
 		auto* task = new RunCommandTask(measure);
 		task->m_Data = std::move(data);
 		task->m_Program = std::move(program);
-		task->m_Command = task->m_Program + L" " + parameter;
+		task->m_Command = task->m_Program + USTR(" ") + parameter;
 		task->m_FinishAction = std::move(finishAction);
 		task->m_OutputFile = std::move(outputFile);
 		task->m_Folder = std::move(folder);
@@ -275,15 +281,15 @@ private:
 	void FinishWorkOnMainThread() override;
 
 	std::shared_ptr<SharedData> m_Data;
-	std::wstring m_Program;
-	std::wstring m_Command;
-	std::wstring m_FinishAction;
-	std::wstring m_OutputFile;
-	std::wstring m_Folder;
+	UString m_Program;
+	UString m_Command;
+	UString m_FinishAction;
+	UString m_OutputFile;
+	UString m_Folder;
 	WORD m_State;
 	int m_Timeout;
 	OutputType m_OutputType;
-	std::wstring m_Result;
+	UString m_Result;
 	double m_Value = 1.0;
 };
 
@@ -299,7 +305,7 @@ void MeasureRunCommand::RunCommandTask::StartWorkOnWorkerThread()
 	if (!pipes)
 	{
 		m_Value = 106.0;
-		LogErrorF(L"%s", err_CreatePipe);
+		LogErrorF(USTR("%s"), err_CreatePipe);
 		return;
 	}
 
@@ -334,8 +340,10 @@ void MeasureRunCommand::RunCommandTask::StartWorkOnWorkerThread()
 
 	ResumeThread(processInfo.hThread);
 
+	// Keep the previous write limit to reduce the risk of blocking on the pipe.
+	const DWORD commandBytes = (DWORD)std::min(m_Command.size() * sizeof(WCHAR), (size_t)MAX_LINE_LENGTH);
 	DWORD written = 0UL;
-	WriteFile(pipes->inputWrite, &m_Command[0], MAX_LINE_LENGTH, &written, nullptr);
+	WriteFile(pipes->inputWrite, m_Command.c_str(), commandBytes, &written, nullptr);
 
 	const std::chrono::system_clock::time_point start = std::chrono::system_clock::now();
 	if (m_AbortRequested || !m_Data->active)
@@ -388,7 +396,7 @@ void MeasureRunCommand::RunCommandTask::StartWorkOnWorkerThread()
 	if (m_AbortRequested || !m_Data->active) return;
 
 	// Remove any carriage returns
-	m_Result.erase(std::remove(m_Result.begin(), m_Result.end(), L'\r'), m_Result.end());
+	m_Result.erase(std::remove(m_Result.begin(), m_Result.end(), USTR('\r')), m_Result.end());
 
 	if (!m_OutputFile.empty() && !SaveOutputToFile(m_OutputFile, m_Result, m_OutputType))
 	{
@@ -431,9 +439,9 @@ MeasureRunCommand::MeasureRunCommand(Skin* skin, const WCHAR* name) : Measure(sk
 {
 	static const bool s_BangsRegistered = []()
 	{
-		REGISTER_MEASURE_BANG(MeasureRunCommand, Run, L"RunCommand:Run");
-		REGISTER_MEASURE_BANG(MeasureRunCommand, Close, L"RunCommand:Close");
-		REGISTER_MEASURE_BANG(MeasureRunCommand, Kill, L"RunCommand:Kill");
+		REGISTER_MEASURE_BANG(MeasureRunCommand, Run, USTR("RunCommand:Run"));
+		REGISTER_MEASURE_BANG(MeasureRunCommand, Close, USTR("RunCommand:Close"));
+		REGISTER_MEASURE_BANG(MeasureRunCommand, Kill, USTR("RunCommand:Kill"));
 		return true;
 	} ();
 
@@ -464,40 +472,40 @@ void MeasureRunCommand::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
 
-	reader.ReadString<"Parameter">(m_Parameter, L"");
+	reader.ReadString<"Parameter">(m_Parameter, USTR(""));
 	reader.ReadActionString<"FinishAction">(m_FinishAction);
-	reader.ReadString<"OutputFile">(m_OutputFile, L"");
+	reader.ReadString<"OutputFile">(m_OutputFile, USTR(""));
 	m_Skin->MakePathAbsolute(m_OutputFile);
 
-	reader.ReadString<"StartInFolder">(m_Folder, L" ");	// Space is intentional!
+	reader.ReadString<"StartInFolder">(m_Folder, USTR(" "));	// Space is intentional!
 	m_Skin->MakePathAbsolute(m_Folder);
 
 	m_Timeout = reader.ReadInt<"Timeout">(-1);
 
 	static constexpr ConfigParser::EnumOption<WORD> s_States[] =
 	{
-		{ L"HIDE", SW_HIDE },
-		{ L"SHOW", SW_SHOW },
-		{ L"MAXIMIZE", SW_MAXIMIZE },
-		{ L"MINIMIZE", SW_MINIMIZE },
+		{ USTR("HIDE"), SW_HIDE },
+		{ USTR("SHOW"), SW_SHOW },
+		{ USTR("MAXIMIZE"), SW_MAXIMIZE },
+		{ USTR("MINIMIZE"), SW_MINIMIZE },
 	};
 	m_State = reader.ReadEnum<"State">((WORD)SW_HIDE, s_States);
 
-	reader.ReadString<"Program">(m_Program, L"\"%COMSPEC%\" /U /C");
+	reader.ReadString<"Program">(m_Program, USTR("\"%COMSPEC%\" /U /C"));
 	if (reader.GetLastDefaultUsed()) PathUtil::ExpandEnvironmentVariables(m_Program);
 	if (m_Program.empty())
 	{
 		// Assume "cmd.exe" exists!
-		m_Program = L"cmd.exe /U /C";
+		m_Program = USTR("cmd.exe /U /C");
 	}
 
 	static constexpr ConfigParser::EnumOption<OutputType> s_OutputTypes[] =
 	{
-		{ L"UTF16", OUTPUTTYPE_UTF16 },
-		{ L"UTF-16", OUTPUTTYPE_UTF16 },
-		{ L"ANSI", OUTPUTTYPE_ANSI },
-		{ L"UTF8", OUTPUTTYPE_UTF8 },
-		{ L"UTF-8", OUTPUTTYPE_UTF8 },
+		{ USTR("UTF16"), OUTPUTTYPE_UTF16 },
+		{ USTR("UTF-16"), OUTPUTTYPE_UTF16 },
+		{ USTR("ANSI"), OUTPUTTYPE_ANSI },
+		{ USTR("UTF8"), OUTPUTTYPE_UTF8 },
+		{ USTR("UTF-8"), OUTPUTTYPE_UTF8 },
 	};
 	m_OutputType = reader.ReadEnum<"OutputType">(OUTPUTTYPE_UTF16, s_OutputTypes);
 }
@@ -506,23 +514,23 @@ void MeasureRunCommand::UpdateValue()
 {
 }
 
-std::optional<std::wstring_view> MeasureRunCommand::GetStringValue()
+std::optional<UStringView> MeasureRunCommand::GetStringValue()
 {
 	return CheckSubstitute(m_Result);
 }
 
-void MeasureRunCommand::Command(const std::wstring& command)
+void MeasureRunCommand::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
-	if (_wcsicmp(args, L"RUN") == 0)
+	if (_wcsicmp(args, USTR("RUN")) == 0)
 	{
 		Run();
 	}
-	else if (_wcsicmp(args, L"CLOSE") == 0)
+	else if (_wcsicmp(args, USTR("CLOSE")) == 0)
 	{
 		Close();
 	}
-	else if (_wcsicmp(args, L"KILL") == 0)
+	else if (_wcsicmp(args, USTR("KILL")) == 0)
 	{
 		Kill();
 	}

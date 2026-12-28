@@ -15,10 +15,9 @@
 #include "../Common/DateTimeParser.h"
 #include "../Common/DpiUtil.h"
 #include "../Common/PathUtil.h"
-#include <TlHelp32.h>
 #include <WtsApi32.h>
 
-bool ConvertImageToBmpFile(const std::wstring& source, const std::wstring& target);
+bool ConvertImageToBmpFile(const UString& source, const UString& target);
 
 #define DEBUG_VERBOSE  (0)  // Set 1 if you need verbose logging.
 
@@ -47,7 +46,7 @@ HWINEVENTHOOK System::c_WinEventHook = nullptr;
 bool System::c_ShowDesktop = false;
 bool System::c_MouseTimerActive = false;
 
-std::wstring System::c_WorkingDirectory;
+UString System::c_WorkingDirectory;
 
 void System::Initialize(HINSTANCE instance)
 {
@@ -792,59 +791,7 @@ void System::ResetWorkingDirectory()
 	}
 }
 
-void System::SetClipboardText(const std::wstring& text)
-{
-	if (OpenClipboard(nullptr))
-	{
-		// Include terminating null char
-		size_t len = text.length() + 1;
-
-		HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, len * sizeof(WCHAR));
-		if (hMem)
-		{
-			LPVOID data = GlobalLock(hMem);
-			if (data)
-			{
-				memcpy(data, text.c_str(), len * sizeof(WCHAR));
-				GlobalUnlock(hMem);
-
-				EmptyClipboard();
-				if (!SetClipboardData(CF_UNICODETEXT, hMem))
-				{
-					GlobalFree(hMem);
-				}
-			}
-		}
-
-		CloseClipboard();
-	}
-}
-
-std::optional<std::wstring> System::GetClipboardText()
-{
-	if (!IsClipboardFormatAvailable(CF_UNICODETEXT) || !OpenClipboard(nullptr)) return std::nullopt;
-
-	std::optional<std::wstring> text;
-	HANDLE hMem = GetClipboardData(CF_UNICODETEXT);
-	if (hMem)
-	{
-		const WCHAR* data = (const WCHAR*)GlobalLock(hMem);
-		if (data)
-		{
-			// The block is not required to be null terminated within its allocated size, so the
-			// length is bounded by the block itself.
-			const size_t maxLen = GlobalSize(hMem) / sizeof(WCHAR);
-			text.emplace(data, wcsnlen(data, maxLen));
-
-			GlobalUnlock(hMem);
-		}
-	}
-
-	CloseClipboard();
-	return text;
-}
-
-void System::SetWallpaper(const std::wstring& wallpaper, const std::wstring& style)
+void System::SetWallpaper(const UString& wallpaper, const UString& style)
 {
 	if (!wallpaper.empty())
 	{
@@ -854,7 +801,7 @@ void System::SetWallpaper(const std::wstring& wallpaper, const std::wstring& sty
 			return;
 		}
 
-		std::wstring file = GetRainmeter().GetSettingsPath() + L"Wallpaper.bmp";
+		UString file = GetRainmeter().GetSettingsPath() + L"Wallpaper.bmp";
 		if (ConvertImageToBmpFile(wallpaper, file))
 		{
 			if (!style.empty())
@@ -911,7 +858,7 @@ void System::SetWallpaper(const std::wstring& wallpaper, const std::wstring& sty
 	}
 }
 
-bool System::CopyFiles(std::wstring from, std::wstring to, bool bMove)
+bool System::CopyFiles(UString from, UString to, bool bMove)
 {
 	// If given "from" path ends with path separator, remove it (Workaround for XP: error code 1026)
 	size_t len;
@@ -942,7 +889,7 @@ bool System::CopyFiles(std::wstring from, std::wstring to, bool bMove)
 	return true;
 }
 
-bool System::CopyFilesWithNoCollisions(std::wstring from, const std::wstring& to)
+bool System::CopyFilesWithNoCollisions(UString from, const UString& to)
 {
 	auto checkDir = [](LPCWSTR str) -> bool
 	{
@@ -957,9 +904,9 @@ bool System::CopyFilesWithNoCollisions(std::wstring from, const std::wstring& to
 	if (!checkDir(to.c_str())) return false;
 
 	PathUtil::AppendBackslashIfMissing(from);
-	const std::wstring::size_type len = from.length();
+	const UString::size_type len = from.length();
 
-	std::queue<std::wstring> dirs;
+	std::queue<UString> dirs;
 	dirs.push(from);
 
 	while (!dirs.empty())
@@ -969,7 +916,7 @@ bool System::CopyFilesWithNoCollisions(std::wstring from, const std::wstring& to
 
 		PathUtil::AppendBackslashIfMissing(from);
 
-		std::wstring spec = from;
+		UString spec = from;
 		spec.append(1, L'*');
 
 		WIN32_FIND_DATA fd = { 0 };
@@ -980,10 +927,10 @@ bool System::CopyFilesWithNoCollisions(std::wstring from, const std::wstring& to
 			{
 				if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) continue;
 
-				std::wstring fromFile = from;
+				UString fromFile = from;
 				fromFile.append(fd.cFileName);
 
-				std::wstring toFile = to;
+				UString toFile = to;
 				PathUtil::AppendBackslashIfMissing(toFile);
 				toFile.append(from.substr(len));
 				toFile.append(fd.cFileName);
@@ -1008,7 +955,7 @@ bool System::CopyFilesWithNoCollisions(std::wstring from, const std::wstring& to
 	return true;
 }
 
-bool System::RemoveFile(const std::wstring& file)
+bool System::RemoveFile(const UString& file)
 {
 	DWORD attr = GetFileAttributes(file.c_str());
 	if (attr == -1 || (attr & FILE_ATTRIBUTE_READONLY))
@@ -1020,7 +967,7 @@ bool System::RemoveFile(const std::wstring& file)
 	return (DeleteFile(file.c_str()) != 0);
 }
 
-bool System::RemoveFolder(std::wstring folder)
+bool System::RemoveFolder(UString folder)
 {
 	// The strings must end with double nul
 	folder.append(1, L'\0');
@@ -1041,38 +988,6 @@ bool System::RemoveFolder(std::wstring folder)
 		return false;
 	}
 	return true;
-}
-
-bool System::IsProcessRunningCached(const std::wstring& lowercaseName)
-{
-	static ankerl::unordered_dense::set<std::wstring> s_Processes;
-	static ULONGLONG s_LastUpdateTickCount = 0;
-	const ULONGLONG updateInterval = 250; // ms
-
-	ULONGLONG tickCount = GetTickCount64();
-	if (tickCount >= (s_LastUpdateTickCount + updateInterval))
-	{
-		s_LastUpdateTickCount = tickCount;
-
-		s_Processes = {};
-		HANDLE thSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-		if (thSnapshot != INVALID_HANDLE_VALUE)
-		{
-			PROCESSENTRY32 processEntry = { sizeof(processEntry) };
-			if (Process32First(thSnapshot, &processEntry))
-			{
-				do
-				{
-					std::wstring name = processEntry.szExeFile;
-					StringUtil::ToLowerCase(name);
-					s_Processes.insert(name);
-				} while (Process32Next(thSnapshot, &processEntry));
-			}
-			CloseHandle(thSnapshot);
-		}
-	}
-
-	return s_Processes.count(lowercaseName) != 0;
 }
 
 bool System::SendKey(WORD key)

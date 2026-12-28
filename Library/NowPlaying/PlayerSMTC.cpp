@@ -34,7 +34,7 @@ constexpr INT64 g_TicksPerSecond = 10000000;
 struct CoverFile
 {
 	~CoverFile() { DeleteFile(path.c_str()); }
-	std::wstring path;
+	UString path;
 };
 
 std::shared_ptr<CoverFile> CropSpotifyCover(const std::shared_ptr<CoverFile>& original)
@@ -134,11 +134,11 @@ struct Snapshot
 {
 	bool initialized = false;
 	StateType state = STATE_STOPPED;
-	std::wstring source;
-	std::wstring artist;
-	std::wstring title;
-	std::wstring album;
-	std::wstring genre;
+	UString source;
+	UString artist;
+	UString title;
+	UString album;
+	UString genre;
 	std::shared_ptr<CoverFile> cover;
 	UINT number = 0;
 	UINT trackCount = 0;
@@ -159,11 +159,11 @@ bool SameTrack(const Snapshot& left, const Snapshot& right)
 		left.title == right.title && left.artist == right.artist && left.album == right.album && left.number == right.number;
 }
 
-std::wstring ReadString(HSTRING value)
+UString ReadString(HSTRING value)
 {
 	UINT32 length = 0;
 	const WCHAR* text = WindowsGetStringRawBuffer(value, &length);
-	return std::wstring(text, length);
+	return UString(text, length);
 }
 
 UINT ToSeconds(double ticks)
@@ -558,7 +558,7 @@ private:
 		return S_OK;
 	}
 
-	std::shared_ptr<CoverFile> SaveCover(Properties* properties, const std::wstring& source)
+	std::shared_ptr<CoverFile> SaveCover(Properties* properties, const UString& source)
 	{
 		ComPtr<Streams::IRandomAccessStreamReference> thumbnail;
 		if (FAILED(properties->get_Thumbnail(&thumbnail)) || !thumbnail) return {};

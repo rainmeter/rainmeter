@@ -3,7 +3,7 @@
 #pragma once
 
 #include <windows.h>
-#include <string>
+#include "../Common/String.h"
 #include <vector>
 
 class Language
@@ -13,16 +13,16 @@ public:
 
 	struct Info
 	{
-		std::wstring englishName;
-		std::wstring nativeName;
+		UString englishName;
+		UString nativeName;
 		LCID lcid;
 	};
 
 	Language(const Language&) = delete;
 	Language& operator=(const Language&) = delete;
 
-	bool Load(const std::wstring& directory, const std::wstring& language);
-	bool LoadFromSettings(const std::wstring& directory, const std::wstring& iniFile);
+	bool Load(const UString& directory, const UString& language);
+	bool LoadFromSettings(const UString& directory, const UString& iniFile);
 	bool IsLoaded() const { return m_Data != nullptr; }
 
 	LCID GetLCID() const { return m_LCID; }
@@ -32,7 +32,7 @@ public:
 	unsigned short GetLabelWidth() const { return m_LabelWidth; }
 	bool IsRTL() const { return m_IsRTL; }
 
-	static std::vector<Info> GetAvailable(const std::wstring& directory);
+	static std::vector<Info> GetAvailable(const UString& directory);
 
 private:
 	Language();

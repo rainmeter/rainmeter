@@ -131,7 +131,7 @@ void PlayerWinamp::UpdateData()
 		{
 			++m_TrackCount;
 			m_FilePath = wBuffer;
-			m_PlayingStream = (m_FilePath.find(L"://") != std::wstring::npos);
+			m_PlayingStream = (m_FilePath.find(L"://") != UString::npos);
 
 			if (!m_PlayingStream)
 			{
@@ -173,13 +173,13 @@ void PlayerWinamp::UpdateData()
 						return;
 					}
 
-					std::wstring trackFolder = CCover::GetFileFolder(m_FilePath);
+					UString trackFolder = CCover::GetFileFolder(m_FilePath);
 					if (tag && !m_Album.empty())
 					{
 						// Winamp stores covers usually as %album%.jpg
-						std::wstring file = m_Album;
-						std::wstring::size_type end = file.length();
-						for (std::wstring::size_type pos = 0; pos < end; ++pos)
+						UString file = m_Album;
+						UString::size_type end = file.length();
+						for (UString::size_type pos = 0; pos < end; ++pos)
 						{
 							// Replace reserved chars according to Winamp specs
 							switch (file[pos])
@@ -224,7 +224,7 @@ void PlayerWinamp::UpdateData()
 						cover = CCover::GetLocal(L"folder", trackFolder);
 					}
 
-					m_CoverPath = std::move(cover).value_or(std::wstring());
+					m_CoverPath = std::move(cover).value_or(UString());
 				}
 
 				if (tag)
@@ -264,9 +264,9 @@ void PlayerWinamp::UpdateData()
 			mbstowcs(wBuffer, cBuffer, MAX_PATH);
 		}
 
-		std::wstring title = wBuffer;
-		std::wstring::size_type pos = title.find(L" - ");
-		if (pos != std::wstring::npos)
+		UString title = wBuffer;
+		UString::size_type pos = title.find(L" - ");
+		if (pos != UString::npos)
 		{
 			m_Artist.assign(title, 0, pos);
 			pos += 3;  // Skip " - "
@@ -277,7 +277,7 @@ void PlayerWinamp::UpdateData()
 			{
 				// Remove crap from title if playing radio
 				pos = m_Title.find(L" (");
-				if (pos != std::wstring::npos)
+				if (pos != UString::npos)
 				{
 					m_Title.resize(pos);
 				}
@@ -379,7 +379,7 @@ void PlayerWinamp::ClosePlayer()
 	}
 }
 
-void PlayerWinamp::OpenPlayer(std::wstring& path)
+void PlayerWinamp::OpenPlayer(UString& path)
 {
 	if (m_WinampType == WA_WINAMP)
 	{

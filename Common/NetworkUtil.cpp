@@ -39,7 +39,7 @@ ULONG NetworkUtil::FindBestInterface(LPCWSTR interfaceName)
 {
 	if (s_InterfaceTable)
 	{
-		if (_wcsicmp(interfaceName, L"BEST") == 0)
+		if (_wcsicmp(interfaceName, USTR("BEST")) == 0)
 		{
 			DWORD dwBestIndex = 0;
 			if (NO_ERROR == GetBestInterface(INADDR_ANY, &dwBestIndex))
@@ -123,42 +123,42 @@ LPCWSTR NetworkUtil::GetInterfaceTypeString(const ULONG ifIndex)
 {
 	switch (ifIndex)
 	{
-	case IF_TYPE_ETHERNET_CSMACD:   return L"Ethernet";
-	case IF_TYPE_FDDI:              return L"Fiber";
-	case IF_TYPE_PPP:               return L"PPP";
-	case IF_TYPE_SOFTWARE_LOOPBACK: return L"Loopback";
-	case IF_TYPE_IEEE80211:         return L"Wireless";
-	case IF_TYPE_TUNNEL:            return L"Tunnel";
-	case IF_TYPE_IEEE1394:          return L"Firewire";
-	case IF_TYPE_IEEE80216_WMAN:    return L"Mobile WiMax";
-	case IF_TYPE_WWANPP:            return L"Mobile GSM";
-	case IF_TYPE_WWANPP2:           return L"Mobile CDMA";
+	case IF_TYPE_ETHERNET_CSMACD:   return USTR("Ethernet");
+	case IF_TYPE_FDDI:              return USTR("Fiber");
+	case IF_TYPE_PPP:               return USTR("PPP");
+	case IF_TYPE_SOFTWARE_LOOPBACK: return USTR("Loopback");
+	case IF_TYPE_IEEE80211:         return USTR("Wireless");
+	case IF_TYPE_TUNNEL:            return USTR("Tunnel");
+	case IF_TYPE_IEEE1394:          return USTR("Firewire");
+	case IF_TYPE_IEEE80216_WMAN:    return USTR("Mobile WiMax");
+	case IF_TYPE_WWANPP:            return USTR("Mobile GSM");
+	case IF_TYPE_WWANPP2:           return USTR("Mobile CDMA");
 	}
-	return L"Other";
+	return USTR("Other");
 }
 
 LPCWSTR NetworkUtil::GetInterfaceMediaConnectionString(const NET_IF_MEDIA_CONNECT_STATE state)
 {
 	switch (state)
 	{
-	case MediaConnectStateConnected:    return L"Connected";
-	case MediaConnectStateDisconnected: return L"Disconnected";
+	case MediaConnectStateConnected:    return USTR("Connected");
+	case MediaConnectStateDisconnected: return USTR("Disconnected");
 	}
-	return L"Unknown";
+	return USTR("Unknown");
 }
 
 LPCWSTR NetworkUtil::GetInterfaceOperStatusString(const IF_OPER_STATUS status)
 {
 	switch (status)
 	{
-	case IfOperStatusUp:             return L"Up";
-	case IfOperStatusDown:           return L"Down";
-	case IfOperStatusTesting:        return L"Testing";
-	case IfOperStatusDormant:        return L"Dormant";
-	case IfOperStatusNotPresent:     return L"Not Present";
-	case IfOperStatusLowerLayerDown: return L"Lower Layer Down";
+	case IfOperStatusUp:             return USTR("Up");
+	case IfOperStatusDown:           return USTR("Down");
+	case IfOperStatusTesting:        return USTR("Testing");
+	case IfOperStatusDormant:        return USTR("Dormant");
+	case IfOperStatusNotPresent:     return USTR("Not Present");
+	case IfOperStatusLowerLayerDown: return USTR("Lower Layer Down");
 	}
-	return L"Unknown";
+	return USTR("Unknown");
 }
 
 void NetworkUtil::DisposeInterfaceTable()

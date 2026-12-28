@@ -27,7 +27,7 @@ Language::~Language()
 	Unload();
 }
 
-std::vector<Language::Info> Language::GetAvailable(const std::wstring& directory)
+std::vector<Language::Info> Language::GetAvailable(const UString& directory)
 {
 	std::vector<Info> languages;
 
@@ -96,7 +96,7 @@ const WCHAR* Language::GetString(UINT id) const
 	return iter != m_Strings.end() ? iter->second : L"";
 }
 
-bool Language::Load(const std::wstring& directory, const std::wstring& language)
+bool Language::Load(const UString& directory, const UString& language)
 {
 	const LCID requestedLCID = wcstoul(language.c_str(), nullptr, 10);
 	if (requestedLCID == 0) return false;
@@ -177,9 +177,9 @@ bool Language::Load(const std::wstring& directory, const std::wstring& language)
 	return true;
 }
 
-bool Language::LoadFromSettings(const std::wstring& directory, const std::wstring& iniFile)
+bool Language::LoadFromSettings(const UString& directory, const UString& iniFile)
 {
-	std::wstring language = IniFile::ReadKey(iniFile, L"Rainmeter", L"Language", L"");
+	UString language = IniFile::ReadKey(iniFile, L"Rainmeter", L"Language", L"");
 	if (language.empty())
 	{
 		// Fallback to installer language.
@@ -223,7 +223,7 @@ EXTERN_C LPCWSTR GetLanguageString(UINT id)
 		if (!GetModuleFileName((HMODULE)&__ImageBase, module, _countof(module))) return false;
 		PathRemoveFileSpec(module);
 
-		std::wstring languageDirectory = module;
+		UString languageDirectory = module;
 		languageDirectory += L"\\Languages\\";
 		Language& instance = Language::GetInstance();
 		if (!instance.Load(languageDirectory, language) && !instance.Load(languageDirectory, L"1033")) return false;

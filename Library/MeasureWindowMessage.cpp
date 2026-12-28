@@ -39,7 +39,7 @@ void MeasureWindowMessage::ReadOptions(ConfigParser::OptionReader& reader)
 	UINT message = 0;
 	UINT wParam = 0;
 	UINT lParam = 0;
-	const std::wstring& windowMessage = reader.ReadString<"WindowMessage">(L"");
+	const UString& windowMessage = reader.ReadString<"WindowMessage">(L"");
 	if (swscanf_s(windowMessage.c_str(), L"%u %u %u", &message, &wParam, &lParam) == 3)
 	{
 		m_Message = message;
@@ -72,7 +72,7 @@ void MeasureWindowMessage::UpdateValue()
 	}
 }
 
-std::optional<std::wstring_view> MeasureWindowMessage::GetStringValue()
+std::optional<UStringView> MeasureWindowMessage::GetStringValue()
 {
 	if (m_Message == 0)
 	{
@@ -82,7 +82,7 @@ std::optional<std::wstring_view> MeasureWindowMessage::GetStringValue()
 	return std::nullopt;
 }
 
-void MeasureWindowMessage::Command(const std::wstring& command)
+void MeasureWindowMessage::Command(const UString& command)
 {
 	const WCHAR* args = command.c_str();
 	const WCHAR* pos = wcschr(args, L' ');

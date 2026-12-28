@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include <pdh.h>
 
@@ -25,9 +26,9 @@ private:
 	void CloseQuery();
 	bool GetRawValue(ULONGLONG& value);
 
-	std::wstring m_ObjectName;
-	std::wstring m_CounterName;
-	std::wstring m_InstanceName;
+	UString m_ObjectName;
+	UString m_CounterName;
+	UString m_InstanceName;
 
 	PDH_HQUERY m_Query;
 	PDH_HCOUNTER m_Counter;

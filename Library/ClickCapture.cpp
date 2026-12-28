@@ -1,6 +1,7 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Common/Gfx/Util/D2DConvert.h"
 #include "ClickCapture.h"
 #include "MeasureMouse.h"
 #include "MonitorUtil.h"
@@ -19,7 +20,7 @@ public:
 	ClickCaptureController& operator=(const ClickCaptureController&) = delete;
 
 	void Initialize();
-	bool Start(MeasureMouse* owner, const D2D1_COLOR_F& color, MOUSECURSOR cursorType);
+	bool Start(MeasureMouse* owner, const Gfx::Color& color, MOUSECURSOR cursorType);
 	void Stop(MeasureMouse* owner);
 	void Reset();
 	void Finalize();
@@ -39,7 +40,7 @@ private:
 
 	static LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
 	LRESULT HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
-	HRESULT CreateOverlays(const D2D1_COLOR_F& color);
+	HRESULT CreateOverlays(const Gfx::Color& color);
 	void DestroyOverlays();
 	void Cancel();
 	void Tick();
@@ -115,7 +116,7 @@ void ClickCaptureController::Initialize()
 	RegisterClass(&wc);
 }
 
-bool ClickCaptureController::Start(MeasureMouse* owner, const D2D1_COLOR_F& color, MOUSECURSOR cursorType)
+bool ClickCaptureController::Start(MeasureMouse* owner, const Gfx::Color& color, MOUSECURSOR cursorType)
 {
 	// Completion goes through a window that survives overlay destruction and replacement.
 	if (!m_ControlWindow)
@@ -164,7 +165,7 @@ bool ClickCaptureController::Start(MeasureMouse* owner, const D2D1_COLOR_F& colo
 	return true;
 }
 
-HRESULT ClickCaptureController::CreateOverlays(const D2D1_COLOR_F& color)
+HRESULT ClickCaptureController::CreateOverlays(const Gfx::Color& color)
 {
 	// Keep the old input shield until all replacement windows are ready.
 	Microsoft::WRL::ComPtr<IDCompositionDevice> device;
@@ -186,7 +187,7 @@ HRESULT ClickCaptureController::CreateOverlays(const D2D1_COLOR_F& color)
 	context->SetDpi(96.0f, 96.0f);
 	context->SetTransform(D2D1::Matrix3x2F::Identity());
 	context->PushAxisAlignedClip(D2D1::RectF((float)offset.x, (float)offset.y, (float)offset.x + 1.0f, (float)offset.y + 1.0f), D2D1_ANTIALIAS_MODE_ALIASED);
-	context->Clear(color);
+	context->Clear(Gfx::ToD2D(color));
 	context->PopAxisAlignedClip();
 	result = surface->EndDraw();
 	if (FAILED(result)) return result;
@@ -493,7 +494,7 @@ void Initialize()
 	GetController().Initialize();
 }
 
-bool Start(MeasureMouse* owner, const D2D1_COLOR_F& color, MOUSECURSOR cursorType)
+bool Start(MeasureMouse* owner, const Gfx::Color& color, MOUSECURSOR cursorType)
 {
 	return GetController().Start(owner, color, cursorType);
 }

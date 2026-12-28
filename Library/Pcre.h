@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <string_view>
+#include "../Common/String.h"
 
 #include "../ThirdParty/pcre/config.h"
 #include "../ThirdParty/pcre/pcre.h"
@@ -36,7 +36,7 @@ public:
 		m_Offset = 0;
 	}
 
-	int Execute(std::wstring_view subject, int options, int* offsets, int offsetCount) const
+	int Execute(UStringView subject, int options, int* offsets, int offsetCount) const
 	{
 		return pcre16_exec(m_Pcre, nullptr, (PCRE_SPTR16)subject.data(), (int)subject.length(), m_Offset, options, offsets, offsetCount);
 	}

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "../Common/Dialog.h"
 #include "Logger.h"
 #include "Skin.h"
@@ -125,14 +126,14 @@ private:
 		class PanelWatch;
 		struct Watch
 		{
-			std::wstring text;
+			UString text;
 			bool formula;
 		};
 
 		static int CALLBACK ListSortProc(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);
-		void AddWatch(const std::wstring& text, bool formula);
+		void AddWatch(const UString& text, bool formula);
 		void EditWatch(size_t index);
-		void SaveWatch(size_t index, const std::wstring& text, bool formula);
+		void SaveWatch(size_t index, const UString& text, bool formula);
 		void DeleteWatch(size_t index);
 		size_t GetSelectedWatch();
 		void EnsureWatchVisible(size_t index);
@@ -148,9 +149,9 @@ private:
 		DWORD m_LastSkinRefreshTime;
 		HWND m_RangeToolTip;
 		int m_RangeToolTipItem;
-		std::wstring m_RangeToolTipText;
+		UString m_RangeToolTipText;
 		std::unique_ptr<DirectoryWatcher> m_DirectoryWatcher;
-		std::vector<std::wstring> m_AutoRefreshFiles;
+		std::vector<UString> m_AutoRefreshFiles;
 		std::unique_ptr<PanelWatch> m_PanelWatch;
 		std::vector<Watch> m_Watches;
 	};

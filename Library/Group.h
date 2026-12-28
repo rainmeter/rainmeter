@@ -2,10 +2,9 @@
 
 #pragma once
 
-#include <string>
-#include <string_view>
+#include "../Common/String.h"
 
-bool ConsumeGroupSelector(std::wstring_view& name);
+bool ConsumeGroupSelector(UStringView& name);
 
 class __declspec(novtable) Group
 {
@@ -16,17 +15,17 @@ public:
 	Group(const Group& other) = delete;
 	Group& operator=(Group other) = delete;
 
-	void InitializeGroup(const std::wstring& groups);
+	void InitializeGroup(const UString& groups);
 
-	const ankerl::unordered_dense::set<std::wstring>& GetGroups() const { return m_Groups; }
+	const ankerl::unordered_dense::set<UString>& GetGroups() const { return m_Groups; }
 
-	bool AddToGroup(const std::wstring& group);
-	bool BelongsToGroup(std::wstring_view group) const;
+	bool AddToGroup(const UString& group);
+	bool BelongsToGroup(UStringView group) const;
 
 private:
-	std::wstring& CreateGroup(std::wstring& str) const;
-	std::wstring VerifyGroup(std::wstring_view str) const;
+	UString& CreateGroup(UString& str) const;
+	UString VerifyGroup(UStringView str) const;
 
-	ankerl::unordered_dense::set<std::wstring> m_Groups;
-	std::wstring m_OldGroups;
+	ankerl::unordered_dense::set<UString> m_Groups;
+	UString m_OldGroups;
 };

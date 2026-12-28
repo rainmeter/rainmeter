@@ -16,14 +16,14 @@ void ReportFormulaError(ParseUtil::FormulaErrorCallback errorCallback, const WCH
 }
 
 template <typename T, typename ConsumeFunc>
-T ParseNumber(std::wstring_view str, T defValue, const MathParser& mathParser, ParseUtil::FormulaErrorCallback errorCallback, ConsumeFunc consumeFunc)
+T ParseNumber(UStringView str, T defValue, const MathParser& mathParser, ParseUtil::FormulaErrorCallback errorCallback, ConsumeFunc consumeFunc)
 {
 	StringParser parser(str);
 	parser.ConsumeWhitespace();
 
-	if (parser.Remaining().starts_with(L'('))
+	if (parser.Remaining().starts_with(USTR('(')))
 	{
-		const std::wstring formula(parser.Remaining());
+		const UString formula(parser.Remaining());
 		double value = 0.0;
 		const WCHAR* errMsg = mathParser.CheckedParse(formula.c_str(), &value);
 		if (!errMsg)
@@ -39,9 +39,9 @@ T ParseNumber(std::wstring_view str, T defValue, const MathParser& mathParser, P
 }
 
 template <typename T>
-bool ParseInt4(std::wstring_view str, T& v1, T& v2, T& v3, T& v4, const MathParser& mathParser, ParseUtil::FormulaErrorCallback errorCallback)
+bool ParseInt4(UStringView str, T& v1, T& v2, T& v3, T& v4, const MathParser& mathParser, ParseUtil::FormulaErrorCallback errorCallback)
 {
-	if (str.find(L',') == std::wstring_view::npos) return false;
+	if (str.find(USTR(',')) == UStringView::npos) return false;
 
 	T* const values[] = { &v1, &v2, &v3, &v4 };
 	size_t index = 0;
@@ -54,7 +54,7 @@ bool ParseInt4(std::wstring_view str, T& v1, T& v2, T& v3, T& v4, const MathPars
 		parser.ConsumeWhitespace();
 		if (parser.IsConsumed()) break;
 
-		const auto value = parser.ConsumeUntilOrRest(L',', StringParser::SkipNestedParentheses);
+		const auto value = parser.ConsumeUntilOrRest(USTR(','), StringParser::SkipNestedParentheses);
 		*values[index++] = (T)ParseUtil::ParseInt(value, 0, mathParser, errorCallback);
 	}
 
@@ -70,7 +70,7 @@ double ParseDouble(LPCTSTR str, double defValue, const MathParser& mathParser, F
 	assert(str);
 
 	double value = 0.0;
-	if (*str == L'(')
+	if (*str == USTR('('))
 	{
 		const WCHAR* errMsg = mathParser.CheckedParse(str, &value);
 		if (!errMsg)
@@ -97,7 +97,7 @@ int ParseInt(LPCTSTR str, int defValue, const MathParser& mathParser, FormulaErr
 {
 	assert(str);
 
-	if (*str == L'(')
+	if (*str == USTR('('))
 	{
 		double value = 0.0;
 		const WCHAR* errMsg = mathParser.CheckedParse(str, &value);
@@ -121,7 +121,7 @@ int ParseInt(LPCTSTR str, int defValue, const MathParser& mathParser, FormulaErr
 	return defValue;
 }
 
-double ParseDouble(std::wstring_view str, double defValue, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+double ParseDouble(UStringView str, double defValue, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	return ParseNumber<double>(str, defValue, mathParser, errorCallback, [](StringParser& parser)
 		{
@@ -129,7 +129,7 @@ double ParseDouble(std::wstring_view str, double defValue, const MathParser& mat
 		});
 }
 
-int ParseInt(std::wstring_view str, int defValue, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+int ParseInt(UStringView str, int defValue, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	return ParseNumber<int>(str, defValue, mathParser, errorCallback, [](StringParser& parser)
 		{
@@ -141,7 +141,7 @@ uint32_t ParseUInt(LPCTSTR str, uint32_t defValue, const MathParser& mathParser,
 {
 	assert(str);
 
-	if (*str == L'(')
+	if (*str == USTR('('))
 	{
 		double value = 0.0;
 		const WCHAR* errMsg = mathParser.CheckedParse(str, &value);
@@ -169,7 +169,7 @@ uint64_t ParseUInt64(LPCTSTR str, uint64_t defValue, const MathParser& mathParse
 {
 	assert(str);
 
-	if (*str == L'(')
+	if (*str == USTR('('))
 	{
 		double value = 0.0;
 		const WCHAR* errMsg = mathParser.CheckedParse(str, &value);
@@ -193,20 +193,20 @@ uint64_t ParseUInt64(LPCTSTR str, uint64_t defValue, const MathParser& mathParse
 	return defValue;
 }
 
-D2D1_COLOR_F ParseColor(LPCTSTR str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+Gfx::Color ParseColor(LPCTSTR str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	assert(str);
-	return ParseColor(std::wstring_view(str), mathParser, errorCallback);
+	return ParseColor(UStringView(str), mathParser, errorCallback);
 }
 
-D2D1_COLOR_F ParseColor(std::wstring_view str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+Gfx::Color ParseColor(UStringView str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
 	int R = 255, G = 255, B = 255, A = 255;
 
 	if (!ParseInt4(str, R, G, B, A, mathParser, errorCallback))
 	{
 		StringParser parser(str);
-		parser.Consume(L"0x", StringParser::MatchCase);  // Skip the optional prefix
+		parser.Consume(USTR("0x"), StringParser::MatchCase);  // Skip the optional prefix
 
 		// The alpha component is only read if it is not separated from the others by whitespace.
 		const auto value = parser.Remaining();
@@ -226,12 +226,12 @@ D2D1_COLOR_F ParseColor(std::wstring_view str, const MathParser& mathParser, For
 		}
 	}
 
-	return D2D1::ColorF(R / 255.0f, G / 255.0f, B / 255.0f, A / 255.0f);
+	return Gfx::Color(R / 255.0f, G / 255.0f, B / 255.0f, A / 255.0f);
 }
 
-D2D1_RECT_F ParseRect(LPCTSTR str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
+Gfx::Rect ParseRect(LPCTSTR str, const MathParser& mathParser, FormulaErrorCallback errorCallback)
 {
-	D2D1_RECT_F r = D2D1::RectF();
+	Gfx::Rect r = Gfx::Rect();
 	ParseInt4(str, r.left, r.top, r.right, r.bottom, mathParser, errorCallback);
 	r.right += r.left;
 	r.bottom += r.top;

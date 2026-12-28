@@ -33,13 +33,7 @@ DetectedEncoding DetectEncoding(const BYTE* data, size_t size)
 		return DetectedEncoding::UTF8;
 	}
 
-	// UTF-16LE is detected by content too, so a file without a BOM reads exactly like one with it.
-	// Both tests below need a 0x00 byte to pass, and ANSI text has none, so neither can claim an
-	// ANSI file. IS_TEXT_UNICODE_STATISTICS is left out because it decides from byte frequency
-	// alone and does say yes to some plain ASCII. A file wrongly taken for UTF-16 decodes to
-	// garbage, which means no sections, no keys, and nothing in the log to say why.
-	int flags = IS_TEXT_UNICODE_ASCII16 | IS_TEXT_UNICODE_CONTROLS;
-	if (size >= 2 && IsTextUnicode(data, (int)std::min<size_t>(size, INT_MAX), &flags))
+	if (size >= 2 && FileUtil::LooksLikeUtf16LE(data, size))
 	{
 		return (size % 2 == 0) ? DetectedEncoding::UTF16 : DetectedEncoding::Unreadable;
 	}
@@ -68,8 +62,9 @@ std::unique_ptr<WCHAR[]> Decode(const BYTE* data, size_t size, size_t& textLengt
 		std::unique_ptr<WCHAR[]> text(new (std::nothrow) WCHAR[count]);
 		if (!text) return nullptr;
 
-		memcpy(text.get(), data + offset, count * sizeof(WCHAR));
-		textLength = count;
+		textLength = FileUtil::DecodeText(data + offset, size - offset, FileUtil::Encoding::UTF16LE, text.get());
+		if (!textLength) return nullptr;
+
 		return text;
 	}
 	const bool utf8Bom = encoding == DetectedEncoding::UTF8;
@@ -83,23 +78,18 @@ std::unique_ptr<WCHAR[]> Decode(const BYTE* data, size_t size, size_t& textLengt
 	// directly into this buffer validates the whole file and produces the result in one pass.
 	std::unique_ptr<WCHAR[]> text(new (std::nothrow) WCHAR[byteCount]);
 	if (!text) return nullptr;
-	const int utf8Count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, (const char*)data + offset, (int)byteCount, text.get(), (int)byteCount);
-	if (utf8Count > 0)
+	textLength = FileUtil::DecodeText(data + offset, byteCount, FileUtil::Encoding::UTF8, text.get());
+	if (textLength)
 	{
 		fileEncoding = IniFile::Encoding::UTF8;
-		textLength = (size_t)utf8Count;
 		return text;
 	}
+
 	if (utf8Bom) return nullptr;
 
-	// Match the profile API fallback by decoding with the process ANSI codepage and accepting
-	// invalid input. CP1252 maps its undefined bytes to C1 controls, while codepage 65001 replaces
-	// each invalid UTF-8 byte with U+FFFD. The output cannot have more characters than the input has
-	// bytes, so the same buffer is large enough.
-	const int count = MultiByteToWideChar(CP_ACP, 0, (const char*)data, (int)size, text.get(), (int)size);
-	if (count <= 0) return nullptr;
+	textLength = FileUtil::DecodeText(data, size, FileUtil::Encoding::ANSI, text.get());
+	if (!textLength) return nullptr;
 
-	textLength = (size_t)count;
 	return text;
 }
 
@@ -112,8 +102,8 @@ bool IsEmptyUnicodeBom(size_t size, const IniFile::DecodedText& decoded)
 
 struct Document
 {
-	std::wstring text;
-	IniFile::Encoding encoding = IniFile::Encoding::ANSI;
+	UString text;
+	IniFile::Encoding encoding = FileUtil::DefaultEncoding == FileUtil::Encoding::UTF8 ? IniFile::Encoding::UTF8 : IniFile::Encoding::ANSI;
 	bool hasBom = false;
 };
 
@@ -131,25 +121,25 @@ struct SectionRange
 	size_t separator;
 };
 
-bool ContainsNull(std::wstring_view value)
+bool ContainsNull(UStringView value)
 {
-	return value.find(L'\0') != std::wstring_view::npos;
+	return value.find(USTR('\0')) != UStringView::npos;
 }
 
-std::wstring_view TrimRequest(std::wstring_view value)
+UStringView TrimRequest(UStringView value)
 {
 	// The profile APIs trim only spaces from names supplied by the caller, even though names in
 	// the file are trimmed of every character at or below 0x20.
 	size_t begin = 0;
-	while (begin < value.length() && value[begin] == L' ') ++begin;
+	while (begin < value.length() && value[begin] == USTR(' ')) ++begin;
 
 	size_t end = value.length();
-	while (end > begin && value[end - 1] == L' ') --end;
+	while (end > begin && value[end - 1] == USTR(' ')) --end;
 
 	return value.substr(begin, end - begin);
 }
 
-bool EqualsNoCase(std::wstring_view left, std::wstring_view right)
+bool EqualsNoCase(UStringView left, UStringView right)
 {
 	if (left.empty() || right.empty()) return left.empty() && right.empty();
 	if (left.length() > INT_MAX || right.length() > INT_MAX) return false;
@@ -158,21 +148,21 @@ bool EqualsNoCase(std::wstring_view left, std::wstring_view right)
 		left.data(), (int)left.length(), right.data(), (int)right.length(), TRUE) == CSTR_EQUAL;
 }
 
-std::vector<Line> ParseLines(const std::wstring& text)
+std::vector<Line> ParseLines(const UString& text)
 {
 	std::vector<Line> lines;
 
 	size_t pos = 0;
 	while (pos < text.length())
 	{
-		size_t lineEnd = text.find_first_of(L"\r\n", pos);
-		if (lineEnd == std::wstring::npos) lineEnd = text.length();
+		size_t lineEnd = text.find_first_of(USTR("\r\n"), pos);
+		if (lineEnd == UString::npos) lineEnd = text.length();
 
 		size_t next = lineEnd;
 		if (next < text.length())
 		{
 			++next;
-			if (text[lineEnd] == L'\r' && next < text.length() && text[next] == L'\n') ++next;
+			if (text[lineEnd] == USTR('\r') && next < text.length() && text[next] == USTR('\n')) ++next;
 		}
 
 		lines.push_back({ pos, lineEnd, next });
@@ -182,24 +172,24 @@ std::vector<Line> ParseLines(const std::wstring& text)
 	return lines;
 }
 
-std::wstring_view GetLine(const std::wstring& text, const Line& line)
+UStringView GetLine(const UString& text, const Line& line)
 {
-	return std::wstring_view(text).substr(line.begin, line.contentEnd - line.begin);
+	return UStringView(text).substr(line.begin, line.contentEnd - line.begin);
 }
 
-std::optional<SectionRange> FindSection(const std::wstring& text, const std::vector<Line>& lines, std::wstring_view requested)
+std::optional<SectionRange> FindSection(const UString& text, const std::vector<Line>& lines, UStringView requested)
 {
 	requested = TrimRequest(requested);
 
 	for (size_t i = 0; i < lines.size(); ++i)
 	{
-		std::wstring_view name;
+		UStringView name;
 		if (!IniFile::ParseSection(GetLine(text, lines[i]), name) || !EqualsNoCase(name, requested)) continue;
 
 		size_t end = i + 1;
 		for (; end < lines.size(); ++end)
 		{
-			std::wstring_view nextName;
+			UStringView nextName;
 			if (IniFile::ParseSection(GetLine(text, lines[end]), nextName)) break;
 		}
 
@@ -214,79 +204,34 @@ std::optional<SectionRange> FindSection(const std::wstring& text, const std::vec
 	return std::nullopt;
 }
 
-std::optional<size_t> FindKey(const std::wstring& text, const std::vector<Line>& lines, const SectionRange& section, std::wstring_view requested)
+std::optional<size_t> FindKey(const UString& text, const std::vector<Line>& lines, const SectionRange& section, UStringView requested)
 {
 	requested = TrimRequest(requested);
 
 	for (size_t i = section.header + 1; i < section.end; ++i)
 	{
-		const std::wstring_view line = IniFile::Trim(GetLine(text, lines[i]));
-		if (line.empty() || line[0] == L';') continue;
+		const UStringView line = IniFile::Trim(GetLine(text, lines[i]));
+		if (line.empty() || line[0] == USTR(';')) continue;
 
-		std::wstring_view key;
-		std::wstring_view value;
+		UStringView key;
+		UStringView value;
 		if (IniFile::ParseKeyValue(line, key, value) && EqualsNoCase(key, requested)) return i;
 	}
 
 	return std::nullopt;
 }
 
-bool ReadBytes(const std::wstring& path, std::vector<BYTE>& bytes)
+bool LoadDocument(const UString& path, Document& document)
 {
-	HANDLE file = CreateFile(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-	if (file == INVALID_HANDLE_VALUE) return false;
-
-	LARGE_INTEGER fileSize;
-	if (!GetFileSizeEx(file, &fileSize))
-	{
-		CloseHandle(file);
-		return false;
-	}
-	if (fileSize.QuadPart < 0 || (uint64_t)fileSize.QuadPart > SIZE_MAX)
-	{
-		CloseHandle(file);
-		return false;
-	}
-
-	bytes.resize((size_t)fileSize.QuadPart);
-	size_t offset = 0;
-	while (offset < bytes.size())
-	{
-		const DWORD count = (DWORD)std::min<size_t>(bytes.size() - offset, MAXDWORD);
-		DWORD read = 0;
-		if (!ReadFile(file, bytes.data() + offset, count, &read, nullptr) || read != count)
-		{
-			CloseHandle(file);
-			return false;
-		}
-		offset += read;
-	}
-
-	CloseHandle(file);
-	return true;
-}
-
-bool LoadDocument(const std::wstring& path, Document& document)
-{
-	const DWORD attributes = GetFileAttributes(path.c_str());
-	if (attributes == INVALID_FILE_ATTRIBUTES)
-	{
-		const DWORD error = GetLastError();
-		if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) return true;
-		return false;
-	}
-	if (attributes & FILE_ATTRIBUTE_DIRECTORY) return false;
+	const auto type = FileUtil::GetPathType(path);
+	if (type == FileUtil::PathType::Missing) return true;
+	if (type != FileUtil::PathType::File) return false;
 
 	std::vector<BYTE> bytes;
-	if (!ReadBytes(path, bytes)) return false;
+	if (!FileUtil::ReadBytes(path, bytes)) return false;
 
-	IniFile::DecodedText decoded = IniFile::DecodedText::FromMemory(bytes.data(), bytes.size());
-
-	// A BOM by itself is a valid empty Unicode file, not a decoding failure.
-	if (!bytes.empty() && decoded.IsEmpty() && !IsEmptyUnicodeBom(bytes.size(), decoded))
-	{
-		return false;
-	}
+	const auto decoded = IniFile::DecodedText::FromMemory(bytes.data(), bytes.size());
+	if (!bytes.empty() && decoded.IsEmpty() && !IsEmptyUnicodeBom(bytes.size(), decoded)) return false;
 
 	document.text.assign(decoded.GetText());
 	document.encoding = decoded.GetEncoding();
@@ -294,149 +239,74 @@ bool LoadDocument(const std::wstring& path, Document& document)
 	return true;
 }
 
-bool Encode(const Document& document, std::vector<BYTE>& bytes)
-{
-	if (document.encoding == IniFile::Encoding::UTF16)
-	{
-		const size_t bomSize = document.hasBom ? 2 : 0;
-		if (document.text.length() > (SIZE_MAX - bomSize) / sizeof(WCHAR))
-		{
-			return false;
-		}
-
-		bytes.resize(bomSize + document.text.length() * sizeof(WCHAR));
-		if (document.hasBom)
-		{
-			bytes[0] = 0xFF;
-			bytes[1] = 0xFE;
-		}
-		if (!document.text.empty()) memcpy(bytes.data() + bomSize, document.text.data(), document.text.length() * sizeof(WCHAR));
-		return true;
-	}
-
-	if (document.encoding == IniFile::Encoding::UTF8)
-	{
-		if (document.text.length() > INT_MAX) return false;
-
-		const int size = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, document.text.data(), (int)document.text.length(), nullptr, 0, nullptr, nullptr);
-		if (size == 0 && !document.text.empty()) return false;
-
-		const size_t bomSize = document.hasBom ? 3 : 0;
-		bytes.resize(bomSize + (size_t)size);
-		if (document.hasBom)
-		{
-			bytes[0] = 0xEF;
-			bytes[1] = 0xBB;
-			bytes[2] = 0xBF;
-		}
-		if (size != 0 && WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, document.text.data(), (int)document.text.length(), (char*)bytes.data() + bomSize, size, nullptr, nullptr) != size)
-		{
-			return false;
-		}
-
-		return true;
-	}
-
-	if (document.text.length() > INT_MAX)
-	{
-		return false;
-	}
-
-	// This is intentionally lossy to preserve the behavior of files that failed strict UTF-8
-	// validation and were therefore detected as ANSI.
-	const int size = WideCharToMultiByte(CP_ACP, 0, document.text.data(), (int)document.text.length(), nullptr, 0, nullptr, nullptr);
-	if (size == 0 && !document.text.empty()) return false;
-
-	bytes.resize((size_t)size);
-	if (size != 0 && WideCharToMultiByte(CP_ACP, 0, document.text.data(), (int)document.text.length(), (char*)bytes.data(), size, nullptr, nullptr) == 0)
-	{
-		return false;
-	}
-
-	return true;
-}
-
-bool WriteBytes(const std::wstring& path, const std::vector<BYTE>& bytes)
-{
-	HANDLE file = CreateFile(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-	if (file == INVALID_HANDLE_VALUE) return false;
-
-	size_t offset = 0;
-	while (offset < bytes.size())
-	{
-		const DWORD count = (DWORD)std::min<size_t>(bytes.size() - offset, MAXDWORD);
-		DWORD written = 0;
-		if (!WriteFile(file, bytes.data() + offset, count, &written, nullptr) || written != count)
-		{
-			CloseHandle(file);
-			return false;
-		}
-		offset += written;
-	}
-
-	if (!CloseHandle(file)) return false;
-	return true;
-}
-
-bool SaveDocument(const std::wstring& path, const Document& document)
+bool SaveDocument(const UString& path, const Document& document)
 {
 	std::vector<BYTE> bytes;
-	if (!Encode(document, bytes)) return false;
-	if (!WriteBytes(path, bytes)) return false;
+	auto encoding = FileUtil::Encoding::ANSI;
+	if (document.encoding == IniFile::Encoding::UTF16)
+	{
+		encoding = FileUtil::Encoding::UTF16LE;
+		if (document.hasBom) bytes = { 0xFF, 0xFE };
+	}
+	else if (document.encoding == IniFile::Encoding::UTF8)
+	{
+		encoding = FileUtil::Encoding::UTF8;
+		if (document.hasBom) bytes = { 0xEF, 0xBB, 0xBF };
+	}
 
-	return true;
+	return FileUtil::AppendEncodedText(document.text, encoding, bytes) && FileUtil::WriteFullFile(path, bytes);
 }
 
-void AppendLine(std::wstring& text, size_t offset, std::wstring_view line)
+void AppendLine(UString& text, size_t offset, UStringView line)
 {
-	std::wstring inserted;
-	if (offset > 0 && text[offset - 1] != L'\r' && text[offset - 1] != L'\n') inserted = L"\r\n";
+	UString inserted;
+	if (offset > 0 && text[offset - 1] != USTR('\r') && text[offset - 1] != USTR('\n')) inserted = USTR("\r\n");
 	inserted.append(line);
-	inserted += L"\r\n";
+	inserted += USTR("\r\n");
 	text.insert(offset, inserted);
 }
 
-void AppendSection(std::wstring& text, std::wstring_view section, const std::vector<std::wstring_view>& lines)
+void AppendSection(UString& text, UStringView section, const std::vector<UStringView>& lines)
 {
 	if (!text.empty())
 	{
-		if (text.back() != L'\r' && text.back() != L'\n')
+		if (text.back() != USTR('\r') && text.back() != USTR('\n'))
 		{
-			text += L"\r\n\r\n";
+			text += USTR("\r\n\r\n");
 		}
 		else
 		{
 			size_t previous = text.length() - 1;
-			if (text[previous] == L'\n' && previous > 0 && text[previous - 1] == L'\r') --previous;
-			if (previous == 0 || (text[previous - 1] != L'\r' && text[previous - 1] != L'\n')) text += L"\r\n";
+			if (text[previous] == USTR('\n') && previous > 0 && text[previous - 1] == USTR('\r')) --previous;
+			if (previous == 0 || (text[previous - 1] != USTR('\r') && text[previous - 1] != USTR('\n'))) text += USTR("\r\n");
 		}
 	}
 
-	text += L'[';
+	text += USTR('[');
 	text.append(section);
-	text += L"]\r\n";
-	for (std::wstring_view line : lines)
+	text += USTR("]\r\n");
+	for (UStringView line : lines)
 	{
 		text.append(line);
-		text += L"\r\n";
+		text += USTR("\r\n");
 	}
 }
 
-bool Validate(std::wstring_view value)
+bool Validate(UStringView value)
 {
 	return !ContainsNull(value);
 }
 
-bool ApplyWriteKey(Document& document, std::wstring_view section, std::wstring_view key, std::wstring_view value)
+bool ApplyWriteKey(Document& document, UStringView section, UStringView key, UStringView value)
 {
 	const std::vector<Line> lines = ParseLines(document.text);
 	const std::optional<SectionRange> foundSection = FindSection(document.text, lines, section);
 	if (!foundSection)
 	{
-		std::wstring entry(key);
-		entry += L'=';
+		UString entry(key);
+		entry += USTR('=');
 		entry.append(value);
-		AppendSection(document.text, section, { std::wstring_view(entry) });
+		AppendSection(document.text, section, { UStringView(entry) });
 		return true;
 	}
 
@@ -444,9 +314,9 @@ bool ApplyWriteKey(Document& document, std::wstring_view section, std::wstring_v
 	if (foundKey)
 	{
 		const Line& line = lines[*foundKey];
-		const size_t equals = GetLine(document.text, line).find(L'=');
-		std::wstring replacement(value);
-		replacement += L"\r\n";
+		const size_t equals = GetLine(document.text, line).find(USTR('='));
+		UString replacement(value);
+		replacement += USTR("\r\n");
 
 		// Replacing through the old terminator discards everything after '=' and gives the edited
 		// line a CRLF, even when the rest of the file uses another line ending.
@@ -455,8 +325,8 @@ bool ApplyWriteKey(Document& document, std::wstring_view section, std::wstring_v
 	else
 	{
 		const size_t offset = foundSection->separator < lines.size() ? lines[foundSection->separator].begin : document.text.length();
-		std::wstring entry(key);
-		entry += L'=';
+		UString entry(key);
+		entry += USTR('=');
 		entry.append(value);
 		AppendLine(document.text, offset, entry);
 	}
@@ -464,7 +334,7 @@ bool ApplyWriteKey(Document& document, std::wstring_view section, std::wstring_v
 	return true;
 }
 
-bool ApplyDeleteKey(Document& document, std::wstring_view section, std::wstring_view key)
+bool ApplyDeleteKey(Document& document, UStringView section, UStringView key)
 {
 	const std::vector<Line> lines = ParseLines(document.text);
 	const std::optional<SectionRange> foundSection = FindSection(document.text, lines, section);
@@ -478,7 +348,7 @@ bool ApplyDeleteKey(Document& document, std::wstring_view section, std::wstring_
 	return true;
 }
 
-bool ApplyDeleteSection(Document& document, std::wstring_view section)
+bool ApplyDeleteSection(Document& document, UStringView section)
 {
 	const std::vector<Line> lines = ParseLines(document.text);
 	const std::optional<SectionRange> foundSection = FindSection(document.text, lines, section);
@@ -490,11 +360,11 @@ bool ApplyDeleteSection(Document& document, std::wstring_view section)
 	return true;
 }
 
-bool ApplyWriteSection(Document& document, std::wstring_view section, const std::vector<std::wstring>& entries)
+bool ApplyWriteSection(Document& document, UStringView section, const std::vector<UString>& entries)
 {
-	std::vector<std::wstring_view> entryViews;
+	std::vector<UStringView> entryViews;
 	entryViews.reserve(entries.size());
-	for (const std::wstring& entry : entries) entryViews.emplace_back(entry);
+	for (const UString& entry : entries) entryViews.emplace_back(entry);
 
 	const std::vector<Line> lines = ParseLines(document.text);
 	const std::optional<SectionRange> foundSection = FindSection(document.text, lines, section);
@@ -506,12 +376,12 @@ bool ApplyWriteSection(Document& document, std::wstring_view section, const std:
 
 	const Line& header = lines[foundSection->header];
 	const size_t end = foundSection->separator < lines.size() ? lines[foundSection->separator].begin : document.text.length();
-	std::wstring replacement;
-	if (header.end == header.contentEnd) replacement = L"\r\n";
-	for (std::wstring_view entry : entryViews)
+	UString replacement;
+	if (header.end == header.contentEnd) replacement = USTR("\r\n");
+	for (UStringView entry : entryViews)
 	{
 		replacement.append(entry);
-		replacement += L"\r\n";
+		replacement += USTR("\r\n");
 	}
 	document.text.replace(header.end, end - header.end, replacement);
 	return true;
@@ -530,7 +400,7 @@ DecodedText DecodedText::FromMemory(const BYTE* data, size_t size)
 	return DecodedText(std::move(text), length, encoding, hasBom);
 }
 
-std::optional<DecodedText> ReadFileText(const std::wstring& path)
+std::optional<DecodedText> ReadFileText(const UString& path)
 {
 	size_t size = 0;
 	const std::unique_ptr<BYTE[]> data = FileUtil::ReadFullFile(path, &size);
@@ -546,7 +416,7 @@ std::optional<DecodedText> ReadFileText(const std::wstring& path)
 	return std::optional<DecodedText>(std::move(text));
 }
 
-std::optional<std::wstring_view> Section::GetKey(std::wstring_view key) const
+std::optional<UStringView> Section::GetKey(UStringView key) const
 {
 	WCHAR buffer[256];
 	if (!StringUtil::ToUpperCase(key, buffer, _countof(buffer))) return std::nullopt;
@@ -554,22 +424,22 @@ std::optional<std::wstring_view> Section::GetKey(std::wstring_view key) const
 	const auto iter = m_Values.find(buffer);
 	if (iter == m_Values.end()) return std::nullopt;
 
-	return std::wstring_view(iter->second);
+	return UStringView(iter->second);
 }
 
-std::wstring Section::GetKey(std::wstring_view key, std::wstring_view defaultValue) const
+UString Section::GetKey(UStringView key, UStringView defaultValue) const
 {
 	const auto value = GetKey(key);
-	return std::wstring(value ? *value : defaultValue);
+	return UString(value ? *value : defaultValue);
 }
 
-int Section::GetIntKey(std::wstring_view key, int defaultValue) const
+int Section::GetIntKey(UStringView key, int defaultValue) const
 {
 	const auto value = GetKey(key);
 	return value ? (int)wcstol(value->data(), nullptr, 10) : defaultValue;
 }
 
-Section ReadSection(const std::wstring& path, std::wstring_view section)
+Section ReadSection(const UString& path, UStringView section)
 {
 	Section result;
 	const std::optional<DecodedText> text = ReadFileText(path);
@@ -579,26 +449,26 @@ Section ReadSection(const std::wstring& path, std::wstring_view section)
 	bool foundSection = false;
 	bool inSection = false;
 	text->Parse(
-		[&](std::wstring_view name)
+		[&](UStringView name)
 		{
 			inSection = !foundSection && EqualsNoCase(name, section);
 			if (inSection) foundSection = true;
 		},
-		[&](std::wstring_view key, std::wstring_view value)
+		[&](UStringView key, UStringView value)
 		{
 			if (!inSection) return;
 
 			WCHAR buffer[256];
 			if (StringUtil::ToUpperCase(key, buffer, _countof(buffer)))
 			{
-				result.m_Values.emplace(buffer, std::wstring(value));
+				result.m_Values.emplace(buffer, UString(value));
 			}
 		});
 
 	return result;
 }
 
-OrderedSection ReadSectionInOrder(const std::wstring& path, std::wstring_view section)
+OrderedSection ReadSectionInOrder(const UString& path, UStringView section)
 {
 	OrderedSection result;
 	const std::optional<DecodedText> text = ReadFileText(path);
@@ -608,12 +478,12 @@ OrderedSection ReadSectionInOrder(const std::wstring& path, std::wstring_view se
 	bool foundSection = false;
 	bool inSection = false;
 	text->Parse(
-		[&](std::wstring_view name)
+		[&](UStringView name)
 		{
 			inSection = !foundSection && EqualsNoCase(name, section);
 			if (inSection) foundSection = true;
 		},
-		[&](std::wstring_view key, std::wstring_view value)
+		[&](UStringView key, UStringView value)
 		{
 			if (inSection) result.emplace_back(key, value);
 		});
@@ -621,14 +491,14 @@ OrderedSection ReadSectionInOrder(const std::wstring& path, std::wstring_view se
 	return result;
 }
 
-std::vector<std::wstring> ReadSectionNames(const std::wstring& path)
+std::vector<UString> ReadSectionNames(const UString& path)
 {
-	std::vector<std::wstring> names;
+	std::vector<UString> names;
 	const std::optional<DecodedText> text = ReadFileText(path);
 	if (!text) return names;
 
 	text->Parse(
-		[&](std::wstring_view name)
+		[&](UStringView name)
 		{
 			for (const auto& existing : names)
 			{
@@ -640,7 +510,7 @@ std::vector<std::wstring> ReadSectionNames(const std::wstring& path)
 	return names;
 }
 
-std::optional<std::wstring> ReadKey(const std::wstring& path, std::wstring_view section, std::wstring_view key)
+std::optional<UString> ReadKey(const UString& path, UStringView section, UStringView key)
 {
 	const std::optional<DecodedText> text = ReadFileText(path);
 	if (!text) return std::nullopt;
@@ -649,14 +519,14 @@ std::optional<std::wstring> ReadKey(const std::wstring& path, std::wstring_view 
 	key = TrimRequest(key);
 	bool foundSection = false;
 	bool inSection = false;
-	std::optional<std::wstring> value;
+	std::optional<UString> value;
 	text->Parse(
-		[&](std::wstring_view name)
+		[&](UStringView name)
 		{
 			inSection = !foundSection && EqualsNoCase(name, section);
 			if (inSection) foundSection = true;
 		},
-		[&](std::wstring_view found, std::wstring_view foundValue)
+		[&](UStringView found, UStringView foundValue)
 		{
 			if (inSection && !value && EqualsNoCase(found, key))
 			{
@@ -667,47 +537,47 @@ std::optional<std::wstring> ReadKey(const std::wstring& path, std::wstring_view 
 	return value;
 }
 
-std::wstring ReadKey(const std::wstring& path, std::wstring_view section, std::wstring_view key, std::wstring_view defaultValue)
+UString ReadKey(const UString& path, UStringView section, UStringView key, UStringView defaultValue)
 {
 	const auto value = ReadKey(path, section, key);
-	return value ? *value : std::wstring(defaultValue);
+	return value ? *value : UString(defaultValue);
 }
 
-int ReadIntKey(const std::wstring& path, std::wstring_view section, std::wstring_view key, int defaultValue)
+int ReadIntKey(const UString& path, UStringView section, UStringView key, int defaultValue)
 {
 	const auto value = ReadKey(path, section, key);
 	return value ? (int)wcstol(value->c_str(), nullptr, 10) : defaultValue;
 }
 
 // Whitespace is every character at or below 0x20 and nothing else, so U+00A0 and U+3000 survive.
-std::wstring_view Trim(std::wstring_view str)
+UStringView Trim(UStringView str)
 {
 	size_t begin = 0;
-	while (begin < str.length() && str[begin] <= L' ') ++begin;
+	while (begin < str.length() && str[begin] <= USTR(' ')) ++begin;
 
 	size_t end = str.length();
-	while (end > begin && str[end - 1] <= L' ') --end;
+	while (end > begin && str[end - 1] <= USTR(' ')) --end;
 
 	return str.substr(begin, end - begin);
 }
 
-bool ParseSection(std::wstring_view line, std::wstring_view& name)
+bool ParseSection(UStringView line, UStringView& name)
 {
 	line = Trim(line);
-	if (line.empty() || line[0] != L'[') return false;
+	if (line.empty() || line[0] != USTR('[')) return false;
 
 	name = line.substr(1);
-	const size_t close = name.find(L']');
-	if (close != std::wstring_view::npos) name = name.substr(0, close);
+	const size_t close = name.find(USTR(']'));
+	if (close != UStringView::npos) name = name.substr(0, close);
 	name = Trim(name);
 	return true;
 }
 
-bool ParseKeyValue(std::wstring_view line, std::wstring_view& key, std::wstring_view& value)
+bool ParseKeyValue(UStringView line, UStringView& key, UStringView& value)
 {
 	line = Trim(line);
-	const size_t equals = line.find(L'=');
-	if (equals == std::wstring_view::npos) return false;
+	const size_t equals = line.find(USTR('='));
+	if (equals == UStringView::npos) return false;
 
 	key = Trim(line.substr(0, equals));
 	value = Trim(line.substr(equals + 1));
@@ -715,20 +585,20 @@ bool ParseKeyValue(std::wstring_view line, std::wstring_view& key, std::wstring_
 }
 
 // One surrounding pair of double or single quotes, removed from every value.
-std::wstring_view DecodedText::StripQuotes(std::wstring_view value)
+UStringView DecodedText::StripQuotes(UStringView value)
 {
 	return StringUtil::StripLeadingAndTrailingQuotes(value, true);
 }
 
 struct Writer::Impl
 {
-	std::wstring path;
+	UString path;
 	Document document;
 	bool valid = false;
 	bool changed = false;
 };
 
-Writer::Writer(const std::wstring& path) : m_Impl(std::make_unique<Impl>())
+Writer::Writer(const UString& path) : m_Impl(std::make_unique<Impl>())
 {
 	m_Impl->path = path;
 	m_Impl->valid = LoadDocument(path, m_Impl->document);
@@ -741,7 +611,7 @@ bool Writer::IsValid() const
 	return m_Impl->valid;
 }
 
-void Writer::WriteKey(std::wstring_view section, std::wstring_view key, std::wstring_view value)
+void Writer::WriteKey(UStringView section, UStringView key, UStringView value)
 {
 	if (!m_Impl->valid) return;
 	if (!Validate(section) || !Validate(key) || !Validate(value))
@@ -753,7 +623,7 @@ void Writer::WriteKey(std::wstring_view section, std::wstring_view key, std::wst
 	if (ApplyWriteKey(m_Impl->document, section, key, value)) m_Impl->changed = true;
 }
 
-void Writer::DeleteKey(std::wstring_view section, std::wstring_view key)
+void Writer::DeleteKey(UStringView section, UStringView key)
 {
 	if (!m_Impl->valid) return;
 	if (!Validate(section) || !Validate(key))
@@ -765,7 +635,7 @@ void Writer::DeleteKey(std::wstring_view section, std::wstring_view key)
 	if (ApplyDeleteKey(m_Impl->document, section, key)) m_Impl->changed = true;
 }
 
-void Writer::DeleteSection(std::wstring_view section)
+void Writer::DeleteSection(UStringView section)
 {
 	if (!m_Impl->valid) return;
 	if (!Validate(section))
@@ -777,7 +647,7 @@ void Writer::DeleteSection(std::wstring_view section)
 	if (ApplyDeleteSection(m_Impl->document, section)) m_Impl->changed = true;
 }
 
-void Writer::WriteSection(std::wstring_view section, const std::vector<std::wstring>& entries)
+void Writer::WriteSection(UStringView section, const std::vector<UString>& entries)
 {
 	if (!m_Impl->valid) return;
 	if (!Validate(section))
@@ -786,7 +656,7 @@ void Writer::WriteSection(std::wstring_view section, const std::vector<std::wstr
 		return;
 	}
 
-	for (const std::wstring& entry : entries)
+	for (const UString& entry : entries)
 	{
 		if (!Validate(entry))
 		{
@@ -808,28 +678,28 @@ bool Writer::Save()
 	return true;
 }
 
-bool WriteKey(const std::wstring& path, std::wstring_view section, std::wstring_view key, std::wstring_view value)
+bool WriteKey(const UString& path, UStringView section, UStringView key, UStringView value)
 {
 	Writer ini(path);
 	ini.WriteKey(section, key, value);
 	return ini.Save();
 }
 
-bool DeleteKey(const std::wstring& path, std::wstring_view section, std::wstring_view key)
+bool DeleteKey(const UString& path, UStringView section, UStringView key)
 {
 	Writer ini(path);
 	ini.DeleteKey(section, key);
 	return ini.Save();
 }
 
-bool DeleteSection(const std::wstring& path, std::wstring_view section)
+bool DeleteSection(const UString& path, UStringView section)
 {
 	Writer ini(path);
 	ini.DeleteSection(section);
 	return ini.Save();
 }
 
-bool WriteSection(const std::wstring& path, std::wstring_view section, const std::vector<std::wstring>& entries)
+bool WriteSection(const UString& path, UStringView section, const std::vector<UString>& entries)
 {
 	Writer ini(path);
 	ini.WriteSection(section, entries);

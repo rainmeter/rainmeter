@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureWindowMessage : public Measure
@@ -15,20 +16,20 @@ public:
 
 	virtual UINT GetTypeID() { return TypeID<MeasureWindowMessage>(); }
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	virtual void UpdateValue();
-	virtual void Command(const std::wstring& command);
+	virtual void Command(const UString& command);
 
 private:
 	void Send(UINT message, UINT wParam, UINT lParam);
 	HWND FindTargetWindow() const;
 
-	std::wstring m_WindowName;
-	std::wstring m_WindowClass;
-	std::wstring m_StringValue;
+	UString m_WindowName;
+	UString m_WindowClass;
+	UString m_StringValue;
 	WPARAM m_WParam;
 	LPARAM m_LParam;
 	UINT m_Message;

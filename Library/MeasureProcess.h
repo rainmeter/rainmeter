@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 
 class MeasureProcess : public Measure
@@ -20,5 +21,5 @@ protected:
 	void UpdateValue() override;
 
 private:
-	std::wstring m_ProcessNameLowercase;
+	UString m_ProcessNameLowercase;
 };

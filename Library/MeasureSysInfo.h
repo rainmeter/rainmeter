@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include <Netlistmgr.h>
 
@@ -86,7 +87,7 @@ public:
 	MeasureSysInfo(const MeasureSysInfo& other) = delete;
 	MeasureSysInfo& operator=(MeasureSysInfo other) = delete;
 
-	virtual std::optional<std::wstring_view> GetStringValue();
+	virtual std::optional<UStringView> GetStringValue();
 
 	virtual UINT GetTypeID() { return TypeID<MeasureSysInfo>(); }
 
@@ -100,7 +101,7 @@ private:
 	SysInfoType m_Type;
 	int m_Data;
 
-	std::wstring m_StringValue;
+	UString m_StringValue;
 
 	bool m_SuppressError;
 	bool m_HasBeenUpdated;

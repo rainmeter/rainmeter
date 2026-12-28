@@ -85,7 +85,10 @@ namespace Rainmeter
             ApiVersion = 8,
             SkinTransparency = 9,
             SkinClickThrough = 10,
-            SkinDraggable = 11
+            SkinDraggable = 11,
+
+            // Available in API version 3.
+            SkinZPos = 12
         }
 
         public enum LogType
@@ -490,6 +493,15 @@ namespace Rainmeter
         }
 
         /// <summary>
+        /// Gets the skin's z-position setting, using the same values as !ZPos.
+        /// </summary>
+        /// <remarks>Supported on API version 3. On earlier versions, returns 0 (Normal).</remarks>
+        public int GetSkinZPos()
+        {
+            return RmGet(m_Rm, RmGetType.SkinZPos).ToInt32();
+        }
+
+        /// <summary>
         /// Get the Rainmeter plugin API version.
         /// </summary>
         public static int GetApiVersion()
@@ -681,6 +693,7 @@ namespace Rainmeter
         Scale = 0,
         Transparency = 1,
         ClickThrough = 2,
-        Draggable = 3
+        Draggable = 3,
+        ZPosition = 4
     }
 }

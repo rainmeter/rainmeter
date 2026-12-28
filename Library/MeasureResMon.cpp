@@ -22,14 +22,14 @@ void MeasureResMon::ReadOptions(ConfigParser::OptionReader& reader)
 
 	static constexpr ConfigParser::EnumOption<Type> s_Types[] =
 	{
-		{ L"GDI", Type::GDI },
-		{ L"USER", Type::USER },
-		{ L"HANDLE", Type::HANDLE },
-		{ L"WINDOW", Type::WINDOW },
+		{ USTR("GDI"), Type::GDI },
+		{ USTR("USER"), Type::USER },
+		{ USTR("HANDLE"), Type::HANDLE },
+		{ USTR("WINDOW"), Type::WINDOW },
 	};
 	m_Type = reader.ReadEnum<"ResCountType">(Type::GDI, s_Types);
 
-	reader.ReadString<"ProcessName">(m_ProcessName, L"");
+	reader.ReadString<"ProcessName">(m_ProcessName, USTR(""));
 }
 
 void MeasureResMon::UpdateValue()

@@ -7,35 +7,35 @@ namespace PathUtil {
 
 bool IsSeparator(WCHAR ch)
 {
-	return ch == L'\\' || ch == L'/';
+	return ch == USTR('\\') || ch == USTR('/');
 }
 
 bool IsDotOrDotDot(const WCHAR* path)
 {
-	return path[0] == L'.' && (path[1] == L'\0' || (path[1] == L'.' && path[2] == L'\0'));
+	return path[0] == USTR('.') && (path[1] == USTR('\0') || (path[1] == USTR('.') && path[2] == USTR('\0')));
 }
 
-bool IsUNC(const std::wstring& path)
+bool IsUNC(const UString& path)
 {
 	return path.length() >= 2 && IsSeparator(path[0]) && IsSeparator(path[1]);
 }
 
-bool IsAbsolute(const std::wstring& path)
+bool IsAbsolute(const UString& path)
 {
-	return (path.find(L":\\") != std::wstring::npos ||
-		path.find(L":/") != std::wstring::npos ||
+	return (path.find(USTR(":\\")) != UString::npos ||
+		path.find(USTR(":/")) != UString::npos ||
 		IsUNC(path));
 }
 
-void AppendBackslashIfMissing(std::wstring& path)
+void AppendBackslashIfMissing(UString& path)
 {
 	if (!path.empty() && !IsSeparator(path[path.length() - 1]))
 	{
-		path += L'\\';
+		path += USTR('\\');
 	}
 }
 
-void RemoveLeadingBackslash(std::wstring& path)
+void RemoveLeadingBackslash(UString& path)
 {
 	if (!path.empty() && IsSeparator(path[0]))
 	{
@@ -43,7 +43,7 @@ void RemoveLeadingBackslash(std::wstring& path)
 	}
 }
 
-void RemoveTrailingBackslash(std::wstring& path)
+void RemoveTrailingBackslash(UString& path)
 {
 	if (!path.empty() && IsSeparator(path[path.length() - 1]))
 	{
@@ -51,29 +51,29 @@ void RemoveTrailingBackslash(std::wstring& path)
 	}
 }
 
-void RemoveLeadingAndTrailingBackslash(std::wstring& path)
+void RemoveLeadingAndTrailingBackslash(UString& path)
 {
 	RemoveLeadingBackslash(path);
 	RemoveTrailingBackslash(path);
 }
 
-std::wstring GetFolderFromFilePath(const std::wstring& filePath)
+UString GetFolderFromFilePath(const UString& filePath)
 {
-	std::wstring::size_type pos = filePath.find_last_of(L"\\/");
-	if (pos != std::wstring::npos)
+	UString::size_type pos = filePath.find_last_of(USTR("\\/"));
+	if (pos != UString::npos)
 	{
 		return filePath.substr(0, pos + 1);
 	}
-	return L".\\";
+	return USTR(".\\");
 }
 
-std::wstring_view GetFileNameWithoutExtension(std::wstring_view path)
+UStringView GetFileNameWithoutExtension(UStringView path)
 {
-	const auto fileNamePos = path.find_last_of(L"\\/");
-	if (fileNamePos != std::wstring_view::npos) path.remove_prefix(fileNamePos + 1);
+	const auto fileNamePos = path.find_last_of(USTR("\\/"));
+	if (fileNamePos != UStringView::npos) path.remove_prefix(fileNamePos + 1);
 
-	const auto extensionPos = path.find_last_of(L'.');
-	if (extensionPos != std::wstring_view::npos) path.remove_suffix(path.size() - extensionPos);
+	const auto extensionPos = path.find_last_of(USTR('.'));
+	if (extensionPos != UStringView::npos) path.remove_suffix(path.size() - extensionPos);
 
 	return path;
 }
@@ -83,19 +83,19 @@ std::wstring_view GetFileNameWithoutExtension(std::wstring_view path)
 //   "C:\path\" to "C:"
 //   "\\server\share\" to "\\server\share"
 //   "\\server\C:\path\" to "\\server\C:"
-std::wstring GetVolume(const std::wstring& path)
+UString GetVolume(const UString& path)
 {
-	std::wstring::size_type pos;
-	if ((pos = path.find_first_of(L':')) != std::wstring::npos)
+	UString::size_type pos;
+	if ((pos = path.find_first_of(USTR(':'))) != UString::npos)
 	{
 		return path.substr(0, pos + 1);
 	}
 	else if (IsUNC(path))
 	{
-		if ((pos = path.find_first_of(L"\\/", 2)) != std::wstring::npos)
+		if ((pos = path.find_first_of(USTR("\\/"), 2)) != UString::npos)
 		{
-			std::wstring::size_type pos2;
-			if ((pos2 = path.find_first_of(L"\\/", pos + 1)) != std::wstring::npos ||
+			UString::size_type pos2;
+			if ((pos2 = path.find_first_of(USTR("\\/"), pos + 1)) != UString::npos ||
 				pos != (path.length() - 1))
 			{
 				pos = pos2;
@@ -105,21 +105,21 @@ std::wstring GetVolume(const std::wstring& path)
 		return path.substr(0, pos);
 	}
 
-	return std::wstring();
+	return UString();
 }
 
-void ExpandEnvironmentVariables(std::wstring& path, std::wstring::size_type start)
+void ExpandEnvironmentVariables(UString& path, UString::size_type start)
 {
-	std::wstring::size_type pos;
-	if ((pos = path.find(L'%', start)) != std::wstring::npos &&
-		path.find(L'%', pos + 2) != std::wstring::npos)
+	UString::size_type pos;
+	if ((pos = path.find(USTR('%'), start)) != UString::npos &&
+		path.find(USTR('%'), pos + 2) != UString::npos)
 	{
 		DWORD bufSize = 4096;
 		WCHAR* buffer = new WCHAR[bufSize];
 
 		// %APPDATA% is a special case.
-		pos = path.find(L"%APPDATA%", pos);
-		if (pos != std::wstring::npos)
+		pos = path.find(USTR("%APPDATA%"), pos);
+		if (pos != UString::npos)
 		{
 			HRESULT hr = SHGetFolderPath(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, buffer);
 			if (SUCCEEDED(hr))
@@ -129,12 +129,12 @@ void ExpandEnvironmentVariables(std::wstring& path, std::wstring::size_type star
 				{
 					path.replace(pos, 9, buffer, len);
 				}
-				while ((pos = path.find(L"%APPDATA%", pos + len)) != std::wstring::npos);
+				while ((pos = path.find(USTR("%APPDATA%"), pos + len)) != UString::npos);
 			}
 		}
 
-		if ((pos = path.find(L'%', start)) != std::wstring::npos &&
-			path.find(L'%', pos + 2) != std::wstring::npos)
+		if ((pos = path.find(USTR('%'), start)) != UString::npos &&
+			path.find(USTR('%'), pos + 2) != UString::npos)
 		{
 			// Expand the environment variables.
 			do

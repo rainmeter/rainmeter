@@ -3,8 +3,7 @@
 #pragma once
 
 #include <Windows.h>
-#include <string>
-#include <string_view>
+#include "String.h"
 
 namespace PathUtil {
 
@@ -12,24 +11,24 @@ bool IsSeparator(WCHAR ch);
 
 bool IsDotOrDotDot(const WCHAR* path);
 
-bool IsUNC(const std::wstring& path);
+bool IsUNC(const UString& path);
 
-bool IsAbsolute(const std::wstring& path);
+bool IsAbsolute(const UString& path);
 
-void AppendBackslashIfMissing(std::wstring& path);
+void AppendBackslashIfMissing(UString& path);
 
-void RemoveLeadingBackslash(std::wstring& path);
+void RemoveLeadingBackslash(UString& path);
 
-void RemoveTrailingBackslash(std::wstring& path);
+void RemoveTrailingBackslash(UString& path);
 
-void RemoveLeadingAndTrailingBackslash(std::wstring& path);
+void RemoveLeadingAndTrailingBackslash(UString& path);
 
-std::wstring GetFolderFromFilePath(const std::wstring& filePath);
+UString GetFolderFromFilePath(const UString& filePath);
 
-std::wstring_view GetFileNameWithoutExtension(std::wstring_view path);
+UStringView GetFileNameWithoutExtension(UStringView path);
 
-std::wstring GetVolume(const std::wstring& path);
+UString GetVolume(const UString& path);
 
-void ExpandEnvironmentVariables(std::wstring& strPath, std::wstring::size_type start = 0);
+void ExpandEnvironmentVariables(UString& strPath, UString::size_type start = 0);
 
 }  // namespace PathUtil

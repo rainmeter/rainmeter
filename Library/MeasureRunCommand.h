@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/String.h"
 #include "Measure.h"
 #include <memory>
 
@@ -26,8 +27,8 @@ public:
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	void UpdateValue() override;
-	std::optional<std::wstring_view> GetStringValue() override;
-	void Command(const std::wstring& command) override;
+	std::optional<UStringView> GetStringValue() override;
+	void Command(const UString& command) override;
 
 private:
 	void Run();
@@ -39,17 +40,17 @@ private:
 	struct SharedData;
 
 	// Options
-	std::wstring m_Program;
-	std::wstring m_Parameter;
-	std::wstring m_FinishAction;
-	std::wstring m_OutputFile;
-	std::wstring m_Folder;
+	UString m_Program;
+	UString m_Parameter;
+	UString m_FinishAction;
+	UString m_OutputFile;
+	UString m_Folder;
 	WORD m_State;
 	int m_Timeout;
 	OutputType m_OutputType;
 
 	// Internal values
-	std::wstring m_Result;
+	UString m_Result;
 	std::shared_ptr<SharedData> m_Data;
 	RunCommandTask* m_Task;
 };
