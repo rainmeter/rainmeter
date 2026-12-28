@@ -6,13 +6,6 @@
 
 namespace Gfx {
 
-RenderTexture::RenderTexture(Canvas& canvas, UINT width, UINT height) : m_Bitmap()
-{
-	m_Bitmap.m_Width = width;
-	m_Bitmap.m_Height = height;
-	CreateBitmap(canvas, m_Bitmap, width, height);
-}
-
 void RenderTexture::Resize(Canvas& canvas, UINT width, UINT height)
 {
 	if (width == m_Bitmap.m_Width && height == m_Bitmap.m_Height && m_Bitmap.HasDeviceResources()) return;
@@ -22,11 +15,6 @@ void RenderTexture::Resize(Canvas& canvas, UINT width, UINT height)
 	m_Bitmap.m_Width = width;
 	m_Bitmap.m_Height = height;
 	CreateBitmap(canvas, m_Bitmap, width, height);
-}
-
-void RenderTexture::InvalidateDeviceResources()
-{
-	m_Bitmap.InvalidateDeviceResources();
 }
 
 void RenderTexture::CreateBitmap(Canvas& canvas, Bitmap& bitmap, UINT width, UINT height)

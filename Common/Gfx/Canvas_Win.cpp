@@ -11,7 +11,6 @@
 #include "Util/DWriteFontCollectionLoader.h"
 #include "../Platform.h"
 
-#include <cmath>
 #include <d2d1effects_2.h>
 #include <dxgidebug.h>
 
@@ -42,9 +41,6 @@ Microsoft::WRL::ComPtr<IDXGIDevice1> PlatformCanvas::c_DxgiDevice;
 Microsoft::WRL::ComPtr<ID2D1Factory1> PlatformCanvas::c_D2DFactory;
 Microsoft::WRL::ComPtr<IDWriteFactory1> PlatformCanvas::c_DWFactory;
 Microsoft::WRL::ComPtr<IWICImagingFactory> PlatformCanvas::c_WICFactory;
-
-Canvas::Canvas() = default;
-Canvas::~Canvas() = default;
 
 bool PlatformCanvas::Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostCallback)
 {
@@ -207,23 +203,6 @@ void PlatformCanvas::Finalize()
 	c_D2DFactory.Reset();
 	c_DWFactory.Reset();
 	c_WICFactory.Reset();
-}
-
-bool Canvas::EnumerateInstalledFontFamilies(UINT32& familyCount, UString& families)
-{
-	bool success = false;
-	FontCollection* collection = new FontCollection();
-	collection->InitializeCollection();
-
-	success = collection->GetSystemFontFamilies(familyCount, families);
-
-	if (collection)
-	{
-		delete collection;
-		collection = nullptr;
-	}
-
-	return success;
 }
 
 HRESULT Canvas::InitializeDeviceContextForWindow(HWND window)
@@ -413,11 +392,6 @@ void Canvas::SetTransform(const Gfx::Transform& transform)
 		(matrix.m11 ==  0.0f && matrix.m12 == -1.0f && matrix.m21 ==  1.0f && matrix.m22 ==  0.0f);		// Angle: 270
 }
 
-void Canvas::ResetTransform()
-{
-	SetTransform(Gfx::Transform::Identity());
-}
-
 void Canvas::PushOpacityLayer(FLOAT opacity)
 {
 	if (!m_Target) return;
@@ -475,12 +449,6 @@ void Canvas::SetDpiScale(float dpiScale)
 
 	m_Dpi = dpi;
 	m_Target->SetDpi(m_Dpi, m_Dpi);
-}
-
-FLOAT Canvas::SnapToPixel(FLOAT value) const
-{
-	const FLOAT scale = m_Dpi / 96.0f;
-	return roundf(value * scale) / scale;
 }
 
 bool Canvas::SetTarget(RenderTexture* texture)

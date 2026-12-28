@@ -11,13 +11,6 @@ namespace Gfx {
 
 Microsoft::WRL::ComPtr<IDWriteFontCollection> PlatformFontCollection::c_SystemCollection;
 
-FontCollection::FontCollection() = default;
-
-FontCollection::~FontCollection()
-{
-	Dispose();
-}
-
 void PlatformFontCollection::Dispose()
 {
 	for (IDWriteFontFile* fileReference : m_FileReferences)

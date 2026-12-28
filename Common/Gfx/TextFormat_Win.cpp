@@ -8,7 +8,6 @@
 #include "Util/DWriteHelpers.h"
 #include "FontCollection.h"
 #include "../StringUtil.h"
-#include <algorithm>
 
 namespace {
 
@@ -317,13 +316,6 @@ void ApplyCase(UString& str, const std::vector<DWRITE_TEXT_RANGE>& ranges,
 }
 
 }  // namespace
-
-TextFormat::TextFormat() = default;
-
-TextFormat::~TextFormat()
-{
-	m_InlineOptions.clear();
-}
 
 void TextFormat::Dispose()
 {
@@ -756,30 +748,6 @@ void TextFormat::SetVerticalAlignment(VerticalAlignment alignment)
 			(alignment == VerticalAlignment::Center) ? DWRITE_PARAGRAPH_ALIGNMENT_CENTER :
 			DWRITE_PARAGRAPH_ALIGNMENT_FAR);
 	}
-}
-
-bool TextFormat::SetInlineOptions(const std::vector<TextInlineOption>& options)
-{
-	const bool isSame = m_InlineOptions.size() == options.size() &&
-		std::equal(options.begin(), options.end(), m_InlineOptions.begin(),
-			[](const TextInlineOption& option, const TextInlineOptionState& current)
-			{
-				return option == current.option;
-			});
-
-	if (isSame) return false;
-
-	// The device resources were built from the options that are being replaced, so they go with
-	// them. They are built again when the layout the options changed is recreated.
-	m_InlineOptions.clear();
-	m_InlineOptions.reserve(options.size());
-	for (const auto& option : options)
-	{
-		m_InlineOptions.push_back({ option });
-	}
-
-	m_HasInlineOptionsChanged = true;
-	return true;
 }
 
 void TextFormat::SetInlineRanges(const std::vector<std::vector<TextInlineRange>>& ranges)

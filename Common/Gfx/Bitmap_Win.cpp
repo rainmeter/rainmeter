@@ -3,7 +3,6 @@
 #include "StdAfx.h"
 #include "Bitmap.h"
 #include "Util/BitmapLoader.h"
-#include "Util/EffectStream.h"
 
 namespace Gfx {
 
@@ -31,30 +30,6 @@ BitmapSegment::BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRe
 	m_Y(rect.Y),
 	m_Width(rect.Width),
 	m_Height(rect.Height)
-{
-}
-
-Bitmap::Bitmap(const UString& path, int exifOrientation, bool createAlphaMask) :
-	m_ExifOrientation(exifOrientation),
-	m_Path(path),
-	m_FileSize(0),
-	m_FileTime(0),
-	m_AlphaMask(),
-	m_CreateAlphaMask(createAlphaMask)
-{
-}
-
-Bitmap::Bitmap() :
-	m_ExifOrientation(0),
-	m_Path(USTR("")),
-	m_FileSize(0),
-	m_FileTime(0),
-	m_AlphaMask(),
-	m_CreateAlphaMask(false)
-{
-}
-
-Bitmap::~Bitmap()
 {
 }
 
@@ -86,11 +61,6 @@ HRESULT Bitmap::Load(const Canvas& canvas)
 HRESULT Bitmap::LoadFromIcon(const Canvas& canvas, HICON icon, float scale)
 {
 	return Util::BitmapLoader::LoadBitmapFromIcon(canvas, this, icon, scale);
-}
-
-Util::EffectStream* Bitmap::CreateEffectStream()
-{
-	return new Util::EffectStream(this);
 }
 
 bool Bitmap::GetPixel(Canvas& canvas, int px, int py, Gfx::Color& color)
@@ -142,23 +112,6 @@ bool Bitmap::GetPixel(Canvas& canvas, int px, int py, Gfx::Color& color)
 
 	hr = bitmap->Unmap();
 	return SUCCEEDED(hr);
-}
-
-bool Bitmap::IsPixelOpaque(int px, int py) const
-{
-	if (px < 0 || py < 0 || px >= (int)m_Width || py >= (int)m_Height)
-	{
-		return true;
-	}
-
-	const size_t pixelCount = (size_t)m_Width * m_Height;
-	if (m_AlphaMask.size() != pixelCount)
-	{
-		return true;
-	}
-
-	const size_t index = (size_t)py * m_Width + px;
-	return m_AlphaMask[index] != 0;
 }
 
 bool Bitmap::BuildAlphaMask(Canvas& canvas)
