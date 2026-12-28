@@ -7,12 +7,6 @@
 #include "DialogDebug.h"
 #include "System.h"
 
-UINT GetUniqueID()
-{
-	static UINT id = 0;
-	return id++;
-}
-
 const WCHAR* GetString(UINT id)
 {
 	switch (id)

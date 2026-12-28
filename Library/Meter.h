@@ -9,6 +9,7 @@
 #include <memory>
 #include "ConfigParser.h"
 #include "Skin.h"
+#include "TypeID.h"
 #include "Section.h"
 #include "Measure.h"
 #include "../Common/Gfx/RenderTexture.h"

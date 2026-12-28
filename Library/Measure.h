@@ -9,6 +9,7 @@
 #include <memory>
 #include "IfActions.h"
 #include "LocaleUtil.h"
+#include "TypeID.h"
 #include "Util.h"
 #include "Section.h"
 
