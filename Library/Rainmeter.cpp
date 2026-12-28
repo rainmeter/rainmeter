@@ -26,7 +26,6 @@
 #include "ImageCache.h"
 #include "MeasureActionTimer.h"
 #include "MeasureNet.h"
-#include "MeasureCPU.h"
 #include "MeasureUsageMonitor.h"
 #include "MeterStringBase.h"
 #include "UpdateCheck.h"
@@ -458,7 +457,6 @@ int Rainmeter::Initialize(LPCWSTR iniPath, LPCWSTR layout, LPCWSTR startupComman
 
 	System::Initialize(m_Instance);
 
-	MeasureCPU::InitializeStatic();
 	MeterStringBase::InitializeStatic();
 
 	// Tray must exist before skins are read
@@ -597,7 +595,6 @@ void Rainmeter::Finalize()
 	WriteStats(true);
 
 	MeasureNet::FinalizeStatic();
-	MeasureCPU::FinalizeStatic();
 	MeasureUsageMonitor::FinalizeStatic();
 	MeterStringBase::FinalizeStatic();
 

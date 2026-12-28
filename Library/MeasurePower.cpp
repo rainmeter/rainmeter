@@ -4,23 +4,9 @@
 #include "MeasurePower.h"
 #include "ConfigParser.h"
 #include "Logger.h"
+#include "../Common/HardwareUtil.h"
 #include "Util.h"
-
-#include <Powrprof.h>
-
-typedef struct _PROCESSOR_POWER_INFORMATION
-{
-	ULONG Number;
-	ULONG MaxMhz;
-	ULONG CurrentMhz;
-	ULONG MhzLimit;
-	ULONG MaxIdleState;
-	ULONG CurrentIdleState;
-} PROCESSOR_POWER_INFORMATION, *PPROCESSOR_POWER_INFORMATION;
-
-constexpr LONG NT_STATUS_SUCCESS = 0x00000000L;
-
-UINT MeasurePower::c_NumOfProcessors = 0;
+#include <ctime>
 
 MeasurePower::MeasurePower(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_State(PowerState::UNKNOWN),
@@ -28,12 +14,6 @@ MeasurePower::MeasurePower(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_HasBeenUpdated(false),
 	m_CachedBatteryLifeTime(0)
 {
-	if (!c_NumOfProcessors)
-	{
-		SYSTEM_INFO si;
-		GetSystemInfo(&si);
-		c_NumOfProcessors = (UINT)si.dwNumberOfProcessors;
-	}
 }
 
 MeasurePower::~MeasurePower()
@@ -69,10 +49,9 @@ void MeasurePower::ReadOptions(ConfigParser::OptionReader& reader)
 		m_State = PowerState::LIFETIME;
 		reader.ReadString<"Format">(m_Format, USTR("%H:%M"));
 
-		SYSTEM_POWER_STATUS sps;
-		if (GetSystemPowerStatus(&sps))
+		if (const auto status = HardwareUtil::GetPowerStatus())
 		{
-			m_MaxValue = sps.BatteryFullLifeTime;
+			m_MaxValue = status->batteryFullLifetime;
 		}
 	}
 	else if (_wcsicmp(USTR("MHZ"), state) == 0)
@@ -103,56 +82,48 @@ void MeasurePower::UpdateValue()
 {
 	m_HasBeenUpdated = true;
 
-	switch (m_State)
+	uint32_t error = 0;
+	if (m_State == PowerState::HZ || m_State == PowerState::MHZ)
 	{
-	case PowerState::HZ:
-	case PowerState::MHZ:
-		if (c_NumOfProcessors > 0)
+		if (const auto frequency = HardwareUtil::GetProcessorFrequency(&error))
 		{
-			std::vector<PROCESSOR_POWER_INFORMATION> ppi(c_NumOfProcessors);
-			LONG status = CallNtPowerInformation(
-				ProcessorInformation, nullptr, 0, ppi.data(), sizeof(PROCESSOR_POWER_INFORMATION) * c_NumOfProcessors);
-			if (status == NT_STATUS_SUCCESS)
-			{
-				m_Value = (m_State == PowerState::MHZ) ? ppi[0].CurrentMhz : ppi[0].CurrentMhz * 1000000.0;
-			}
-			else
-			{
-				m_Value = 0.0;
-				LogProcessorPowerError(status);
-			}
-			return;
+			m_Value = m_State == PowerState::MHZ ? *frequency / 1000000.0 : (double)*frequency;
 		}
-		break;
+		else
+		{
+			m_Value = 0.0;
+			LogProcessorPowerError(error);
+		}
+
+		return;
 	}
 
-	SYSTEM_POWER_STATUS sps;
-	if (GetSystemPowerStatus(&sps))
+	if (const auto status = HardwareUtil::GetPowerStatus(&error))
 	{
 		switch (m_State)
 		{
 		case PowerState::ACLINE:
-			m_Value = sps.ACLineStatus == 1 ? 1.0 : 0.0;
+			m_Value = status->onAC ? 1.0 : 0.0;
 			return;
 
 		case PowerState::STATUS:
-			if (sps.BatteryFlag & 128)
+			if (status->batteryFlags & HardwareUtil::BatteryMissing)
 			{
 				m_Value = 0.0;	// No battery
 			}
-			else if (sps.BatteryFlag & 8)
+			else if (status->batteryFlags & HardwareUtil::BatteryCharging)
 			{
 				m_Value = 1.0;	// Charging
 			}
-			else if (sps.BatteryFlag & 4)
+			else if (status->batteryFlags & HardwareUtil::BatteryCritical)
 			{
 				m_Value = 2.0;	// Critical
 			}
-			else if (sps.BatteryFlag & 2)
+			else if (status->batteryFlags & HardwareUtil::BatteryLow)
 			{
 				m_Value = 3.0;	// Low
 			}
-			else if (sps.BatteryFlag == 0 || sps.BatteryFlag & 1)
+			else if (status->batteryFlags == 0 || status->batteryFlags & HardwareUtil::BatteryHigh)
 			{
 				m_Value = 4.0;	// Medium/High
 			}
@@ -163,22 +134,25 @@ void MeasurePower::UpdateValue()
 			return;
 
 		case PowerState::STATUS2:
-			m_Value = sps.BatteryFlag;
+			m_Value = status->batteryFlags;
 			return;
 
 		case PowerState::LIFETIME:
-			m_CachedBatteryLifeTime = sps.BatteryLifeTime;
-			m_Value = sps.BatteryLifeTime;
+			m_CachedBatteryLifeTime = status->batteryLifetime;
+			m_Value = status->batteryLifetime;
 			return;
 
 		case PowerState::PERCENT:
-			m_Value = sps.BatteryLifePercent == 255 ? 100.0 : sps.BatteryLifePercent;
+			m_Value = status->batteryPercent == UINT8_MAX ? 100.0 : status->batteryPercent;
 			return;
+
+		default:
+			break;
 		}
 	}
 	else
 	{
-		LogPowerStatusError();
+		LogPowerStatusError(error);
 	}
 
 	m_Value = 0.0;
@@ -188,8 +162,8 @@ std::optional<UStringView> MeasurePower::GetStringValue()
 {
 	if (m_State == PowerState::LIFETIME)
 	{
-		DWORD value = m_CachedBatteryLifeTime;
-		if (value == -1)
+		uint32_t value = m_CachedBatteryLifeTime;
+		if (value == UINT32_MAX)
 		{
 			return CheckSubstitute(USTR("Unknown"));
 		}
@@ -218,22 +192,20 @@ std::optional<UStringView> MeasurePower::GetStringValue()
 	return std::nullopt;
 }
 
-void MeasurePower::LogProcessorPowerError(LONG status)
+void MeasurePower::LogProcessorPowerError(uint32_t status)
 {
 	if (!m_SuppressError)
 	{
-		// NTSTATUS codes:
-		// https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55
 		LogErrorF(this, USTR("Processor power status error: 0x%08x"), status);
 		m_SuppressError = true;
 	}
 }
 
-void MeasurePower::LogPowerStatusError()
+void MeasurePower::LogPowerStatusError(uint32_t error)
 {
 	if (!m_SuppressError)
 	{
-		LogErrorF(this, USTR("Power status error: %ld"), GetLastError());
+		LogErrorF(this, USTR("Power status error: %u"), error);
 		m_SuppressError = true;
 	}
 }

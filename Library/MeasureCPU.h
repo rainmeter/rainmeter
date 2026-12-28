@@ -4,7 +4,7 @@
 
 #include "Measure.h"
 
-typedef LONG (WINAPI *FPNTQSI)(UINT, PVOID, ULONG, PULONG);
+#include "../Common/HardwareUtil.h"
 
 class MeasureCPU : public Measure
 {
@@ -15,24 +15,13 @@ public:
 	MeasureCPU(const MeasureCPU& other) = delete;
 	MeasureCPU& operator=(MeasureCPU other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeasureCPU>(); }
-
-	static void InitializeStatic();
-	static void FinalizeStatic();
+	UINT GetTypeID() override { return TypeID<MeasureCPU>(); }
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
-	virtual void UpdateValue();
+	void UpdateValue() override;
 
 private:
-	void CalcUsage(double idleTime, double systemTime);
-
 	int m_Processor;
-
-	double m_OldTime[2];
-
-	static FPNTQSI c_NtQuerySystemInformation;
-
-	static int c_NumOfProcessors;
-	static ULONG c_BufferSize;
+	HardwareUtil::Times m_OldTimes;
 };

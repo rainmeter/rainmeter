@@ -3,14 +3,15 @@
 #include "StdAfx.h"
 #include "MeasureMemory.h"
 #include "ConfigParser.h"
+#include "../Common/HardwareUtil.h"
 
 MeasureMemory::MeasureMemory(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_Total(false)
 {
-	MEMORYSTATUSEX stat;
-	stat.dwLength = sizeof(MEMORYSTATUSEX);
-	GlobalMemoryStatusEx(&stat);
-	m_MaxValue = (double)(__int64)(stat.ullTotalPageFile + stat.ullTotalPhys);
+	if (const auto memory = HardwareUtil::GetMemorySnapshot())
+	{
+		m_MaxValue = (double)(memory->physical.total + memory->swap.total);
+	}
 }
 
 MeasureMemory::~MeasureMemory()
@@ -19,18 +20,10 @@ MeasureMemory::~MeasureMemory()
 
 void MeasureMemory::UpdateValue()
 {
-	MEMORYSTATUSEX stat;
-	stat.dwLength = sizeof(MEMORYSTATUSEX);
-	GlobalMemoryStatusEx(&stat);
-	m_MaxValue = (double)(__int64)(stat.ullTotalPageFile + stat.ullTotalPhys);
-
-	if (m_Total)
+	if (const auto memory = HardwareUtil::GetMemorySnapshot())
 	{
-		m_Value = m_MaxValue;
-	}
-	else
-	{
-		m_Value = (double)(__int64)(stat.ullTotalPageFile + stat.ullTotalPhys - stat.ullAvailPageFile - stat.ullAvailPhys);
+		m_MaxValue = (double)(memory->physical.total + memory->swap.total);
+		m_Value = m_Total ? m_MaxValue : (double)(memory->physical.used + memory->swap.used);
 	}
 }
 

@@ -7,6 +7,7 @@
     <ClCompile Include="Dialog.cpp" />
     <ClCompile Include="DirectoryWatcher.cpp" />
     <ClCompile Include="DpiUtil.cpp" />
+    <ClCompile Include="HardwareUtil_Win.cpp" />
     <ClCompile Include="MenuModifier.cpp" />
     <ClCompile Include="MenuTemplate.cpp" />
     <ClCompile Include="NetworkUtil.cpp" />
@@ -67,6 +68,7 @@
     <ClInclude Include="DateTimeParser.h" />
     <ClInclude Include="DirectoryWatcher.h" />
     <ClInclude Include="Dialog.h" />
+    <ClInclude Include="HardwareUtil.h" />
     <ClInclude Include="DpiUtil.h" />
     <ClInclude Include="CriticalSection.h" />
     <ClInclude Include="MenuModifier.h" />
