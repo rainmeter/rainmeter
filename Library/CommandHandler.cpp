@@ -17,6 +17,7 @@
 #include "Rainmeter.h"
 #include "Skin.h"
 #include "System.h"
+#include "../Common/Clipboard.h"
 #include "TrayIcon.h"
 #include "resource.h"
 
@@ -776,7 +777,7 @@ void DoSetClipBang(const BangInfo& bangInfo, std::vector<UString>& args, Skin* s
 {
 	if (!args.empty())
 	{
-		System::SetClipboardText(args[0]);
+		Clipboard::SetText(args[0]);
 	}
 	else
 	{

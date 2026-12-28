@@ -40,8 +40,6 @@ public:
 
 	static bool SendKey(WORD key);
 
-	static void SetClipboardText(const UString& text);
-	static std::optional<UString> GetClipboardText();
 	static void SetWallpaper(const UString& wallpaper, const UString& style);
 
 	static bool CopyFiles(UString from, UString to, bool bMove = false);

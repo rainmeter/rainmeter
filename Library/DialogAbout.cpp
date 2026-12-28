@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "Rainmeter.h"
 #include "Language.h"
-#include "System.h"
+#include "../Common/Clipboard.h"
 #include "resource.h"
 #include "DialogAbout.h"
 #include "CommandHandler.h"
@@ -178,7 +178,7 @@ INT_PTR DialogAbout::OnCommand(WPARAM wParam, LPARAM lParam)
 			text += GetRainmeter().GetSettingsPath();
 			text += L"\nIniFile: ";
 			text += GetRainmeter().GetIniFile();
-			System::SetClipboardText(text);
+			Clipboard::SetText(text);
 		}
 		return TRUE;
 

@@ -3,6 +3,7 @@
   <ItemGroup>
     <ClCompile Include="DateTimeParser.cpp" />
     <ClCompile Include="CharacterEntityReference.cpp" />
+    <ClCompile Include="Clipboard_Win.cpp" />
     <ClCompile Include="CrashDump.cpp" />
     <ClCompile Include="Dialog.cpp" />
     <ClCompile Include="DirectoryWatcher.cpp" />
@@ -116,6 +117,7 @@
     <ClInclude Include="Gfx\TextInlineOption.h">
       <Filter>Gfx</Filter>
     </ClInclude>
+    <ClInclude Include="Clipboard.h" />
     <ClInclude Include="CrashDump.h" />
     <ClInclude Include="FileUtil.h" />
     <ClInclude Include="IniFile.h" />

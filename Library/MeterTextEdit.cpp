@@ -4,7 +4,7 @@
 #include "MeterTextEdit.h"
 #include "Pcre.h"
 #include "Rainmeter.h"
-#include "System.h"
+#include "../Common/Clipboard.h"
 #include "../Common/Gfx/Canvas.h"
 #include "../Common/TimeUtil.h"
 
@@ -1190,7 +1190,7 @@ bool MeterTextEdit::CopySelection(bool cut)
 	if (!HasSelection()) return false;
 
 	const UINT32 start = GetSelectionStart();
-	System::SetClipboardText(m_Text.substr(start, GetSelectionEnd() - start));
+	Clipboard::SetText(m_Text.substr(start, GetSelectionEnd() - start));
 
 	if (!cut) return false;  // Copying changes nothing on screen.
 
@@ -1201,7 +1201,7 @@ bool MeterTextEdit::CopySelection(bool cut)
 
 bool MeterTextEdit::Paste()
 {
-	auto clipboard = System::GetClipboardText();
+	auto clipboard = Clipboard::GetText();
 	if (!clipboard || clipboard->empty()) return false;
 
 	UString text = std::move(*clipboard);

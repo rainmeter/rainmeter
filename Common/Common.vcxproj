@@ -26,6 +26,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="CharacterEntityReference.cpp" />
+    <ClCompile Include="Clipboard_Win.cpp" />
     <ClCompile Include="ControlTemplate.cpp" />
     <ClCompile Include="CrashDump.cpp" />
     <ClCompile Include="DateTimeParser.cpp" />
@@ -69,6 +70,7 @@
     <ClCompile Include="WindowsTheme.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Clipboard.h" />
     <ClInclude Include="ControlTemplate.h" />
     <ClInclude Include="CrashDump.h" />
     <ClInclude Include="CriticalSection.h" />
