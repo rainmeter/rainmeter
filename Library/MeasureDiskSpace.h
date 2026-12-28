@@ -14,13 +14,13 @@ public:
 	MeasureDiskSpace(const MeasureDiskSpace& other) = delete;
 	MeasureDiskSpace& operator=(MeasureDiskSpace other) = delete;
 
-	virtual UINT GetTypeID() { return TypeID<MeasureDiskSpace>(); }
+	UINT GetTypeID() override { return TypeID<MeasureDiskSpace>(); }
 
-	virtual std::optional<UStringView> GetStringValue();
+	std::optional<UStringView> GetStringValue() override;
 
 protected:
 	void ReadOptions(ConfigParser::OptionReader& reader) override;
-	virtual void UpdateValue();
+	void UpdateValue() override;
 
 private:
 	UString m_Drive;

@@ -2,22 +2,9 @@
 
 #include "StdAfx.h"
 #include "MeasureDiskSpace.h"
-#include "Rainmeter.h"
-#include "System.h"
-#include "../Common/PathUtil.h"
-
-enum DRIVETYPE
-{
-	DRIVETYPE_ERROR       = 0,
-	DRIVETYPE_REMOVED     = 1,
-	DRIVETYPE_REMOVABLE   = 3,
-	DRIVETYPE_FIXED       = 4,
-	DRIVETYPE_NETWORK     = 5,
-	DRIVETYPE_CDROM       = 6,
-	DRIVETYPE_RAM         = 7,
-
-	DRIVETYPE_MAX         = DRIVETYPE_RAM
-};
+#include "ConfigParser.h"
+#include "Logger.h"
+#include "../Common/StorageUtil.h"
 
 MeasureDiskSpace::MeasureDiskSpace(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_Type(false),
@@ -35,102 +22,53 @@ MeasureDiskSpace::~MeasureDiskSpace()
 
 void MeasureDiskSpace::UpdateValue()
 {
-	if (!m_Drive.empty())
+	if (m_Drive.empty()) return;
+
+	const StorageUtil::Volume volume(m_Drive);
+	StorageUtil::DriveType type = volume.GetType();
+
+	if (m_Type)
 	{
-		const WCHAR* drive = m_Drive.c_str();
-		UINT type = GetDriveType(drive);
+		if (type == StorageUtil::DriveType::Unknown) type = StorageUtil::DriveType::Removed;
+		m_Value = (double)type;
 
-		if (m_Type)
+		switch (type)
 		{
-			switch (type)
-			{
-			case DRIVE_UNKNOWN:
-			case DRIVE_NO_ROOT_DIR:
-				m_Value = DRIVETYPE_REMOVED;
-				m_StringValue = USTR("Removed");
-				break;
-			case DRIVE_REMOVABLE:
-				m_Value = DRIVETYPE_REMOVABLE;
-				m_StringValue = USTR("Removable");
-				break;
-			case DRIVE_FIXED:
-				m_Value = DRIVETYPE_FIXED;
-				m_StringValue = USTR("Fixed");
-				break;
-			case DRIVE_REMOTE:
-				m_Value = DRIVETYPE_NETWORK;
-				m_StringValue = USTR("Network");
-				break;
-			case DRIVE_CDROM:
-				m_Value = DRIVETYPE_CDROM;
-				m_StringValue = USTR("CDRom");
-				break;
-			case DRIVE_RAMDISK:
-				m_Value = DRIVETYPE_RAM;
-				m_StringValue = USTR("Ram");
-				break;
-			default:
-				m_Value = DRIVETYPE_ERROR;
-				m_StringValue = USTR("Error");
-				break;
-			}
+		case StorageUtil::DriveType::Removed: m_StringValue = USTR("Removed"); break;
+		case StorageUtil::DriveType::Removable: m_StringValue = USTR("Removable"); break;
+		case StorageUtil::DriveType::Fixed: m_StringValue = USTR("Fixed"); break;
+		case StorageUtil::DriveType::Network: m_StringValue = USTR("Network"); break;
+		case StorageUtil::DriveType::CDRom: m_StringValue = USTR("CDRom"); break;
+		case StorageUtil::DriveType::Ram: m_StringValue = USTR("Ram"); break;
+		default: m_StringValue = USTR("Error"); break;
 		}
-		else
+		return;
+	}
+
+	const bool available = type != StorageUtil::DriveType::Removed && (!m_IgnoreRemovable || type != StorageUtil::DriveType::Removable);
+	std::optional<StorageUtil::SpaceInfo> space;
+	if (available && type != StorageUtil::DriveType::CDRom)
+	{
+		space = volume.GetSpaceInfo(m_DiskQuota);
+	}
+
+	if (space)
+	{
+		m_Value = (double)(m_Total ? space->total : space->free);
+		if (space->total != m_OldTotalBytes)
 		{
-			BOOL sizeResult = FALSE;
-			ULONGLONG i64TotalBytes, i64FreeBytes;
-
-			if (type != DRIVE_NO_ROOT_DIR &&
-				type != DRIVE_CDROM &&
-				(!m_IgnoreRemovable || type != DRIVE_REMOVABLE))  // Ignore CD-ROMS and removable drives
-			{
-				if (!m_DiskQuota)
-				{
-					sizeResult = GetDiskFreeSpaceEx(drive, nullptr, (PULARGE_INTEGER)&i64TotalBytes, (PULARGE_INTEGER)&i64FreeBytes);
-				}
-				else
-				{
-					sizeResult = GetDiskFreeSpaceEx(drive, (PULARGE_INTEGER)&i64FreeBytes, (PULARGE_INTEGER)&i64TotalBytes, nullptr);
-				}
-			}
-
-			if (sizeResult)
-			{
-				m_Value = (double)(__int64)((m_Total) ? i64TotalBytes : i64FreeBytes);
-
-				if (i64TotalBytes != m_OldTotalBytes)
-				{
-					// Total size was changed, so set new max value.
-					m_MaxValue = (double)(__int64)i64TotalBytes;
-					m_OldTotalBytes = i64TotalBytes;
-				}
-			}
-			else
-			{
-				m_Value = 0.0;
-				m_MaxValue = 0.0;
-				m_OldTotalBytes = 0;
-			}
-
-			if (m_Label)
-			{
-				BOOL labelResult = FALSE;
-				WCHAR volumeName[MAX_PATH + 1];
-
-				if (type != DRIVE_NO_ROOT_DIR &&
-					(!m_IgnoreRemovable || type != DRIVE_REMOVABLE))  // Ignore removable drives
-				{
-					labelResult = GetVolumeInformation(drive, volumeName, MAX_PATH + 1, nullptr, nullptr, nullptr, nullptr, 0);
-				}
-
-				m_StringValue = (labelResult) ? volumeName : USTR("");
-			}
-			else if (!m_StringValue.empty())
-			{
-				m_StringValue.clear();
-			}
+			m_MaxValue = (double)space->total;
+			m_OldTotalBytes = space->total;
 		}
 	}
+	else
+	{
+		m_Value = 0.0;
+		m_MaxValue = 0.0;
+		m_OldTotalBytes = 0;
+	}
+
+	m_StringValue = m_Label && available ? volume.GetLabel() : UString();
 }
 
 std::optional<UStringView> MeasureDiskSpace::GetStringValue()
@@ -142,10 +80,16 @@ std::optional<UStringView> MeasureDiskSpace::GetStringValue()
 void MeasureDiskSpace::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	double oldMaxValue = m_MaxValue;
-
 	Measure::ReadOptions(reader);
+	m_MaxValue = oldMaxValue;
 
 	reader.ReadString<"Drive">(m_Drive, USTR("C:\\"));
+	m_Type = reader.ReadBool<"Type">(false);
+	m_Total = reader.ReadBool<"Total">(false);
+	m_Label = reader.ReadBool<"Label">(false);
+	m_IgnoreRemovable = reader.ReadBool<"IgnoreRemovable">(true);
+	m_DiskQuota = reader.ReadBool<"DiskQuota">(true);
+
 	if (m_Drive.empty())
 	{
 		LogWarningF(this, USTR("FreeDiskSpace: Drive= empty"));
@@ -154,57 +98,22 @@ void MeasureDiskSpace::ReadOptions(ConfigParser::OptionReader& reader)
 		m_OldTotalBytes = 0;
 		m_StringValue.clear();
 	}
-	else
+	else if (m_Type)
 	{
-		// A trailing backslash is required for GetDiskFreeSpaceEx().
-		PathUtil::AppendBackslashIfMissing(m_Drive);
+		m_MaxValue = (double)StorageUtil::DriveType::Max;
+		m_OldTotalBytes = 0;
 	}
-
-	m_Type = reader.ReadBool<"Type">(false);
-	m_Total = reader.ReadBool<"Total">(false);
-	m_Label = reader.ReadBool<"Label">(false);
-	m_IgnoreRemovable = reader.ReadBool<"IgnoreRemovable">(true);
-	m_DiskQuota = reader.ReadBool<"DiskQuota">(true);
-
-	// Set the m_MaxValue
-	if (!m_Initialized)
+	else if (!m_Initialized)
 	{
-		BOOL result = FALSE;
-		ULONGLONG i64TotalBytes;
-
-		if (!m_Drive.empty())
+		const StorageUtil::Volume volume(m_Drive);
+		const auto type = volume.GetType();
+		m_OldTotalBytes = 0;
+		if (type != StorageUtil::DriveType::Removed && type != StorageUtil::DriveType::CDRom &&
+			(!m_IgnoreRemovable || type != StorageUtil::DriveType::Removable))
 		{
-			const WCHAR* drive = m_Drive.c_str();
-			UINT type = GetDriveType(drive);
-			if (type != DRIVE_NO_ROOT_DIR &&
-				type != DRIVE_CDROM &&
-				(!m_IgnoreRemovable || type != DRIVE_REMOVABLE))  // Ignore CD-ROMS and removable drives
-			{
-				result = GetDiskFreeSpaceEx(drive, nullptr, (PULARGE_INTEGER)&i64TotalBytes, nullptr);
-			}
+			m_OldTotalBytes = volume.GetTotalSpace().value_or(0);
 		}
 
-		if (result)
-		{
-			m_MaxValue = (double)(__int64)i64TotalBytes;
-			m_OldTotalBytes = i64TotalBytes;
-		}
-		else
-		{
-			m_MaxValue = 0.0;
-			m_OldTotalBytes = 0;
-		}
-	}
-	else
-	{
-		if (m_Type)
-		{
-			m_MaxValue = DRIVETYPE_MAX;
-			m_OldTotalBytes = 0;
-		}
-		else
-		{
-			m_MaxValue = oldMaxValue;
-		}
+		m_MaxValue = (double)m_OldTotalBytes;
 	}
 }

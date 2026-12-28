@@ -62,6 +62,7 @@
     <ClCompile Include="StdAfx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="StorageUtil_Win.cpp" />
     <ClCompile Include="StringParser.cpp" />
     <ClCompile Include="StringUtil.cpp" />
     <ClCompile Include="WindowsTheme.cpp" />
@@ -107,6 +108,7 @@
     <ClInclude Include="ScopedFunction.h" />
     <ClInclude Include="ShellDialog.h" />
     <ClInclude Include="StdAfx.h" />
+    <ClInclude Include="StorageUtil.h" />
     <ClInclude Include="String.h" />
     <ClInclude Include="StringBuffer.h" />
     <ClInclude Include="StringParser.h" />
