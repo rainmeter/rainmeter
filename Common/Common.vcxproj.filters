@@ -25,10 +25,10 @@
     <ClCompile Include="ControlTemplate.cpp" />
     <ClCompile Include="MathParser.cpp" />
     <ClCompile Include="ParseUtil.cpp" />
-    <ClCompile Include="Gfx\FontCollection.cpp">
+    <ClCompile Include="Gfx\FontCollection_Win.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
-    <ClCompile Include="Gfx\TextFormat.cpp">
+    <ClCompile Include="Gfx\TextFormat_Win.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
     <ClCompile Include="Gfx\Util\DWriteHelpers.cpp">
@@ -52,7 +52,7 @@
     <ClCompile Include="Gfx\Util\Geometry.cpp">
       <Filter>Gfx\Util</Filter>
     </ClCompile>
-    <ClCompile Include="Gfx\Shape.cpp">
+    <ClCompile Include="Gfx\Shape_Win.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
     <ClCompile Include="Gfx\Util\BitmapLoader.cpp">
@@ -102,7 +102,13 @@
     <ClInclude Include="Gfx\FontCollection.h">
       <Filter>Gfx</Filter>
     </ClInclude>
+    <ClInclude Include="Gfx\FontCollection_Win.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
     <ClInclude Include="Gfx\TextFormat.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\TextFormat_Win.h">
       <Filter>Gfx</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\Util\DWriteHelpers.h">
@@ -145,6 +151,9 @@
       <Filter>Gfx\Util</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\Shape.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\Shape_Win.h">
       <Filter>Gfx</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\Util\BitmapLoader.h">

@@ -8,6 +8,7 @@
 #include "Util/DWriteHelpers.h"
 #include "FontCollection.h"
 #include "../StringUtil.h"
+#include <algorithm>
 
 namespace {
 
@@ -317,19 +318,7 @@ void ApplyCase(UString& str, const std::vector<DWRITE_TEXT_RANGE>& ranges,
 
 }  // namespace
 
-TextFormat::TextFormat() :
-	m_HorizontalAlignment(HorizontalAlignment::Left),
-	m_VerticalAlignment(VerticalAlignment::Top),
-	m_FontWeight(-1),
-	m_HasWeightChanged(false),
-	m_ExtraHeight(),
-	m_LineGap(),
-	m_Trimming(),
-	m_WordWrap(),
-	m_HasInlineOptionsChanged(false),
-	m_FontCollection()
-{
-}
+TextFormat::TextFormat() = default;
 
 TextFormat::~TextFormat()
 {

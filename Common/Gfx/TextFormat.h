@@ -7,47 +7,11 @@
 #include <Windows.h>
 #include <memory>
 #include "../String.h"
-#include <variant>
-#include <vector>
-#include <d2d1_1.h>
-#include <dwrite_1.h>
-#include <wrl/client.h>
+#include "TextFormat_Win.h"
 
 namespace Gfx {
 
 class FontCollection;
-
-// The brushes a gradient option draws with. Since a range can be spread across several lines, it is
-// split into the inner ranges the layout puts it on, each with a brush of its own.
-struct InlineGradientCache
-{
-	struct Sub
-	{
-		std::vector<DWRITE_TEXT_RANGE> innerRanges;
-		std::vector<Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush>> brushes;
-	};
-
-	// One entry per range the option applies to.
-	std::vector<Sub> subs;
-};
-
-// The bitmap a shadow option is built from. It is kept between draws, and only recreated when the
-// position or the DPI it was drawn at changes.
-struct InlineShadowCache
-{
-	Microsoft::WRL::ComPtr<ID2D1Bitmap> bitmap;
-	Microsoft::WRL::ComPtr<ID2D1BitmapRenderTarget> bitmapTarget;
-	Gfx::Rect previousPosition = Gfx::Rect(-1.0f, -1.0f, -1.0f, -1.0f);
-};
-
-// An inline option as it is used: the option itself, the ranges of the text it applies to, and the
-// device resources built from it, for the two options that have any.
-struct TextInlineOptionState
-{
-	TextInlineOption option;
-	std::vector<DWRITE_TEXT_RANGE> ranges;
-	std::variant<std::monostate, InlineGradientCache, InlineShadowCache> cache;
-};
 
 enum class HorizontalAlignment : BYTE
 {
@@ -65,7 +29,7 @@ enum class VerticalAlignment : BYTE
 };
 
 // Provides text formatting through DirectWrite.
-class TextFormat final
+class TextFormat final : private PlatformTextFormat
 {
 public:
 	TextFormat();
@@ -153,35 +117,19 @@ private:
 	void ResetGradientPosition(const Gfx::Point* point);
 	void ResetInlineColoring(ID2D1SolidColorBrush* solidColor, const UINT32 strLen);
 
-	HorizontalAlignment m_HorizontalAlignment;
-	VerticalAlignment m_VerticalAlignment;
-
-	Microsoft::WRL::ComPtr<IDWriteTextFormat> m_TextFormat;
-	Microsoft::WRL::ComPtr<IDWriteFont> m_Font;
-
-	Microsoft::WRL::ComPtr<IDWriteTextLayout> m_TextLayout;
-	Microsoft::WRL::ComPtr<IDWriteInlineObject> m_InlineEllipsis;
+	HorizontalAlignment m_HorizontalAlignment = HorizontalAlignment::Left;
+	VerticalAlignment m_VerticalAlignment = VerticalAlignment::Top;
 
 	UString m_LastString;
+	int m_FontWeight = -1;
 
-	int m_FontWeight;
-	bool m_HasWeightChanged;
-
-	// Used to emulate GDI+ behaviour.
-	float m_ExtraHeight;
-	float m_LineGap;
-
-	// Contain the values passed to the last call of SetTrimming().
-	bool m_Trimming;
-	bool m_WordWrap;
-
-	// Contains all the inline options for the layout.
-	std::vector<TextInlineOptionState> m_InlineOptions;
-	bool m_HasInlineOptionsChanged;
+	// The values passed to the last call of SetTrimming().
+	bool m_Trimming = false;
+	bool m_WordWrap = false;
 
 	// Only used by the 'Face' option, to look a font family up before falling back to the system
 	// collection. Owned by the skin, and set with the rest of the properties.
-	FontCollection* m_FontCollection;
+	FontCollection* m_FontCollection = nullptr;
 };
 
 }  // namespace Gfx

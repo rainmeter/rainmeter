@@ -8,6 +8,12 @@
 
 namespace Gfx {
 
+PlatformShape::PlatformShape(const PlatformShape& other) :
+	m_PathData(other.m_PathData ? new PathData(*other.m_PathData) : nullptr),
+	m_Geometry(other.m_Geometry)
+{
+}
+
 void Shape::BrushData::CopyFrom(const BrushData& other)
 {
 	type = other.type;
@@ -42,12 +48,11 @@ void Shape::StrokeData::CopyFrom(const StrokeData& other)
 }
 
 Shape::Shape(const Shape& other) :
+	PlatformShape(other),
 	m_IsCombined(other.m_IsCombined),
 	m_StrokeType(other.m_StrokeType),
 	m_TransformModifiers(other.m_TransformModifiers ? new TransformModifiers(*other.m_TransformModifiers) : nullptr),
-	m_StrokeData(other.m_StrokeData ? new StrokeData() : nullptr),
-	m_PathData(other.m_PathData ? new PathData(*other.m_PathData) : nullptr),
-	m_Geometry(other.m_Geometry)
+	m_StrokeData(other.m_StrokeData ? new StrokeData() : nullptr)
 {
 	m_Fill.CopyFrom(other.m_Fill);
 	if (m_StrokeData)

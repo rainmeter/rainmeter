@@ -9,19 +9,16 @@
 
 namespace Gfx {
 
-Microsoft::WRL::ComPtr<IDWriteFontCollection> FontCollection::c_SystemCollection;
+Microsoft::WRL::ComPtr<IDWriteFontCollection> PlatformFontCollection::c_SystemCollection;
 
-FontCollection::FontCollection() :
-	m_Collection()
-{
-}
+FontCollection::FontCollection() = default;
 
 FontCollection::~FontCollection()
 {
 	Dispose();
 }
 
-void FontCollection::Dispose()
+void PlatformFontCollection::Dispose()
 {
 	for (IDWriteFontFile* fileReference : m_FileReferences)
 	{
@@ -79,8 +76,7 @@ bool FontCollection::GetFontFamilies(UINT32& familyCount, UString& families)
 	return GetFontFamiliesFromCollection(m_Collection, familyCount, families, false);
 }
 
-bool FontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collection,
-	UINT32& familyCount, UString& families, bool isSystemCollection)
+bool PlatformFontCollection::GetFontFamiliesFromCollection(IDWriteFontCollection* collection, UINT32& familyCount, UString& families, bool isSystemCollection)
 {
 	// Reset values
 	families.clear();

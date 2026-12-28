@@ -2,13 +2,11 @@
 
 #pragma once
 
-#include "Types.h"
+#include "Shape_Win.h"
 #include "Util/Geometry.h"
 #include <array>
-#include <d2d1_1.h>
 #include <memory>
 #include <optional>
-#include <wrl/client.h>
 #include <vector>
 
 namespace Gfx {
@@ -35,7 +33,7 @@ enum class BrushType : BYTE
 	//Image
 };
 
-class Shape
+class Shape : private PlatformShape
 {
 public:
 	Shape(const Shape& other);
@@ -121,7 +119,7 @@ private:
 		bool altGamma = false;
 	};
 
-	struct BrushData
+	struct BrushData : PlatformShapeBrush
 	{
 		BrushData(const Gfx::Color& defaultColor) : color(defaultColor) {}
 		void CopyFrom(const BrushData& other);
@@ -134,25 +132,16 @@ private:
 		BrushType type = BrushType::Solid;
 		Gfx::Color color = Gfx::Color(Gfx::Color::White);
 		std::unique_ptr<GradientData> gradient{};
-		Microsoft::WRL::ComPtr<ID2D1Brush> brush;
-		bool changed = true;
 	};
 
-	struct StrokeData
+	struct StrokeData : PlatformShapeStroke
 	{
 		void CopyFrom(const StrokeData& other);
 
 		BrushData fill{ Gfx::Color(Gfx::Color::Black) };
-		Microsoft::WRL::ComPtr<ID2D1StrokeStyle1> style;
 		std::vector<FLOAT> customDashes;
 		Gfx::StrokeProperties properties;
 		FLOAT width = 1.0f;
-	};
-
-	struct PathData
-	{
-		Microsoft::WRL::ComPtr<ID2D1GeometrySink> sink;
-		Microsoft::WRL::ComPtr<ID2D1PathGeometry> path;
 	};
 
 	Microsoft::WRL::ComPtr<ID2D1Brush> GetBrush(ID2D1DeviceContext* target, BrushData& data);
@@ -192,10 +181,8 @@ private:
 
 	std::unique_ptr<TransformModifiers> m_TransformModifiers{};
 	std::unique_ptr<StrokeData> m_StrokeData{};
-	std::unique_ptr<PathData> m_PathData{};
 
 	BrushData m_Fill{ Gfx::Color(Gfx::Color::White) };
-	Microsoft::WRL::ComPtr<ID2D1Geometry> m_Geometry;
 };
 
 } // Gfx
