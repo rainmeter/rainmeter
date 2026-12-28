@@ -10,7 +10,7 @@
 #include "DialogNewSkin.h"
 #include "Logger.h"
 #include "Rainmeter.h"
-#include "System.h"
+#include "../Common/ProcessUtil.h"
 #include "../Common/StringParser.h"
 #include "../Common/StringUtil.h"
 
@@ -78,7 +78,7 @@ void GameMode::OnTimerEvent(WPARAM wParam)
 	{
 		for (const auto& process : m_ProcessList)
 		{
-			if (System::IsProcessRunningCached(process))
+			if (ProcessUtil::IsProcessRunningCached(process))
 			{
 				isFullScreenOrProcessList = true;
 				break;

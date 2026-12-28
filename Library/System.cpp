@@ -15,7 +15,6 @@
 #include "../Common/DateTimeParser.h"
 #include "../Common/DpiUtil.h"
 #include "../Common/PathUtil.h"
-#include <TlHelp32.h>
 #include <WtsApi32.h>
 
 bool ConvertImageToBmpFile(const UString& source, const UString& target);
@@ -1041,38 +1040,6 @@ bool System::RemoveFolder(UString folder)
 		return false;
 	}
 	return true;
-}
-
-bool System::IsProcessRunningCached(const UString& lowercaseName)
-{
-	static ankerl::unordered_dense::set<UString> s_Processes;
-	static ULONGLONG s_LastUpdateTickCount = 0;
-	const ULONGLONG updateInterval = 250; // ms
-
-	ULONGLONG tickCount = GetTickCount64();
-	if (tickCount >= (s_LastUpdateTickCount + updateInterval))
-	{
-		s_LastUpdateTickCount = tickCount;
-
-		s_Processes = {};
-		HANDLE thSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-		if (thSnapshot != INVALID_HANDLE_VALUE)
-		{
-			PROCESSENTRY32 processEntry = { sizeof(processEntry) };
-			if (Process32First(thSnapshot, &processEntry))
-			{
-				do
-				{
-					UString name = processEntry.szExeFile;
-					StringUtil::ToLowerCase(name);
-					s_Processes.insert(name);
-				} while (Process32Next(thSnapshot, &processEntry));
-			}
-			CloseHandle(thSnapshot);
-		}
-	}
-
-	return s_Processes.count(lowercaseName) != 0;
 }
 
 bool System::SendKey(WORD key)

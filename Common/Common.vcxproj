@@ -56,6 +56,8 @@
     <ClCompile Include="PathUtil.cpp" />
     <ClCompile Include="PdhUtil.cpp" />
     <ClCompile Include="Platform.cpp" />
+    <ClCompile Include="ProcessUtil.cpp" />
+    <ClCompile Include="ProcessUtil_Win.cpp" />
     <ClCompile Include="ShellDialog.cpp" />
     <ClCompile Include="StdAfx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
@@ -100,6 +102,7 @@
     <ClInclude Include="PathUtil.h" />
     <ClInclude Include="PdhUtil.h" />
     <ClInclude Include="Platform.h" />
+    <ClInclude Include="ProcessUtil.h" />
     <ClInclude Include="RawString.h" />
     <ClInclude Include="ScopedFunction.h" />
     <ClInclude Include="ShellDialog.h" />

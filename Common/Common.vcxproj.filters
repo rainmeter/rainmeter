@@ -12,6 +12,8 @@
     <ClCompile Include="MenuTemplate.cpp" />
     <ClCompile Include="NetworkUtil.cpp" />
     <ClCompile Include="PathUtil.cpp" />
+    <ClCompile Include="ProcessUtil.cpp" />
+    <ClCompile Include="ProcessUtil_Win.cpp" />
     <ClCompile Include="PdhUtil.cpp" />
     <ClCompile Include="Platform.cpp" />
     <ClCompile Include="ShellDialog.cpp" />
@@ -75,6 +77,7 @@
     <ClInclude Include="MenuTemplate.h" />
     <ClInclude Include="NetworkUtil.h" />
     <ClInclude Include="PathUtil.h" />
+    <ClInclude Include="ProcessUtil.h" />
     <ClInclude Include="PdhUtil.h" />
     <ClInclude Include="Platform.h" />
     <ClInclude Include="ShellDialog.h" />
