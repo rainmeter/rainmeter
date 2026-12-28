@@ -561,8 +561,14 @@ void MeterTextEdit::EnsureCaretVisible()
 	// distance the text has to move for it to come into view.
 	const Gfx::Rect box = GetMeterRectPadding();
 
-	if (caret.right > box.right) m_TextOffset.x += caret.right - box.right;
-	else if (caret.left < box.left) m_TextOffset.x -= box.left - caret.left;
+	if (caret.left > box.right)
+	{
+		m_TextOffset.x += caret.left - box.right;
+	}
+	else if (caret.left < box.left)
+	{
+		m_TextOffset.x -= box.left - caret.left;
+	}
 
 	if (caret.bottom > box.bottom) m_TextOffset.y += caret.bottom - box.bottom;
 	else if (caret.top < box.top) m_TextOffset.y -= box.top - caret.top;
@@ -572,8 +578,6 @@ void MeterTextEdit::EnsureCaretVisible()
 
 void MeterTextEdit::ClampTextOffset()
 {
-	// Never scroll past the start; there is nothing to reveal before it.
-	m_TextOffset.x = std::max(m_TextOffset.x, 0.0f);
 	m_TextOffset.y = std::max(m_TextOffset.y, 0.0f);
 
 	if (m_TextOffset.x == 0.0f && m_TextOffset.y == 0.0f) return;
@@ -581,21 +585,34 @@ void MeterTextEdit::ClampTextOffset()
 	Gfx::Canvas& canvas = m_Skin->GetCanvas();
 	ApplyTextState(canvas);
 
-	// The caret position after the last character sits at the end of the text, so it gives that
-	// edge back without measuring the string again.
-	Gfx::Rect endCaret = { 0 };
-	if (!canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), (UINT32)m_String.length(), true, 1.0f, endCaret)) return;
-
 	const Gfx::Rect box = GetMeterRectPadding();
+	const UINT32 length = (UINT32)m_String.length();
 
-	if (endCaret.right < box.right)
+	if (m_TextOffset.x != 0.0f)
 	{
-		m_TextOffset.x = std::max(m_TextOffset.x - (box.right - endCaret.right), 0.0f);
+		// Centered and right-aligned text can overflow to the left of the box.
+		std::vector<Gfx::Rect> rects;
+		if (canvas.GetTextRangeRects(m_String, *m_TextFormat, box, 0U, length, rects))
+		{
+			FLOAT minOffset = 0.0f;
+			FLOAT maxOffset = 0.0f;
+			for (const auto& rect : rects)
+			{
+				minOffset = std::min(minOffset, rect.left - box.left);
+				maxOffset = std::max(maxOffset, rect.right - box.right);
+			}
+
+			m_TextOffset.x = std::clamp(m_TextOffset.x, minOffset, maxOffset);
+		}
 	}
 
-	if (endCaret.bottom < box.bottom)
+	if (m_TextOffset.y > 0.0f)
 	{
-		m_TextOffset.y = std::max(m_TextOffset.y - (box.bottom - endCaret.bottom), 0.0f);
+		Gfx::Rect endCaret = { 0 };
+		if (canvas.GetCaretRect(m_String, *m_TextFormat, box, length, true, 1.0f, endCaret))
+		{
+			m_TextOffset.y = std::min(m_TextOffset.y, std::max(endCaret.bottom - box.bottom, 0.0f));
+		}
 	}
 }
 
@@ -1473,6 +1490,14 @@ void MeterTextEdit::DrawCaret(Gfx::Canvas& canvas)
 	Gfx::Rect caretRect = { 0 };
 	if (canvas.GetCaretRect(m_String, *m_TextFormat, GetTextRect(), m_CaretPos, m_CaretTrailing, (FLOAT)caretWidth, caretRect))
 	{
+		// A caret on the right edge would be clipped, even though its text position is visible.
+		const Gfx::Rect box = GetMeterRectPadding();
+		if (caretRect.left <= box.right && caretRect.right > box.right)
+		{
+			caretRect.left = std::max(box.right - (FLOAT)caretWidth, box.left);
+			caretRect.right = box.right;
+		}
+
 		canvas.FillRectangle(caretRect, m_CaretColor);
 	}
 }
