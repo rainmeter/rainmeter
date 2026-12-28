@@ -3,7 +3,6 @@
 #include "StdAfx.h"
 #include "PlayerSMTC.h"
 #include "../Logger.h"
-#include "../../Common/CriticalSection.h"
 #include "../../Common/Platform.h"
 #include "../../Common/ScopedFunction.h"
 #include "../../Common/StringUtil.h"
@@ -14,6 +13,7 @@
 #include <windows.media.control.h>
 #include <wrl/wrappers/corewrappers.h>
 #include <limits>
+#include <mutex>
 
 namespace {
 
@@ -220,7 +220,7 @@ class PlayerSMTC::Worker
 		ComPtr<Session> session;
 	};
 
-	CriticalSection m_Lock;
+	std::recursive_mutex m_Lock;
 	HANDLE m_Stop = nullptr;
 	HANDLE m_Wake = nullptr;
 	HANDLE m_Thread = nullptr;
@@ -281,7 +281,7 @@ private:
 
 		data.trackCount = m_Previous.trackCount;
 		m_Previous = data;
-		CriticalSectionLock lock(m_Lock);
+		std::lock_guard lock(m_Lock);
 		if (data.initialized)
 		{
 			m_PublishedSession = m_Session;
@@ -334,7 +334,7 @@ private:
 		auto uninitialize = Scoped([&]
 		{
 			{
-				CriticalSectionLock lock(m_Lock);
+				std::lock_guard lock(m_Lock);
 				m_Commands.clear();
 				m_PublishedSession.Reset();
 			}
@@ -350,7 +350,7 @@ private:
 			std::deque<Command> pending;
 			bool fetchCover;
 			{
-				CriticalSectionLock lock(m_Lock);
+				std::lock_guard lock(m_Lock);
 				pending.swap(m_Commands);
 				fetchCover = m_WantCover;
 			}
@@ -659,7 +659,7 @@ void PlayerSMTC::UpdateData()
 {
 	Snapshot data;
 	{
-		CriticalSectionLock lock(m_Worker->m_Lock);
+		std::lock_guard lock(m_Worker->m_Lock);
 		data = m_Worker->m_Published;
 		m_Worker->m_WantCover = (m_Measures & MEASURE_COVER) != 0;
 	}
@@ -719,7 +719,7 @@ void PlayerSMTC::QueueCommand(Action action, int value)
 	if (!m_Worker->m_Thread) return;
 
 	{
-		CriticalSectionLock lock(m_Worker->m_Lock);
+		std::lock_guard lock(m_Worker->m_Lock);
 		if (m_Worker->m_Published.initialized && m_Worker->m_PublishedSession && m_Worker->m_Commands.size() < 64)
 		{
 			m_Worker->m_Commands.push_back({ action, value, m_Worker->m_PublishedSession });

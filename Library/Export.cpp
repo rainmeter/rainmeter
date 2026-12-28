@@ -1,16 +1,16 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
-#include "../Common/CriticalSection.h"
 #include "Rainmeter.h"
 #include "Export.h"
 #include "Skin.h"
 #include "Measure.h"
 #include "MeasurePlugin.h"
+#include <mutex>
 
 #define NULLCHECK(str) { if ((str) == nullptr) { (str) = L""; } }
 
-static CriticalSection g_ThreadBuffersLock;
+static std::mutex g_ThreadBuffersLock;
 static std::map<DWORD, UString> g_ThreadBuffers;
 
 const DWORD g_MainThreadId = GetCurrentThreadId();
@@ -32,7 +32,7 @@ UString& GetThreadLocalBufferAsString()
 
 	UString* threadBuffer = nullptr;
 	{
-		CriticalSectionLock lock(g_ThreadBuffersLock);
+		std::lock_guard lock(g_ThreadBuffersLock);
 		threadBuffer = &g_ThreadBuffers[threadId];
 	}
 

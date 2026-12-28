@@ -3,8 +3,8 @@
 #pragma once
 
 #include "../Common/String.h"
-#include "../Common/CriticalSection.h"
 #include "Measure.h"
+#include <mutex>
 
 class MeasureActionTimer : public Measure
 {
@@ -43,7 +43,7 @@ private:
 
 		Skin* skin;
 		std::vector<Action> actions;
-		std::shared_ptr<CriticalSection> criticalSection = std::make_shared<CriticalSection>();
+		std::recursive_mutex mutex;
 		bool active = true;
 	};
 

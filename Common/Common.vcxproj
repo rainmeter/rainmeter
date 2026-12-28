@@ -77,7 +77,6 @@
     <ClInclude Include="CommandUtil.h" />
     <ClInclude Include="ControlTemplate.h" />
     <ClInclude Include="CrashDump.h" />
-    <ClInclude Include="CriticalSection.h" />
     <ClInclude Include="DateTimeParser.h" />
     <ClInclude Include="Dialog.h" />
     <ClInclude Include="DirectoryWatcher.h" />

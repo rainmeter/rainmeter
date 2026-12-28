@@ -125,7 +125,7 @@ SkinRegistry::Indexes SkinRegistry::FindIndexesForID(UINT id)
 void SkinRegistry::Populate(const UString& path, std::vector<UString>& favorites)
 {
 	{
-		CriticalSectionLock lock(m_ChangesLock);
+		std::lock_guard lock(m_ChangesLock);
 		m_ChangedRootFolders.clear();
 	}
 
@@ -137,7 +137,7 @@ void SkinRegistry::PopulateChanged(const UString& path, std::vector<UString>& fa
 {
 	ankerl::unordered_dense::set<UString> directories;
 	{
-		CriticalSectionLock lock(m_ChangesLock);
+		std::lock_guard lock(m_ChangesLock);
 		directories.swap(m_ChangedRootFolders);
 	}
 
@@ -176,13 +176,13 @@ void SkinRegistry::HandleDirectoryChange(const WCHAR* path, DWORD action, DWORD 
 	const UString directory(relativePath, separator ? separator - relativePath : wcslen(relativePath));
 	if (directory.empty() || (!separator && !directoryChanged) || IsIgnoredRootFolder(directory.c_str())) return;
 
-	CriticalSectionLock lock(m_ChangesLock);
+	std::lock_guard lock(m_ChangesLock);
 	m_ChangedRootFolders.emplace(directory);
 }
 
 bool SkinRegistry::HasChanges(UString folderPath)
 {
-	CriticalSectionLock lock(m_ChangesLock);
+	std::lock_guard lock(m_ChangesLock);
 	if (folderPath.empty()) return !m_ChangedRootFolders.empty();
 
 	PathUtil::RemoveLeadingAndTrailingBackslash(folderPath);

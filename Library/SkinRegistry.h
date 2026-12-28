@@ -6,8 +6,8 @@
 #include "../Common/String.h"
 #include <vector>
 #include <memory>
+#include <mutex>
 #include <cstdint>
-#include "../Common/CriticalSection.h"
 #include "ankerl/unordered_dense.h"
 
 class DirectoryWatcher;
@@ -120,7 +120,7 @@ private:
 	//     D       (index: 3, level: 2)
 	std::vector<Folder> m_Folders;
 
-	CriticalSection m_ChangesLock;
+	std::mutex m_ChangesLock;
 	ankerl::unordered_dense::set<UString> m_ChangedRootFolders;
 	std::unique_ptr<DirectoryWatcher> m_ChangeWatcher;
 };

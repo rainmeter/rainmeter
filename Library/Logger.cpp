@@ -173,11 +173,12 @@ void Logger::Log(Level level, const WCHAR* source, const WCHAR* msg)
 
 	std::chrono::system_clock::time_point timestamp = std::chrono::system_clock::now();
 
-	if (m_CsLog.TryEnter())
+	std::unique_lock logLock(m_CsLog, std::try_to_lock);
+	if (logLock)
 	{
 		// Log queued messages first.
 		{
-			CriticalSectionLock lock(m_CsLogDelay);
+			std::lock_guard lock(m_CsLogDelay);
 
 			while (!s_DelayedEntries.empty())
 			{
@@ -190,13 +191,11 @@ void Logger::Log(Level level, const WCHAR* source, const WCHAR* msg)
 
 		// Log the actual message.
 		LogInternal(level, timestamp, source, msg);
-
-		m_CsLog.Leave();
 	}
 	else
 	{
 		// Queue message.
-		CriticalSectionLock lock(m_CsLogDelay);
+		std::lock_guard lock(m_CsLogDelay);
 
 		DelayedEntry entry = { level, timestamp, source, msg };
 		s_DelayedEntries.push_back(entry);

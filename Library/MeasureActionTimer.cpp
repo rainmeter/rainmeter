@@ -49,7 +49,7 @@ void MeasureActionTimer::ActionTimerTask::StartWorkOnWorkerThread()
 		DWORD sleepTimeout = 0;
 
 		{
-			CriticalSectionLock lock(*m_Data->criticalSection);
+			std::lock_guard lock(m_Data->mutex);
 			if (m_AbortRequested) break;
 			if (!m_Data->active) break;
 
@@ -86,7 +86,7 @@ void MeasureActionTimer::ActionTimerTask::FinishWorkOnMainThread()
 {
 	if (!m_AbortRequested)
 	{
-		CriticalSectionLock lock(*m_Data->criticalSection);
+		std::lock_guard lock(m_Data->mutex);
 		if (m_Data->active && m_ActionIndex < m_Data->actions.size() && m_Data->actions[m_ActionIndex].task == this)
 		{
 			m_Data->actions[m_ActionIndex].task = nullptr;
@@ -108,7 +108,7 @@ MeasureActionTimer::MeasureActionTimer(Skin* skin, const WCHAR* name) : Measure(
 
 MeasureActionTimer::~MeasureActionTimer()
 {
-	CriticalSectionLock lock(*m_Data->criticalSection);
+	std::lock_guard lock(m_Data->mutex);
 
 	// The worker may keep the shared data alive so we need another flag that code can check to see
 	// whether the measure still exists.
@@ -180,7 +180,7 @@ void MeasureActionTimer::ReadOptions(ConfigParser::OptionReader& reader)
 		}
 
 		{
-			CriticalSectionLock lock(*m_Data->criticalSection);
+			std::lock_guard lock(m_Data->mutex);
 			if (index <= m_Data->actions.size())
 			{
 				m_Data->actions[index - 1].commands = std::move(tokens);
@@ -220,7 +220,7 @@ void MeasureActionTimer::ExecuteBang(const WCHAR* index)
 {
 	const size_t number = (size_t)(_wtoi(index) - 1);
 
-	CriticalSectionLock lock(*m_Data->criticalSection);
+	std::lock_guard lock(m_Data->mutex);
 	if (number < m_Data->actions.size())
 	{
 		if (!m_Data->actions[number].task)
@@ -242,7 +242,7 @@ void MeasureActionTimer::StopBang(const WCHAR* index)
 {
 	const size_t number = (size_t)(_wtoi(index) - 1);
 
-	CriticalSectionLock lock(*m_Data->criticalSection);
+	std::lock_guard lock(m_Data->mutex);
 	if (number < m_Data->actions.size())
 	{
 		if (m_Data->actions[number].task)
@@ -268,7 +268,7 @@ void MeasureActionTimer::HandleExecuteMessage(WPARAM wParam, LPARAM lParam)
 		Skin* skin = nullptr;
 
 		{
-			CriticalSectionLock lock(*data->criticalSection);
+			std::lock_guard lock(data->mutex);
 			if (data->active &&
 				message->actionIndex < data->actions.size() &&
 				message->commandIndex < data->actions[message->actionIndex].commands.size() &&

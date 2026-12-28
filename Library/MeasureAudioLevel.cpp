@@ -6,12 +6,12 @@
 #include "Logger.h"
 #include "Skin.h"
 #include "Rainmeter.h"
-#include "../Common/CriticalSection.h"
 
 #include <AudioClient.h>
 #include <AudioPolicy.h>
 #include <FunctionDiscoveryKeys_devpkey.h>
 #include <MMDeviceApi.h>
+#include <mutex>
 #include <numbers>
 #include <process.h>
 #include <utility>
@@ -206,7 +206,7 @@ public:
 
 		SessionPtr sessionPtr(session);
 		{
-			CriticalSectionLock lock(m_CriticalSection);
+			std::lock_guard lock(m_PendingSessionsLock);
 			if (!m_Stopping) m_PendingSessions.push_back(std::move(sessionPtr));
 		}
 
@@ -260,7 +260,7 @@ private:
 	{
 		std::vector<SessionPtr> pendingSessions;
 		{
-			CriticalSectionLock lock(m_CriticalSection);
+			std::lock_guard lock(m_PendingSessionsLock);
 			pendingSessions.swap(m_PendingSessions);
 		}
 
@@ -273,7 +273,7 @@ private:
 	void ClearPendingSessions()
 	{
 		std::vector<SessionPtr> pendingSessions;
-		CriticalSectionLock lock(m_CriticalSection);
+		std::lock_guard lock(m_PendingSessionsLock);
 		pendingSessions.swap(m_PendingSessions);
 	}
 
@@ -371,7 +371,7 @@ private:
 	HANDLE m_Thread;
 	HANDLE m_StopEvent;
 	HANDLE m_SessionEvent;
-	CriticalSection m_CriticalSection;
+	std::mutex m_PendingSessionsLock;
 	UString m_DeviceId;
 	UString m_StartAction;
 	UString m_EndAction;

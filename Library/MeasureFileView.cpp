@@ -7,10 +7,10 @@
 #include "Logger.h"
 #include "Rainmeter.h"
 #include "Skin.h"
-#include "../Common/CriticalSection.h"
 #include "../Common/StringParser.h"
 #include "../Common/StringUtil.h"
 #include <commoncontrols.h>
+#include <mutex>
 #include <queue>
 
 #pragma pack(push, 2)
@@ -128,7 +128,7 @@ struct FileViewParentData
 	MeasureFileView* owner = nullptr;
 };
 
-static CriticalSection g_CriticalSection;
+static std::mutex g_ParentLock;
 
 static void RemoveChildFromParent(FileViewParentData* parent, MeasureFileView* child)
 {
@@ -344,7 +344,7 @@ MeasureFileView::MeasureFileView(Skin* skin, const WCHAR* name) : Measure(skin, 
 
 MeasureFileView::~MeasureFileView()
 {
-	CriticalSectionLock lock(g_CriticalSection);
+	std::lock_guard lock(g_ParentLock);
 	FileViewParentData* parent = m_Parent;
 	if (parent)
 	{

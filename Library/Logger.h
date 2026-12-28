@@ -7,7 +7,7 @@
 #include "../Common/String.h"
 #include <list>
 #include <chrono>
-#include "../Common/CriticalSection.h"
+#include <mutex>
 
 class Section;
 class Skin;
@@ -72,8 +72,8 @@ private:
 
 	std::list<Entry> m_Entries;
 
-	CriticalSection m_CsLog;
-	CriticalSection m_CsLogDelay;
+	std::recursive_mutex m_CsLog;
+	std::recursive_mutex m_CsLogDelay;
 };
 
 // Convenience functions.

@@ -5,8 +5,8 @@
 #include "ConfigParser.h"
 #include "Logger.h"
 #include "Skin.h"
-#include "../Common/CriticalSection.h"
 #include "../Common/PdhUtil.h"
+#include <mutex>
 #include <pdh.h>
 
 namespace {
@@ -168,7 +168,7 @@ private:
 	bool m_CollectFailed;
 
 	// Guards the query and the registered measures, and keeps collections from overlapping
-	CriticalSection m_UpdateLock;
+	std::recursive_mutex m_UpdateLock;
 	ankerl::unordered_dense::map<UString, CounterQuery> m_Counters;
 
 	// Only ever touched by a collection, and kept between them so that reading a category does not
@@ -178,7 +178,7 @@ private:
 	std::vector<double> m_Values;
 
 	// Guards the collected data, so that measures never have to wait for a collection
-	CriticalSection m_DataLock;
+	std::mutex m_DataLock;
 	ankerl::unordered_dense::map<UString, CounterInfo> m_Data;
 };
 
@@ -215,7 +215,7 @@ bool Collector::AddMeasure(const CounterOptions& options)
 {
 	if (!m_Query) return false;
 
-	CriticalSectionLock lock(m_UpdateLock);
+	std::lock_guard lock(m_UpdateLock);
 
 	auto counter = m_Counters.find(options.counter);
 	if (counter == m_Counters.end())
@@ -238,7 +238,7 @@ bool Collector::AddMeasure(const CounterOptions& options)
 
 bool Collector::RemoveMeasure(const CounterOptions& options)
 {
-	CriticalSectionLock lock(m_UpdateLock);
+	std::lock_guard lock(m_UpdateLock);
 
 	const auto counter = m_Counters.find(options.counter);
 	if (counter != m_Counters.end())
@@ -253,7 +253,7 @@ bool Collector::RemoveMeasure(const CounterOptions& options)
 			}
 			m_Counters.erase(counter);
 
-			CriticalSectionLock dataLock(m_DataLock);
+			std::lock_guard dataLock(m_DataLock);
 			m_Data.erase(options.counter);
 		}
 	}
@@ -270,7 +270,7 @@ void Collector::Collect()
 {
 	// Skip this round entirely when a collection is still running or a measure is being registered,
 	// rather than letting collections stack up
-	CriticalSectionTryLock lock(m_UpdateLock);
+	std::unique_lock lock(m_UpdateLock, std::try_to_lock);
 	if (!lock) return;
 
 	if (m_Counters.empty()) return;
@@ -301,7 +301,7 @@ void Collector::Collect()
 		}
 	}
 
-	CriticalSectionLock dataLock(m_DataLock);
+	std::lock_guard dataLock(m_DataLock);
 	m_Data = std::move(data);
 }
 
@@ -458,7 +458,7 @@ std::optional<double> Collector::GetTotal(const CounterInfo& info, const Counter
 
 CounterInstance Collector::GetInstance(const CounterOptions& options, int index)
 {
-	CriticalSectionLock lock(m_DataLock);
+	std::lock_guard lock(m_DataLock);
 
 	const auto counter = m_Data.find(options.counter);
 	if (counter != m_Data.end())
@@ -478,7 +478,7 @@ CounterInstance Collector::GetInstance(const CounterOptions& options, int index)
 
 CounterInstance Collector::GetInstance(const CounterOptions& options, const UString& name)
 {
-	CriticalSectionLock lock(m_DataLock);
+	std::lock_guard lock(m_DataLock);
 
 	const auto counter = m_Data.find(options.counter);
 	if (counter != m_Data.end())
@@ -506,7 +506,7 @@ CounterInstance Collector::GetInstance(const CounterOptions& options, const UStr
 
 CounterInstance Collector::GetSum(const CounterOptions& options)
 {
-	CriticalSectionLock lock(m_DataLock);
+	std::lock_guard lock(m_DataLock);
 
 	CounterInstance instance;
 	instance.name = L"Total";
@@ -527,7 +527,7 @@ CounterInstance Collector::GetSum(const CounterOptions& options)
 
 CounterInstance Collector::GetAverage(const CounterOptions& options)
 {
-	CriticalSectionLock lock(m_DataLock);
+	std::lock_guard lock(m_DataLock);
 
 	CounterInstance instance;
 	instance.name = L"Average";
@@ -548,7 +548,7 @@ CounterInstance Collector::GetAverage(const CounterOptions& options)
 
 CounterInstance Collector::GetCount(const CounterOptions& options)
 {
-	CriticalSectionLock lock(m_DataLock);
+	std::lock_guard lock(m_DataLock);
 
 	CounterInstance instance;
 	instance.name = L"Count";
@@ -569,7 +569,7 @@ CounterInstance Collector::GetCount(const CounterOptions& options)
 
 bool Collector::HasCollected(const CounterOptions& options)
 {
-	CriticalSectionLock lock(m_DataLock);
+	std::lock_guard lock(m_DataLock);
 
 	const auto counter = m_Data.find(options.counter);
 	return counter != m_Data.end() && counter->second.hasValues;

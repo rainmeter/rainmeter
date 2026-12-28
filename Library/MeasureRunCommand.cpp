@@ -8,11 +8,11 @@
 #include "Logger.h"
 #include "Rainmeter.h"
 #include "Skin.h"
-#include "../Common/CriticalSection.h"
 #include "../Common/PathUtil.h"
 #include "../Common/StringUtil.h"
 #include <atomic>
 #include <chrono>
+#include <mutex>
 #include <optional>
 
 const WCHAR* err_UnknownCmd = USTR("Error 100: Unknown command: %s");
@@ -232,7 +232,7 @@ struct MeasureRunCommand::SharedData
 	explicit SharedData(MeasureRunCommand* measure) : measure(measure) {}
 
 	std::atomic<bool> active = true;
-	CriticalSection criticalSection;
+	std::recursive_mutex mutex;
 	DWORD processId = 0;
 	HANDLE m_ProcessHandle = INVALID_HANDLE_VALUE;
 	HANDLE m_JobHandle = INVALID_HANDLE_VALUE;
@@ -332,7 +332,7 @@ void MeasureRunCommand::RunCommandTask::StartWorkOnWorkerThread()
 	}
 
 	{
-		CriticalSectionLock lock(m_Data->criticalSection);
+		std::lock_guard lock(m_Data->mutex);
 		m_Data->processId = processInfo.dwProcessId;
 		m_Data->m_ProcessHandle = processInfo.hProcess;
 		m_Data->m_JobHandle = jobHandle;
@@ -381,7 +381,7 @@ void MeasureRunCommand::RunCommandTask::StartWorkOnWorkerThread()
 	}
 
 	{
-		CriticalSectionLock lock(m_Data->criticalSection);
+		std::lock_guard lock(m_Data->mutex);
 		m_Data->processId = 0;
 		m_Data->m_ProcessHandle = INVALID_HANDLE_VALUE;
 		m_Data->m_JobHandle = INVALID_HANDLE_VALUE;
@@ -455,7 +455,7 @@ MeasureRunCommand::~MeasureRunCommand()
 
 	if (m_Task)
 	{
-		CriticalSectionLock lock(m_Data->criticalSection);
+		std::lock_guard lock(m_Data->mutex);
 		if (m_Data->processId != 0 &&
 			!TerminateTarget(m_Data->m_ProcessHandle, m_Data->m_JobHandle, m_Data->processId, (m_State == SW_HIDE)))
 		{
@@ -572,7 +572,7 @@ void MeasureRunCommand::Kill()
 
 void MeasureRunCommand::Terminate(bool force)
 {
-	CriticalSectionLock lock(m_Data->criticalSection);
+	std::lock_guard lock(m_Data->mutex);
 	if (m_Task && m_Data->processId != 0)
 	{
 		if (!TerminateTarget(m_Data->m_ProcessHandle, m_Data->m_JobHandle, m_Data->processId, force))
