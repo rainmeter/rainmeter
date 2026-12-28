@@ -91,6 +91,7 @@
     <ClInclude Include="Gfx\TextFormat.h" />
     <ClInclude Include="Gfx\TextInlineOption.h" />
     <ClInclude Include="Gfx\Types.h" />
+    <ClInclude Include="Gfx\Types_Win.h" />
     <ClInclude Include="Gfx\Util\BitmapLoader.h" />
     <ClInclude Include="Gfx\Util\D2DConvert.h" />
     <ClInclude Include="Gfx\Util\DWriteFontCollectionLoader.h" />

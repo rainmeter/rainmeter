@@ -132,6 +132,9 @@
     <ClInclude Include="Gfx\Types.h">
       <Filter>Gfx</Filter>
     </ClInclude>
+    <ClInclude Include="Gfx\Types_Win.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
     <ClInclude Include="Gfx\Util\D2DConvert.h">
       <Filter>Gfx\Util</Filter>
     </ClInclude>
