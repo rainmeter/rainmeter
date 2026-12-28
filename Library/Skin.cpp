@@ -5193,7 +5193,15 @@ LRESULT Skin::OnLeftButtonUp(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	}
 
 	if (m_Dragging) m_SuppressMoveLoopClick = true;
-	EndInputDrag();
+	if (m_InputDragging)
+	{
+		EndInputDrag();
+
+		// Clear any pressed button visuals without running actions at the release point.
+		const auto pos = GetMouseMessageSkinPosition(uMsg, lParam);
+		HandleButtons(pos, BUTTONPROC_UP, false);
+		return 0;
+	}
 
 	// Select/Deselect the skin if CTRL+ALT is pressed when the
 	// left mouse button is depressed. (Draws an overlay over the skin.)
