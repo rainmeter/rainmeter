@@ -83,14 +83,21 @@ bool WindowCanOccludeOtherWindows(HWND hwnd, RECT* rect)
 		!IsWindowVisible(hwnd) ||
 		IsIconic(hwnd) ||
 		IsWindowCloaked(hwnd) ||
-		!GetWindowRect(hwnd, rect) ||
-		rect->left >= rect->right ||
-		rect->top >= rect->bottom)
+		!IsWindowFullyOpaque(hwnd))
 	{
 		return false;
 	}
 
-	return IsWindowFullyOpaque(hwnd);
+	// Invisible resize borders on maximized windows can extend into the taskbar or onto another
+	// monitor. DWM's visible bounds exclude those borders.
+	if (IsZoomed(hwnd) &&
+		SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, rect, sizeof(*rect))) &&
+		!IsRectEmpty(rect))
+	{
+		return true;
+	}
+
+	return GetWindowRect(hwnd, rect) && !IsRectEmpty(rect);
 }
 
 bool IsThumbnailPreviewWindow(HWND hwnd)
