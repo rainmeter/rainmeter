@@ -279,7 +279,7 @@ MeasureWebParser::~MeasureWebParser()
 		if (!m_DownloadedFile.empty())
 		{
 			// Delete the file
-			DeleteFile(m_DownloadedFile.c_str());
+			FileUtil::RemoveFile(m_DownloadedFile);
 		}
 	}
 
@@ -683,7 +683,7 @@ bool MeasureWebParser::ParseRegExp(UStringView input)
 							if (!m_DownloadedFile.empty())
 							{
 								// Delete old downloaded file
-								DeleteFile(m_DownloadedFile.c_str());
+								FileUtil::RemoveFile(m_DownloadedFile);
 							}
 						}
 						m_DownloadedFile.clear();
@@ -736,7 +736,7 @@ bool MeasureWebParser::ParseRegExp(UStringView input)
 								if (!measure->m_DownloadedFile.empty())
 								{
 									// Delete old downloaded file
-									DeleteFile(measure->m_DownloadedFile.c_str());
+									FileUtil::RemoveFile(measure->m_DownloadedFile);
 								}
 							}
 							measure->m_DownloadedFile.clear();
@@ -1125,7 +1125,7 @@ void MeasureWebParser::StartDownloadTask()
 			if (!m_DownloadedFile.empty())
 			{
 				// Delete old downloaded file
-				DeleteFile(m_DownloadedFile.c_str());
+				FileUtil::RemoveFile(m_DownloadedFile);
 			}
 		}
 
@@ -1145,7 +1145,7 @@ void MeasureWebParser::HandleDownloadResult(const UString& path, HRESULT result)
 			if (!m_DownloadedFile.empty())
 			{
 				// Delete old downloaded file
-				DeleteFile(m_DownloadedFile.c_str());
+				FileUtil::RemoveFile(m_DownloadedFile);
 			}
 		}
 
@@ -1178,12 +1178,12 @@ void MeasureWebParser::HandleDownloadResult(const UString& path, HRESULT result)
 		if (!download)  // cache mode
 		{
 			// Delete empty file
-			DeleteFile(path.c_str());
+			FileUtil::RemoveFile(path);
 
 			if (!m_DownloadedFile.empty())
 			{
 				// Delete old downloaded file
-				DeleteFile(m_DownloadedFile.c_str());
+				FileUtil::RemoveFile(m_DownloadedFile);
 			}
 
 			// Clear old downloaded filename

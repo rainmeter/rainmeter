@@ -75,7 +75,7 @@ void DownloadTask::FinishWorkOnMainThread()
 {
 	if (m_AbortRequested && SUCCEEDED(m_Result))
 	{
-		DeleteFile(m_Path.c_str());
+		FileUtil::RemoveFile(m_Path);
 	}
 	else if (m_ResultCallback)
 	{

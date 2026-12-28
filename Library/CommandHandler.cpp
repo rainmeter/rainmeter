@@ -2,6 +2,7 @@
 
 #include "StdAfx.h"
 #include "../Common/CommandUtil.h"
+#include "../Common/FileUtil.h"
 #include "../Common/IniFile.h"
 #include "../Common/Map.h"
 #include "../Common/StringParser.h"
@@ -68,8 +69,9 @@ bool DoesConfigExist(const UString& folderPath, const UString& file = UString())
 {
 	if (!folderPath.empty())
 	{
-		UString path = GetRainmeter().GetSkinPath() + BuildConfigPath(folderPath, file);
-		return (_waccess_s(path.c_str(), 0) == 0);
+		const auto path = GetRainmeter().GetSkinPath() + BuildConfigPath(folderPath, file);
+		const auto type = FileUtil::GetPathType(path);
+		return type == FileUtil::PathType::File || type == FileUtil::PathType::Directory;
 	}
 	return false;
 }

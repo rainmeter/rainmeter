@@ -43,6 +43,7 @@
     <ClCompile Include="StdAfx.cpp" />
     <ClCompile Include="StringParser.cpp" />
     <ClCompile Include="FileUtil.cpp" />
+    <ClCompile Include="FileUtil_Win.cpp" />
     <ClCompile Include="IniFile.cpp" />
     <ClCompile Include="InputUtil_Win.cpp" />
     <ClCompile Include="Gfx\Canvas.cpp">

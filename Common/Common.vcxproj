@@ -35,6 +35,7 @@
     <ClCompile Include="DirectoryWatcher.cpp" />
     <ClCompile Include="DpiUtil.cpp" />
     <ClCompile Include="FileUtil.cpp" />
+    <ClCompile Include="FileUtil_Win.cpp" />
     <ClCompile Include="Gfx\Bitmap.cpp" />
     <ClCompile Include="Gfx\Canvas.cpp" />
     <ClCompile Include="Gfx\FontCollection.cpp" />
