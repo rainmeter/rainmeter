@@ -8,6 +8,7 @@
 #include "../Common/ScopedFunction.h"
 #include "../Common/StringParser.h"
 #include "../Common/StringUtil.h"
+#include "../Common/TimeUtil.h"
 #include "ConfigParser.h"
 #include "Util.h"
 #include "Rainmeter.h"
@@ -397,7 +398,7 @@ std::optional<UString> ConfigParser::GetSectionVariable(UStringView variableStr,
 		else if (measure->GetTypeID() == TypeID<MeasureTime>() && valueType == ValueType::TimeStamp)
 		{
 			MeasureTime* time = (MeasureTime*)measure;
-			return ToUString(time->GetTimeStamp().QuadPart / 10000000);
+			return ToUString(time->GetTimeStamp().QuadPart / TimeUtil::TicksPerSecond);
 		}
 
 		int scale = 1;

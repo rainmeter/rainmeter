@@ -4,6 +4,7 @@
 #include "MeasureUptime.h"
 #include "Rainmeter.h"
 #include "System.h"
+#include "../Common/TimeUtil.h"
 
 MeasureUptime::MeasureUptime(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_AddDaysToHours(false),
@@ -45,7 +46,7 @@ void MeasureUptime::UpdateValue()
 {
 	if (!m_SecondsDefined)
 	{
-		ULONGLONG ticks = GetTickCount64();
+		ULONGLONG ticks = TimeUtil::GetTick();
 		m_Value = (double)(__int64)(ticks / 1000);
 	}
 	else

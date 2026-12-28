@@ -6,6 +6,7 @@
 #include "Rainmeter.h"
 #include "System.h"
 #include "../Common/Gfx/Canvas.h"
+#include "../Common/TimeUtil.h"
 
 MeterBitmap::MeterBitmap(Skin* skin, const WCHAR* name) : Meter(skin, name),
 	m_Image(USTR("BitmapImage"), nullptr, true, skin),
@@ -206,7 +207,7 @@ bool MeterBitmap::Update()
 			if ((int)(value * realFrames) != (int)(m_Value * realFrames))
 			{
 				m_TransitionStartValue = m_Value;
-				m_TransitionStartTicks = GetTickCount64();
+				m_TransitionStartTicks = TimeUtil::GetTick();
 			}
 			else
 			{
@@ -332,7 +333,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 			// If transition is ongoing the pick the correct frame
 			if (m_TransitionStartTicks > 0)
 			{
-				int diffTicks = (int)(GetTickCount64() - m_TransitionStartTicks);
+				int diffTicks = (int)(TimeUtil::GetTick() - m_TransitionStartTicks);
 
 				int range = ((value % realFrames) - (transitionValue % realFrames)) * (m_TransitionFrameCount + 1);
 				if (range < 0)
@@ -352,7 +353,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 				}
 			}
 
-			//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
+			//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), TimeUtil::GetTick(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
 
 			if (bitmap->GetHeight() > bitmap->GetWidth())
 			{
@@ -410,7 +411,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 		// If transition is ongoing the pick the correct frame
 		if (m_TransitionStartTicks > 0)
 		{
-			int diffTicks = (int)(GetTickCount64() - m_TransitionStartTicks);
+			int diffTicks = (int)(TimeUtil::GetTick() - m_TransitionStartTicks);
 
 			if (diffTicks > ((m_TransitionFrameCount + 1) * m_Skin->GetTransitionUpdate()))
 			{
@@ -429,7 +430,7 @@ bool MeterBitmap::Draw(Gfx::Canvas& canvas)
 			}
 		}
 
-		//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), GetTickCount64(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
+		//LogDebugF(USTR("[%llu] Value: %f Frame: %i (Transition = %s)"), TimeUtil::GetTick(), m_Value, frame, m_TransitionStartTicks > 0 ? USTR("true") : USTR("false"));
 
 		if (bitmap->GetHeight() > bitmap->GetWidth())
 		{

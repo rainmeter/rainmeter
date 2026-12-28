@@ -6,6 +6,7 @@
 #include "Rainmeter.h"
 #include "System.h"
 #include "../Common/Gfx/Canvas.h"
+#include "../Common/TimeUtil.h"
 
 namespace {
 
@@ -683,7 +684,7 @@ bool MeterTextEdit::IsCaretVisible() const
 	// GetCaretBlinkTime() returns INFINITE when the user has turned caret blinking off.
 	if (blinkTime == 0U || blinkTime == INFINITE) return true;
 
-	const ULONGLONG elapsed = GetTickCount64() - m_CaretBlinkStart;
+	const ULONGLONG elapsed = TimeUtil::GetTick() - m_CaretBlinkStart;
 	return ((elapsed / blinkTime) % 2ULL) == 0ULL;
 }
 
@@ -692,7 +693,7 @@ void MeterTextEdit::SetFocus(bool focus)
 	if (m_Focused == focus) return;
 
 	m_Focused = focus;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_Submitted = false;
 
 	// The scroll is the field's own and outlives being left, so that a skin can put a field where it
@@ -791,7 +792,7 @@ void MeterTextEdit::Reset()
 
 	m_SelectionAnchor = m_CaretPos = 0U;
 	m_CaretTrailing = false;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 	m_TextOffset = Gfx::Point();
 	ClearUndoHistory();
@@ -814,7 +815,7 @@ void MeterTextEdit::MoveCaretTo(UINT32 pos, bool extend, bool trailing)
 	EnsureCaretVisible();
 
 	// Restart the blink cycle so the caret is solid wherever it just landed.
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 
 	// Moving the caret ends the current run of edits, so typing either side of a click undoes as
 	// two steps rather than one.
@@ -853,7 +854,7 @@ void MeterTextEdit::ApplySnapshot(const EditSnapshot& snapshot)
 	m_CaretPos = std::min(snapshot.caret, len);
 	m_CaretTrailing = snapshot.trailing;
 	m_SelectionAnchor = std::min(snapshot.anchor, len);
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_Submitted = false;
 
 	UpdateAutoSizeForText();
@@ -914,7 +915,7 @@ void MeterTextEdit::SelectAll()
 	m_SelectionAnchor = 0U;
 	m_CaretPos = (UINT32)m_String.length();
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 }
 
@@ -926,7 +927,7 @@ void MeterTextEdit::SelectRange(int start, int length)
 	m_SelectionAnchor = from;
 	m_CaretPos = length < 0 ? textLength : std::min(from + (UINT32)length, textLength);
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 
 	EnsureCaretVisible();
@@ -950,7 +951,7 @@ bool MeterTextEdit::SelectLineAtCaret()
 	m_SelectionAnchor = lineStart;
 	m_CaretPos = lineEnd;
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 	return true;
 }
@@ -977,7 +978,7 @@ bool MeterTextEdit::SelectWordAtCaret()
 	m_SelectionAnchor = start;
 	m_CaretPos = end;
 	m_CaretTrailing = true;
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 	m_LastEditKind = EditKind::None;
 	return true;
 }
@@ -1177,7 +1178,7 @@ void MeterTextEdit::ReplaceSelection(const UString& text)
 	UpdateAutoSizeForText();
 
 	EnsureCaretVisible();
-	m_CaretBlinkStart = GetTickCount64();
+	m_CaretBlinkStart = TimeUtil::GetTick();
 }
 
 bool MeterTextEdit::CopySelection(bool cut)

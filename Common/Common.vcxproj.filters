@@ -15,6 +15,7 @@
     <ClCompile Include="ProcessUtil.cpp" />
     <ClCompile Include="ProcessUtil_Win.cpp" />
     <ClCompile Include="StorageUtil_Win.cpp" />
+    <ClCompile Include="TimeUtil_Win.cpp" />
     <ClCompile Include="PdhUtil.cpp" />
     <ClCompile Include="Platform.cpp" />
     <ClCompile Include="ShellDialog.cpp" />
@@ -80,6 +81,7 @@
     <ClInclude Include="PathUtil.h" />
     <ClInclude Include="ProcessUtil.h" />
     <ClInclude Include="StorageUtil.h" />
+    <ClInclude Include="TimeUtil.h" />
     <ClInclude Include="PdhUtil.h" />
     <ClInclude Include="Platform.h" />
     <ClInclude Include="ShellDialog.h" />

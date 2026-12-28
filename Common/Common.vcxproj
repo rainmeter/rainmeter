@@ -65,6 +65,7 @@
     <ClCompile Include="StorageUtil_Win.cpp" />
     <ClCompile Include="StringParser.cpp" />
     <ClCompile Include="StringUtil.cpp" />
+    <ClCompile Include="TimeUtil_Win.cpp" />
     <ClCompile Include="WindowsTheme.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -114,6 +115,7 @@
     <ClInclude Include="StringParser.h" />
     <ClInclude Include="StringUtil.h" />
     <ClInclude Include="Timer.h" />
+    <ClInclude Include="TimeUtil.h" />
     <ClInclude Include="UnitTest.h" />
     <ClInclude Include="Version.h" />
     <ClInclude Include="WindowsTheme.h" />

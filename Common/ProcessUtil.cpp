@@ -4,6 +4,7 @@
 #include "ProcessUtil.h"
 #include "Map.h"
 #include "StringUtil.h"
+#include "TimeUtil.h"
 
 namespace ProcessUtil {
 
@@ -13,7 +14,7 @@ bool IsProcessRunningCached(UStringView lowercaseName)
 	static uint64_t s_LastUpdate = 0;
 	const uint64_t updateInterval = 250;
 
-	const uint64_t tick = GetTickCount64();
+	const uint64_t tick = TimeUtil::GetTick();
 	if (!s_LastUpdate || tick - s_LastUpdate >= updateInterval)
 	{
 		s_LastUpdate = tick;

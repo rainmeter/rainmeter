@@ -5,6 +5,7 @@
 #include "Rainmeter.h"
 #include "../Common/DateTimeParser.h"
 #include "../Common/StringUtil.h"
+#include "../Common/TimeUtil.h"
 
 const double LOCAL_TIMEZONE = DBL_MIN;
 
@@ -210,7 +211,7 @@ void MeasureTime::FillCurrentTime()
 	}
 	else // m_TimeStampType == FIXED
 	{
-		m_Time.QuadPart = (LONGLONG)(m_TimeStamp * 10000000);
+		m_Time.QuadPart = (LONGLONG)(m_TimeStamp * TimeUtil::TicksPerSecond);
 	}
 }
 
@@ -264,7 +265,7 @@ void MeasureTime::UpdateValue()
 	}
 	else
 	{
-		m_Value = (double)(m_Time.QuadPart / 10000000);
+		m_Value = (double)(m_Time.QuadPart / TimeUtil::TicksPerSecond);
 	}
 }
 
@@ -428,7 +429,7 @@ void MeasureTime::ReadOptions(ConfigParser::OptionReader& reader)
 				LARGE_INTEGER timestamp = {};
 				timestamp.HighPart = result.timestamp.dwHighDateTime;
 				timestamp.LowPart = result.timestamp.dwLowDateTime;
-				m_TimeStamp = (double)(timestamp.QuadPart / 10000000);
+				m_TimeStamp = (double)(timestamp.QuadPart / TimeUtil::TicksPerSecond);
 			}
 		}
 	}
@@ -492,11 +493,11 @@ void MeasureTime::UpdateDelta()
 			TIME_ZONE_INFORMATION tzi = { 0 };
 			GetTimeZoneInformation(&tzi);
 
-			m_Delta.QuadPart = (LONGLONG)((m_TimeZone * 3600) - tzi.DaylightBias * 60) * 10000000;
+			m_Delta.QuadPart = (LONGLONG)((m_TimeZone * 3600) - tzi.DaylightBias * 60) * TimeUtil::TicksPerSecond;
 		}
 		else
 		{
-			m_Delta.QuadPart = (LONGLONG)(m_TimeZone * 3600) * 10000000;
+			m_Delta.QuadPart = (LONGLONG)(m_TimeZone * 3600) * TimeUtil::TicksPerSecond;
 		}
 	}
 }
