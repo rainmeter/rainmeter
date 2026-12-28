@@ -4,6 +4,7 @@
 #include "../Common/WindowsTheme.h"
 #include "Language.h"
 #include "../Common/Gfx/Canvas.h"
+#include "../Common/CommandUtil.h"
 #include "../Common/CrashDump.h"
 #include "../Common/FileUtil.h"
 #include "../Common/IniFile.h"
@@ -729,7 +730,7 @@ LRESULT CALLBACK Rainmeter::MainWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPA
 	switch (uMsg)
 	{
 	case WM_DESTROY:
-		PlaySound(nullptr, nullptr, SND_PURGE);  // Stop any sounds. See CommandHandler::ExecuteCommand
+		CommandUtil::StopSound();
 		PostQuitMessage(0);
 		break;
 

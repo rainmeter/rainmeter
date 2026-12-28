@@ -1,9 +1,9 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
 #include "StdAfx.h"
+#include "../Common/CommandUtil.h"
 #include "../Common/IniFile.h"
 #include "../Common/Map.h"
-#include "../Common/PathUtil.h"
 #include "../Common/StringParser.h"
 #include "../Common/StringUtil.h"
 #include "CommandHandler.h"
@@ -444,11 +444,10 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 			{
 				command += 4;	// Skip PLAY
 
-				DWORD flags = SND_FILENAME | SND_ASYNC;
+				const bool loop = command[0] != USTR(' ');
 
-				if (command[0] != USTR(' '))
+				if (loop)
 				{
-					flags |= SND_LOOP | SND_NODEFAULT;
 					command += 4;	// Skip LOOP
 				}
 
@@ -471,13 +470,13 @@ void CommandHandler::ExecuteCommand(const WCHAR* command, Skin* skin, bool multi
 						skin->MakePathAbsolute(sound);
 					}
 
-					PlaySound(sound.c_str(), nullptr, flags);
+					CommandUtil::PlaySoundFile(sound, loop);
 				}
 				return;
 			}
 			else if (_wcsnicmp(USTR("STOP"), &command[4], 4) == 0)  // PLAYSTOP
 			{
-				PlaySound(nullptr, nullptr, SND_PURGE);
+				CommandUtil::StopSound();
 				return;
 			}
 		}
@@ -557,24 +556,7 @@ void CommandHandler::RunFile(const UString& file, const UString& args)
 		return;
 	}
 
-	SHELLEXECUTEINFO si = {sizeof(SHELLEXECUTEINFO)};
-	si.lpVerb = USTR("open");
-	si.lpFile = file.c_str();
-	si.nShow = SW_SHOWNORMAL;
-
-	DWORD type = GetFileAttributes(si.lpFile);
-	if (type & FILE_ATTRIBUTE_DIRECTORY && type != 0xFFFFFFFF)
-	{
-		ShellExecute(si.hwnd, si.lpVerb, si.lpFile, nullptr, nullptr, si.nShow);
-	}
-	else
-	{
-		UString dir = PathUtil::GetFolderFromFilePath(file);
-		si.lpDirectory = dir.c_str();
-		si.lpParameters = args.empty() ? nullptr : args.c_str();
-		si.fMask = SEE_MASK_DOENVSUBST | SEE_MASK_FLAG_NO_UI;
-		ShellExecuteEx(&si);
-	}
+	CommandUtil::Execute(file, args);
 }
 
 std::vector<UString> CommandHandler::ParseString(const WCHAR* str, ConfigParser* parser)
