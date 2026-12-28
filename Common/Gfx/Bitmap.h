@@ -3,40 +3,12 @@
 #pragma once
 
 #include "../String.h"
-#include "Types.h"
+#include "Bitmap_Win.h"
 #include "Canvas.h"
 
 namespace Gfx {
 
 class Canvas;
-
-class BitmapSegment
-{
-public:
-	BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height);
-	BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, D2D1_RECT_U& rect);
-	BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRect& rect);
-	~BitmapSegment() { }
-
-	UINT GetX() { return m_X; }
-	UINT GetY() { return m_Y; }
-	UINT GetWidth() { return m_Width; }
-	UINT GetHeight() { return m_Height; }
-
-	Gfx::Rect GetRect() { return Gfx::Rect((FLOAT)m_X, (FLOAT)m_Y, (FLOAT)m_Width, (FLOAT)m_Height); }
-
-	ID2D1Bitmap1* GetBitmap() { return m_Bitmap.Get(); }
-
-private:
-	BitmapSegment() = delete;
-
-	UINT m_X;
-	UINT m_Y;
-	UINT m_Width;
-	UINT m_Height;
-
-	Microsoft::WRL::ComPtr<ID2D1Bitmap1> m_Bitmap;
-};
 
 struct FileInfo
 {
@@ -50,20 +22,18 @@ struct FileInfo
 	bool isValid() { return !m_Path.empty() && m_FileSize != 0 && m_FileTime != 0; }
 };
 
-class Bitmap
+class Bitmap : private PlatformBitmap
 {
 public:
 	Bitmap(const UString& path, int exifOrientation = 0, bool createAlphaMask = false);
 	~Bitmap();
 
-	UINT GetWidth() const{ return m_Width; }
-	UINT GetHeight() const{ return m_Height; }
-
-	void AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height);
-	void AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, D2D1_RECT_U& rect);
-	void AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRect& rect);
-
-	void SetSize(UINT width, UINT height) { m_Width = width; m_Height = height; }
+	using PlatformBitmap::GetWidth;
+	using PlatformBitmap::GetHeight;
+	using PlatformBitmap::AddSegment;
+	using PlatformBitmap::SetSize;
+	using PlatformBitmap::HasDeviceResources;
+	using PlatformBitmap::InvalidateDeviceResources;
 
 	int GetOrientation() { return m_ExifOrientation; }
 	void SetOrientation(const int orientation) { m_ExifOrientation = orientation; }
@@ -85,9 +55,6 @@ public:
 	bool GetPixel(Canvas& canvas, int px, int py, Gfx::Color& color);
 	bool IsPixelOpaque(int px, int py) const;
 
-	bool HasDeviceResources() const { return !m_Segments.empty(); }
-	void InvalidateDeviceResources() { m_Segments.clear(); }
-
 	static HRESULT GetFileInfo(const UString& path, FileInfo* fileInfo);
 
 private:
@@ -103,16 +70,12 @@ private:
 	void SetAlphaMask(std::vector<BYTE>& alphaMask) { m_AlphaMask.swap(alphaMask); }
 	bool BuildAlphaMask(Canvas& canvas);
 
-	UINT m_Width;
-	UINT m_Height;
-
 	int m_ExifOrientation;
 
 	UString m_Path;
 	DWORD m_FileSize;
 	ULONGLONG m_FileTime;
 
-	std::vector<BitmapSegment> m_Segments;
 	std::vector<BYTE> m_AlphaMask;
 	bool m_CreateAlphaMask;
 };

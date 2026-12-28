@@ -11,6 +11,7 @@
 #include "Util/DWriteFontCollectionLoader.h"
 #include "../Platform.h"
 
+#include <cmath>
 #include <d2d1effects_2.h>
 #include <dxgidebug.h>
 
@@ -31,35 +32,21 @@ const DXGI_SWAP_CHAIN_DESC1 g_SwapChainDesc =
 	.Flags = DXGI_SWAP_CHAIN_FLAG_GDI_COMPATIBLE,
 };
 
-bool Canvas::c_HardwareAccelerated = true;
-Canvas::DeviceLostCallback Canvas::c_DeviceLostCallback = nullptr;
-Microsoft::WRL::ComPtr<ID3D11Device> Canvas::c_D3DDevice;
-Microsoft::WRL::ComPtr<ID3D11DeviceContext> Canvas::c_D3DContext;
-Microsoft::WRL::ComPtr<ID2D1Device> Canvas::c_D2DDevice;
-Microsoft::WRL::ComPtr<ID2D1DeviceContext5> Canvas::c_EffectTarget;
-Microsoft::WRL::ComPtr<IDXGIDevice1> Canvas::c_DxgiDevice;
-Microsoft::WRL::ComPtr<ID2D1Factory1> Canvas::c_D2DFactory;
-Microsoft::WRL::ComPtr<IDWriteFactory1> Canvas::c_DWFactory;
-Microsoft::WRL::ComPtr<IWICImagingFactory> Canvas::c_WICFactory;
+bool PlatformCanvas::c_HardwareAccelerated = true;
+PlatformCanvas::DeviceLostCallback PlatformCanvas::c_DeviceLostCallback = nullptr;
+Microsoft::WRL::ComPtr<ID3D11Device> PlatformCanvas::c_D3DDevice;
+Microsoft::WRL::ComPtr<ID3D11DeviceContext> PlatformCanvas::c_D3DContext;
+Microsoft::WRL::ComPtr<ID2D1Device> PlatformCanvas::c_D2DDevice;
+Microsoft::WRL::ComPtr<ID2D1DeviceContext5> PlatformCanvas::c_EffectTarget;
+Microsoft::WRL::ComPtr<IDXGIDevice1> PlatformCanvas::c_DxgiDevice;
+Microsoft::WRL::ComPtr<ID2D1Factory1> PlatformCanvas::c_D2DFactory;
+Microsoft::WRL::ComPtr<IDWriteFactory1> PlatformCanvas::c_DWFactory;
+Microsoft::WRL::ComPtr<IWICImagingFactory> PlatformCanvas::c_WICFactory;
 
-Canvas::Canvas() :
-	m_W(0),
-	m_H(0),
-	m_Dpi(96.0f),
-	m_MaxBitmapSize(0),
-	m_ValidDeviceContext(false),
-	m_IsDrawing(false),
-	m_EnableDrawAfterGdi(false),
-	m_TextAntiAliasing(false),
-	m_CanUseAxisAlignClip(true)
-{
-}
+Canvas::Canvas() = default;
+Canvas::~Canvas() = default;
 
-Canvas::~Canvas()
-{
-}
-
-bool Canvas::Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostCallback)
+bool PlatformCanvas::Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostCallback)
 {
 	c_HardwareAccelerated = hardwareAccelerated;
 	c_DeviceLostCallback = deviceLostCallback;
@@ -86,12 +73,12 @@ bool Canvas::Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostC
 	return AttachDevice();
 }
 
-HRESULT Canvas::CreateCompositionDevice(IDCompositionDevice** device)
+HRESULT PlatformCanvas::CreateCompositionDevice(IDCompositionDevice** device)
 {
 	return DCompositionCreateDevice2(c_D2DDevice.Get(), __uuidof(IDCompositionDevice), (void**)device);
 }
 
-bool Canvas::AttachDevice()
+bool PlatformCanvas::AttachDevice()
 {
 	c_EffectTarget.Reset();
 	c_D2DDevice.Reset();
@@ -166,7 +153,7 @@ bool Canvas::AttachDevice()
 	return true;
 }
 
-ComPtr<ID2D1DeviceContext5> Canvas::CreateDeviceContext()
+ComPtr<ID2D1DeviceContext5> PlatformCanvas::CreateDeviceContext()
 {
 	if (!c_D2DDevice) return nullptr;
 
@@ -185,7 +172,7 @@ ComPtr<ID2D1DeviceContext5> Canvas::CreateDeviceContext()
 	return deviceContext5;
 }
 
-void Canvas::Finalize()
+void PlatformCanvas::Finalize()
 {
 // Dump extra dxgi debugging information (if needed)
 // On the following line, change |FALSE| to |TRUE|
@@ -1160,7 +1147,7 @@ void Canvas::DrawGeometry(Shape& shape, int xPos, int yPos)
 	m_Target->SetTransform(worldTransform);
 }
 
-Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> Canvas::GetCachedSolidColorBrush(const Gfx::Color& color)
+Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> PlatformCanvas::GetCachedSolidColorBrush(const Gfx::Color& color)
 {
 	auto iter = m_SolidColorBrushCache.find(color);
 	if (iter != m_SolidColorBrushCache.end()) return iter->second;

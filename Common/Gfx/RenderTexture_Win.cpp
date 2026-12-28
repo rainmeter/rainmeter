@@ -1,6 +1,6 @@
 // Copyright (c) Rainmeter Team. Source code licensed under GNU GPL v2 (see LICENSE file).
 
-#include "Stdafx.h"
+#include "StdAfx.h"
 #include "RenderTexture.h"
 #include "Canvas.h"
 

@@ -46,7 +46,7 @@
     <ClCompile Include="FileUtil_Win.cpp" />
     <ClCompile Include="IniFile.cpp" />
     <ClCompile Include="InputUtil_Win.cpp" />
-    <ClCompile Include="Gfx\Canvas.cpp">
+    <ClCompile Include="Gfx\Canvas_Win.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
     <ClCompile Include="Gfx\Util\Geometry.cpp">
@@ -58,7 +58,7 @@
     <ClCompile Include="Gfx\Util\BitmapLoader.cpp">
       <Filter>Gfx\Util</Filter>
     </ClCompile>
-    <ClCompile Include="Gfx\Bitmap.cpp">
+    <ClCompile Include="Gfx\Bitmap_Win.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
     <ClCompile Include="Gfx\Svg.cpp">
@@ -67,7 +67,7 @@
     <ClCompile Include="Gfx\Util\EffectStream.cpp">
       <Filter>Gfx\Util</Filter>
     </ClCompile>
-    <ClCompile Include="Gfx\RenderTexture.cpp">
+    <ClCompile Include="Gfx\RenderTexture_Win.cpp">
       <Filter>Gfx</Filter>
     </ClCompile>
     <ClCompile Include="WindowsTheme.cpp" />
@@ -129,6 +129,9 @@
     <ClInclude Include="Gfx\Canvas.h">
       <Filter>Gfx</Filter>
     </ClInclude>
+    <ClInclude Include="Gfx\Canvas_Win.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
     <ClInclude Include="Gfx\Types.h">
       <Filter>Gfx</Filter>
     </ClInclude>
@@ -148,6 +151,9 @@
       <Filter>Gfx\Util</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\Bitmap.h">
+      <Filter>Gfx</Filter>
+    </ClInclude>
+    <ClInclude Include="Gfx\Bitmap_Win.h">
       <Filter>Gfx</Filter>
     </ClInclude>
     <ClInclude Include="Gfx\Svg.h">

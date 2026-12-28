@@ -5,45 +5,11 @@
 #include "FontCollection.h"
 #include "Shape.h"
 #include "TextFormat.h"
-#include <bit>
+#include "Canvas_Win.h"
 #include "../String.h"
 #include <vector>
-#include <d2d1_3.h>
-#include <dwrite_1.h>
-#include <wincodec.h>
-#include <wrl/client.h>
-#include <d3d11.h>
-#include <dcomp.h>
-#include <DXGI1_2.h>
-
-template <>
-struct ankerl::unordered_dense::hash<Gfx::Color>
-{
-	using is_avalanching = void;
-
-	[[nodiscard]] auto operator()(const Gfx::Color& color) const noexcept -> uint64_t
-	{
-		const auto normalizeFloatBits = [](FLOAT value) -> uint32_t
-		{
-			// Handle positive and negative floating point zeros.
-			return value == 0.0f ? 0 : std::bit_cast<uint32_t>(value);
-		};
-
-		const auto combineFloat = [&](FLOAT first, FLOAT second) -> uint64_t
-		{
-			return static_cast<uint64_t>(normalizeFloatBits(first)) | (static_cast<uint64_t>(normalizeFloatBits(second)) << 32);
-		};
-
-		uint64_t hash = ankerl::unordered_dense::detail::wyhash::hash(combineFloat(color.r, color.g));
-		hash = ankerl::unordered_dense::detail::wyhash::mix(hash, combineFloat(color.b, color.a));
-		return hash;
-	}
-};
 
 namespace Gfx {
-
-template<typename T>
-using ComPtr = Microsoft::WRL::ComPtr<T>;
 
 // Forward declaration
 class Bitmap;
@@ -57,17 +23,17 @@ namespace Util {
 }
 
 // Wraps Direct2D/DirectWrite.
-class Canvas
+class Canvas : private PlatformCanvas
 {
 public:
 	Canvas();
 	~Canvas();
 
-	using DeviceLostCallback = void (*)();
-	static bool Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostCallback = nullptr);
-	static void Finalize();
-	static bool AttachDevice();
-	static HRESULT CreateCompositionDevice(IDCompositionDevice** device);
+	using PlatformCanvas::DeviceLostCallback;
+	using PlatformCanvas::Initialize;
+	using PlatformCanvas::Finalize;
+	using PlatformCanvas::AttachDevice;
+	using PlatformCanvas::CreateCompositionDevice;
 
 	static bool EnumerateInstalledFontFamilies(UINT32& familyCount, UString& families);
 
@@ -171,7 +137,6 @@ public:
 	void DrawGeometry(Shape& shape, int x, int y);
 
 private:
-	friend class Canvas;
 	friend class Bitmap;
 	friend class Svg;
 	friend class RenderTexture;
@@ -184,8 +149,6 @@ private:
 	Canvas(const Canvas& other) = delete;
 	Canvas& operator=(Canvas other) = delete;
 
-	static ComPtr<ID2D1DeviceContext5> CreateDeviceContext();
-
 	// Computes the origin DrawTextW() passes to DrawTextLayout(). This is not |rect|'s top-left:
 	// it carries the GDI+ compatibility offsets, so anything positioned against the rendered
 	// glyphs (e.g. a caret) must go through here rather than recomputing them.
@@ -196,53 +159,19 @@ private:
 	bool PrepareTextLayout(const UString& srcStr, TextFormat& format, const Gfx::Rect& rect,
 		Gfx::Point& drawPosition, UINT32& strLen);
 
-	Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> GetCachedSolidColorBrush(const Gfx::Color& color);
-
-	Microsoft::WRL::ComPtr<ID2D1DeviceContext5> m_Target;
-	Microsoft::WRL::ComPtr<IDXGISwapChain1> m_SwapChain;
-	Microsoft::WRL::ComPtr<IDXGISurface1> m_BackBuffer;
-	Microsoft::WRL::ComPtr<ID2D1Bitmap1> m_TargetBitmap;
-
-	int m_W;
-	int m_H;
-	FLOAT m_Dpi;
-	UINT32 m_MaxBitmapSize;
-
-	bool m_ValidDeviceContext;
-	bool m_IsDrawing;
-	bool m_EnableDrawAfterGdi;
+	int m_W = 0;
+	int m_H = 0;
+	bool m_IsDrawing = false;
 
 	// GDI+, by default, includes padding around the string and also has a larger character spacing
-	// compared to DirectWrite. In order to minimize diffeences between the text renderers,
+	// compared to DirectWrite. In order to minimize differences between the text renderers,
 	// an option is provided to enable accurate (typographic) text rendering. If set to |true|,
 	// it is expected that there is no padding around the text and that the output is similar to
 	// the default DirectWrite output. Otherwise, the expected result should be similar to that of
 	// non-typographic GDI+.
-	bool m_AccurateText;
+	bool m_AccurateText = true;
 
-	bool m_TextAntiAliasing;
-
-	// |true| if PushAxisAlignedClip()/PopAxisAlignedClip() can be used.
-	bool m_CanUseAxisAlignClip;
-
-	ankerl::unordered_dense::map<Gfx::Color, Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>> m_SolidColorBrushCache;
-
-	static bool c_HardwareAccelerated;
-	static DeviceLostCallback c_DeviceLostCallback;
-
-	// Device-dependent.
-	static Microsoft::WRL::ComPtr<ID3D11Device> c_D3DDevice;
-	static Microsoft::WRL::ComPtr<ID3D11DeviceContext> c_D3DContext;
-	static Microsoft::WRL::ComPtr<ID2D1Device> c_D2DDevice;
-	static Microsoft::WRL::ComPtr<IDXGIDevice1> c_DxgiDevice;
-
-	// Device-independent.
-	static Microsoft::WRL::ComPtr<ID2D1Factory1> c_D2DFactory;
-	static Microsoft::WRL::ComPtr<IDWriteFactory1> c_DWFactory;
-	static Microsoft::WRL::ComPtr<IWICImagingFactory> c_WICFactory;
-
-	// Always kept at the default DPI for use in temporary contexts.
-	static Microsoft::WRL::ComPtr<ID2D1DeviceContext5> c_EffectTarget;
+	bool m_TextAntiAliasing = false;
 };
 
 }  // namespace Gfx

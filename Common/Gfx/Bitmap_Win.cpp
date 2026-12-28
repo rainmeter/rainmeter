@@ -7,8 +7,7 @@
 
 namespace Gfx {
 
-BitmapSegment::BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap,
-	UINT x, UINT y, UINT width, UINT height) :
+BitmapSegment::BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height) :
 	m_Bitmap(std::move(bitmap)),
 	m_X(x),
 	m_Y(y),
@@ -36,8 +35,6 @@ BitmapSegment::BitmapSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRe
 }
 
 Bitmap::Bitmap(const UString& path, int exifOrientation, bool createAlphaMask) :
-	m_Width(0),
-	m_Height(0),
 	m_ExifOrientation(exifOrientation),
 	m_Path(path),
 	m_FileSize(0),
@@ -48,8 +45,6 @@ Bitmap::Bitmap(const UString& path, int exifOrientation, bool createAlphaMask) :
 }
 
 Bitmap::Bitmap() :
-	m_Width(0),
-	m_Height(0),
 	m_ExifOrientation(0),
 	m_Path(USTR("")),
 	m_FileSize(0),
@@ -63,17 +58,17 @@ Bitmap::~Bitmap()
 {
 }
 
-void Bitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height)
+void PlatformBitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height)
 {
 	m_Segments.emplace_back(bitmap, x, y, width, height);
 }
 
-void Bitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, D2D1_RECT_U& rect)
+void PlatformBitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, D2D1_RECT_U& rect)
 {
 	m_Segments.emplace_back(bitmap, rect);
 }
 
-void Bitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRect& rect)
+void PlatformBitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WICRect& rect)
 {
 	m_Segments.emplace_back(bitmap, rect);
 }
