@@ -72,7 +72,7 @@ HICON GetIcon(UINT id, bool large)
 		IMAGE_ICON,
 		GetSystemMetrics(large ? SM_CXICON : SM_CXSMICON),
 		GetSystemMetrics(large ? SM_CYICON : SM_CYSMICON),
-		LR_SHARED);
+		0);
 }
 
 HICON GetIconBySize(UINT id, int size)

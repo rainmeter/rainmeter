@@ -117,6 +117,9 @@ TrayIcon::~TrayIcon()
 		DestroyWindow(m_Window);
 		m_Window = nullptr;
 	}
+
+	if (m_WindowClass) UnregisterClass(MAKEINTATOM(m_WindowClass), GetRainmeter().GetModuleInstance());
+	if (m_ClassIcon) DestroyIcon(m_ClassIcon);
 }
 
 void TrayIcon::Initialize()
@@ -125,9 +128,10 @@ void TrayIcon::Initialize()
 	wc.lpfnWndProc = (WNDPROC)WndProc;
 	wc.hInstance = GetRainmeter().GetModuleInstance();
 	wc.lpszClassName = L"RainmeterTrayClass";
-	wc.hIcon = GetIcon(IDI_RAINMETER);
+	m_ClassIcon = GetIcon(IDI_RAINMETER);
+	wc.hIcon = m_ClassIcon;
 
-	RegisterClass(&wc);
+	m_WindowClass = RegisterClass(&wc);
 
 	m_Window = CreateWindowEx(
 		WS_EX_TOOLWINDOW,
@@ -357,6 +361,8 @@ void TrayIcon::ShowNotification(TRAY_NOTIFICATION id, const WCHAR* title, const 
 		{
 			m_Notification = id;
 		}
+
+		if (nid.hBalloonIcon) DestroyIcon(nid.hBalloonIcon);
 	}
 }
 

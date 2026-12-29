@@ -336,9 +336,7 @@ INT_PTR DialogDebug::OnInitDialog(WPARAM wParam, LPARAM lParam)
 	AddTab(Id_Tab, m_TabDisplay, GetString(IDS_Display));
 	AddTab(Id_Tab, m_TabNetwork, GetString(IDS_Network));
 	AddTab(Id_Tab, m_TabPlugins, GetString(IDS_Plugins));
-	HICON hIcon = GetIcon(IDI_RAINMETER, true);
-	SendMessage(m_Window, WM_SETICON, ICON_SMALL, (LPARAM)hIcon);  // Titlebar icon: 16x16
-	SendMessage(m_Window, WM_SETICON, ICON_BIG, (LPARAM)hIcon);    // Taskbar icon:  32x32
+	SetWindowIcons(GetIcon(IDI_RAINMETER), GetIcon(IDI_RAINMETER, true));
 
 	HWND item = GetControl(Id_CloseButton);
 	SendMessage(m_Window, WM_NEXTDLGCTL, (WPARAM)item, TRUE);

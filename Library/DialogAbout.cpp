@@ -126,9 +126,7 @@ INT_PTR DialogAbout::OnInitDialog(WPARAM wParam, LPARAM lParam)
 	CreateControls(s_Controls, _countof(s_Controls), GetString);
 	Initialize();
 
-	HICON hIcon = GetIcon(IDI_RAINMETER, true);
-	SendMessage(m_Window, WM_SETICON, ICON_SMALL, (LPARAM)hIcon);
-	SendMessage(m_Window, WM_SETICON, ICON_BIG, (LPARAM)hIcon);
+	SetWindowIcons(GetIcon(IDI_RAINMETER), GetIcon(IDI_RAINMETER, true));
 
 	HWND item = GetControl(Id_CloseButton);
 	SendMessage(m_Window, WM_NEXTDLGCTL, (WPARAM)item, TRUE);

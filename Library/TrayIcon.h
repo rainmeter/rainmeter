@@ -63,6 +63,8 @@ private:
 
 	void ShowNotification(TRAY_NOTIFICATION id, const WCHAR* title, const WCHAR* text);
 
+	ATOM m_WindowClass = 0;
+	HICON m_ClassIcon = nullptr;
 	HICON m_Icon;
 	HWND m_Window;
 	Measure* m_Measure;

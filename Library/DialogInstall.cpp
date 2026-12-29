@@ -172,9 +172,7 @@ INT_PTR DialogInstall::OnInitDialog(WPARAM wParam, LPARAM lParam)
 	CreateControls(controls, _countof(controls), GetString);
 	AddPage(m_TabInstall);
 
-	HICON hIcon = GetIcon(IDI_SKININSTALLER, true);
-	SendMessage(m_Window, WM_SETICON, ICON_SMALL, (LPARAM)hIcon);  // Titlebar icon: 16x16
-	SendMessage(m_Window, WM_SETICON, ICON_BIG, (LPARAM)hIcon);    // Taskbar icon:  32x32
+	SetWindowIcons(GetIcon(IDI_SKININSTALLER), GetIcon(IDI_SKININSTALLER, true));
 
 	HWND item = GetControl(DialogInstall::Id_AdvancedButton);
 	Dialog::SetMenuButton(item);

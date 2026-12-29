@@ -96,6 +96,10 @@ protected:
 	static void SetMenuButton(HWND button);
 	static UINT ShowMenuButtonPopupMenu(HMENU menu, HWND button, HWND window, UINT extraFlags = 0);
 
+protected:
+	// The dialog takes ownership of both icons.
+	void SetWindowIcons(HICON smallIcon, HICON largeIcon);
+
 private:
 	Dialog(const Dialog& r);
 	void ActivateTab();
@@ -110,6 +114,8 @@ private:
 
 	WINDOWPLACEMENT* m_WindowPlacement;
 	HWND m_TabControl;
+	HICON m_SmallIcon = nullptr;
+	HICON m_LargeIcon = nullptr;
 	std::vector<Tab*> m_Pages;
 	std::vector<Tab*> m_Tabs;
 };

@@ -11,6 +11,7 @@
 const WCHAR* GetString(UINT id);
 UString GetFormattedString(UINT id, ...);
 
+// The caller must destroy the returned icon.
 HICON GetIcon(UINT id, bool large = false);
 HICON GetIconBySize(UINT id, int size);
 
