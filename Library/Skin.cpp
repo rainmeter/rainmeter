@@ -3130,9 +3130,24 @@ bool Skin::ResizeWindow(bool reset)
 
 void Skin::Redraw()
 {
+	bool resized = false;
+	if (m_ResizeWindow)
+	{
+		resized = ResizeWindow(m_ResizeWindow == RESIZEMODE_RESET);
+		if (m_KeepOnScreen)
+		{
+			ClampPositionToScreenBounds(m_Position.GetSpace());
+		}
+		SetResizeWindowMode(RESIZEMODE_NONE);
+	}
+
 	if (IsSkinWindowInvisible(m_WindowOcclusionState))
 	{
 		m_HasPendingRedraw = true;
+		if (resized)
+		{
+			UpdateWindowBounds(SWP_NOSENDCHANGING);
+		}
 		return;
 	}
 
@@ -3146,16 +3161,6 @@ void Skin::Redraw()
 			meter->UpdateToolTip();
 		}
 		m_ToolTipsDirty = false;
-	}
-
-	if (m_ResizeWindow)
-	{
-		ResizeWindow(m_ResizeWindow == RESIZEMODE_RESET);
-		if (m_KeepOnScreen)
-		{
-			ClampPositionToScreenBounds(m_Position.GetSpace());
-		}
-		SetResizeWindowMode(RESIZEMODE_NONE);
 	}
 
 	// Create or clear the doublebuffer
@@ -4808,7 +4813,16 @@ LRESULT Skin::OnEnterSizeMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 LRESULT Skin::OnExitSizeMove(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-	UpdateWindowContents();
+	// The cached canvas can still have the old dimensions after an invisible resize.
+	if (m_HasPendingRedraw)
+	{
+		Redraw();
+	}
+	else
+	{
+		UpdateWindowContents();
+	}
+
 	return 0;
 }
 
