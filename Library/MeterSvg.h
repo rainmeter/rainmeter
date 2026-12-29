@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "../Common/FileUtil.h"
 #include "Meter.h"
 #include "AspectRatioMode.h"
 #include <memory>
@@ -52,6 +53,7 @@ private:
 	std::wstring m_SvgImage;
 	std::vector<SvgAttribute> m_SvgAttributes;
 	std::unique_ptr<Gfx::Svg> m_Svg;
+	std::optional<FileUtil::FileInfo> m_FileInfo;
 	AspectRatioMode m_AspectRatioMode;
 	bool m_LoadAttempted;
 	bool m_NeedsRedraw;

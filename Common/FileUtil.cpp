@@ -8,6 +8,18 @@
 
 namespace FileUtil {
 
+std::optional<FileInfo> GetFileInfo(const std::wstring& path)
+{
+	WIN32_FILE_ATTRIBUTE_DATA data;
+	if (!GetFileAttributesEx(path.c_str(), GetFileExInfoStandard, &data) ||
+		(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) return std::nullopt;
+
+	return FileInfo{
+		((ULONGLONG)data.nFileSizeHigh << 32) | data.nFileSizeLow,
+		((ULONGLONG)data.ftLastWriteTime.dwHighDateTime << 32) | data.ftLastWriteTime.dwLowDateTime
+	};
+}
+
 Encoding GetEncoding(const BYTE* buffer, const size_t& size)
 {
 	if (size >= 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF) return Encoding::UTF8;

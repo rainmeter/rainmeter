@@ -4,6 +4,7 @@
 
 #include <string>
 #include <memory>
+#include <optional>
 
 namespace FileUtil {
 
@@ -13,6 +14,16 @@ enum class Encoding : BYTE
 	UTF8,
 	UTF16LE
 };
+
+struct FileInfo
+{
+	ULONGLONG size;
+	ULONGLONG lastWriteTime;
+
+	bool operator==(const FileInfo&) const = default;
+};
+
+std::optional<FileInfo> GetFileInfo(const std::wstring& path);
 
 Encoding GetEncoding(const BYTE* buffer, const size_t& size);
 

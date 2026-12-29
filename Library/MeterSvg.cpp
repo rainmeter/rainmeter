@@ -39,6 +39,11 @@ void MeterSvg::ReadOptions(ConfigParser::OptionReader& reader)
 
 	const std::wstring svgImage = reader.ReadString<"SvgImage">(L"");
 	const bool sourceChanged = svgImage != m_SvgImage;
+	const bool dynamicFile = !sourceChanged && m_DynamicVariables && m_Svg &&
+		!Gfx::Svg::IsInlineData(m_Svg->GetSource());
+	const bool fileChanged = dynamicFile &&
+		m_Svg->HasDeviceResources() &&
+		FileUtil::GetFileInfo(m_Svg->GetSource()) != m_FileInfo;
 	m_SvgImage = svgImage;
 
 	std::vector<SvgAttribute> svgAttributes;
@@ -73,7 +78,7 @@ void MeterSvg::ReadOptions(ConfigParser::OptionReader& reader)
 
 	m_AspectRatioMode = ParseAspectRatioMode(reader.ReadInt<"PreserveAspectRatio">(0));
 
-	if (sourceChanged || attributesRequireReload)
+	if (sourceChanged || fileChanged || attributesRequireReload)
 	{
 		m_Svg.reset();
 		m_LoadAttempted = false;
@@ -81,8 +86,9 @@ void MeterSvg::ReadOptions(ConfigParser::OptionReader& reader)
 
 	if (m_Initialized)
 	{
-		if (sourceChanged || attributesRequireReload || !m_Svg || !m_Svg->HasDeviceResources())
+		if (!m_Svg || !m_Svg->HasDeviceResources())
 		{
+			if (dynamicFile) m_LoadAttempted = false;
 			LoadSvg();
 		}
 		else
@@ -121,10 +127,12 @@ bool MeterSvg::LoadSvg()
 		return false;
 	}
 
+	const bool inlineData = Gfx::Svg::IsInlineData(m_Svg->GetSource());
+	m_FileInfo = inlineData ? std::nullopt : FileUtil::GetFileInfo(m_Svg->GetSource());
 	HRESULT hr = m_Svg->Load(m_Skin->GetCanvas());
 	if (FAILED(hr))
 	{
-		if (Gfx::Svg::IsInlineData(m_Svg->GetSource()))
+		if (inlineData)
 		{
 			LogErrorF(this, L"Unable to load inline SVG data, error: %s (0x%08x)", _com_error(hr).ErrorMessage(), hr);
 		}
