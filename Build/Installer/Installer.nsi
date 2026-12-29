@@ -773,7 +773,6 @@ SkipIniMove:
 	SetOutPath "$INSTDIR"
 
 	${If} $InstallPortable <> 1
-		ReadRegStr $0 HKLM "SOFTWARE\Rainmeter" ""
 		WriteRegStr HKLM "SOFTWARE\Rainmeter" "" "$INSTDIR"
 		WriteRegStr HKLM "SOFTWARE\Rainmeter" "Language" "$LANGUAGE"
 		WriteRegDWORD HKLM "SOFTWARE\Rainmeter" "NonDefault" $NonDefaultLanguage
@@ -822,11 +821,6 @@ SkipIniMove:
 			${EndIf}
 		${EndIf}
 
-		; Refresh shell icons if new install
-		${If} $0 == ""
-			${RefreshShellIcons}
-		${EndIf}
-
 		; Remove all start menu shortcuts
 		SetShellVarContext all
 		Call RemoveStartMenuShortcuts
@@ -844,6 +838,8 @@ SkipIniMove:
 		Call RemoveStartMenuShortcuts
 
 		!insertmacro UAC_AsUser_Call Function RemoveStartMenuShortcuts ${UAC_SYNCREGISTERS}
+
+		${RefreshShellIcons}
 	${Else}
 		WriteRegStr HKCU "SOFTWARE\Rainmeter" "PortableInstallPath" "$INSTDIR"
 
