@@ -12,9 +12,14 @@ namespace {
 constexpr UINT INTERVAL_OCCLUSION_MIN = 16;
 constexpr UINT INTERVAL_OCCLUSION_MAX = 100;
 
+// Windows sends these events for Aero Peek, but the SDK does not name them.
+constexpr DWORD EVENT_PEEK_START = 0x0021;
+constexpr DWORD EVENT_PEEK_END = 0x0022;
+
 HWND g_MessageWindow = nullptr;
 UINT g_TimerID = 0;
 
+HWINEVENTHOOK g_PeekWinEventHook = nullptr;
 std::vector<HWINEVENTHOOK> g_OcclusionWinEventHooks;
 std::map<DWORD, HWINEVENTHOOK> g_ProcessLocationChangeHooks;
 std::set<DWORD> g_LocationChangePids;
@@ -23,6 +28,7 @@ std::set<HWND> g_OccludingWindows;
 HWND g_MovingWindow = nullptr;
 UINT g_OcclusionTimerInterval = 0;
 bool g_ShowingThumbnails = false;
+bool g_PeekActive = false;
 bool g_ScreenLocked = false;
 
 void ScheduleOcclusionCalculationIfNeeded(HWND messageWindow);
@@ -342,7 +348,7 @@ void ComputeWindowOcclusionState()
 		{
 			state = SkinWindowOcclusionState::Occluded;
 		}
-		else if (g_ShowingThumbnails)
+		else if (g_ShowingThumbnails || g_PeekActive)
 		{
 			state = SkinWindowOcclusionState::Visible;
 		}
@@ -397,6 +403,12 @@ void ComputeWindowOcclusionState()
 
 		g_LocationChangePids.erase(pid);
 	}
+}
+
+void CALLBACK PeekWinEventProc(HWINEVENTHOOK, DWORD event, HWND, LONG, LONG, DWORD, DWORD)
+{
+	g_PeekActive = event == EVENT_PEEK_START;
+	ScheduleOcclusionCalculationIfNeeded(g_MessageWindow);
 }
 
 void CALLBACK OcclusionWinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG idObject, LONG, DWORD, DWORD)
@@ -470,6 +482,16 @@ void WindowOcclusionTracker::Initialize(HWND messageWindow, UINT timerID)
 {
 	g_MessageWindow = messageWindow;
 	g_TimerID = timerID;
+
+	// Keep listening between skins so a skin loaded during Peek updates right away.
+	g_PeekWinEventHook = SetWinEventHook(
+		EVENT_PEEK_START,
+		EVENT_PEEK_END,
+		nullptr,
+		PeekWinEventProc,
+		0,
+		0,
+		WINEVENT_OUTOFCONTEXT);
 }
 
 void WindowOcclusionTracker::Finalize()
@@ -479,6 +501,13 @@ void WindowOcclusionTracker::Finalize()
 	g_OcclusionTimerInterval = 0;
 	UnregisterOcclusionHooks();
 
+	if (g_PeekWinEventHook)
+	{
+		UnhookWinEvent(g_PeekWinEventHook);
+		g_PeekWinEventHook = nullptr;
+	}
+
+	g_PeekActive = false;
 	g_MessageWindow = nullptr;
 	g_TimerID = 0;
 }
