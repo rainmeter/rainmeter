@@ -198,6 +198,19 @@ Dialog::Dialog(WINDOWPLACEMENT* placement) : BaseDialog(),
 Dialog::~Dialog()
 {
 	if (m_Window) DestroyWindow(m_Window);
+	if (m_SmallIcon) DestroyIcon(m_SmallIcon);
+	if (m_LargeIcon) DestroyIcon(m_LargeIcon);
+}
+
+void Dialog::SetWindowIcons(HICON smallIcon, HICON largeIcon)
+{
+	SendMessage(m_Window, WM_SETICON, ICON_SMALL, (LPARAM)smallIcon);
+	SendMessage(m_Window, WM_SETICON, ICON_BIG, (LPARAM)largeIcon);
+
+	if (m_SmallIcon) DestroyIcon(m_SmallIcon);
+	if (m_LargeIcon) DestroyIcon(m_LargeIcon);
+	m_SmallIcon = smallIcon;
+	m_LargeIcon = largeIcon;
 }
 
 void Dialog::ShowDialogWindow(const WCHAR* title, short x, short y, short w, short h, DWORD style, DWORD exStyle, HWND parent, bool modeless)

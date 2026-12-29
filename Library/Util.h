@@ -15,6 +15,7 @@ UINT TypeID() { static UINT id = GetUniqueID(); return id; }
 const WCHAR* GetString(UINT id);
 std::wstring GetFormattedString(UINT id, ...);
 
+// The caller must destroy the returned icon.
 HICON GetIcon(UINT id, bool large = false);
 HICON GetIconBySize(UINT id, int size);
 

@@ -184,9 +184,7 @@ INT_PTR DialogPackage::OnInitDialog(WPARAM wParam, LPARAM lParam)
 
 	AddPage(m_TabInfo);
 
-	HICON hIcon = GetIcon(IDI_SKININSTALLER, true);
-	SendMessage(m_Window, WM_SETICON, ICON_SMALL, (LPARAM)hIcon);  // Titlebar icon: 16x16
-	SendMessage(m_Window, WM_SETICON, ICON_BIG, (LPARAM)hIcon);    // Taskbar icon:  32x32
+	SetWindowIcons(GetIcon(IDI_SKININSTALLER), GetIcon(IDI_SKININSTALLER, true));
 
 	m_TabInfo.Activate();
 
