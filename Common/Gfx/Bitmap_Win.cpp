@@ -48,6 +48,14 @@ void PlatformBitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, WI
 	m_Segments.emplace_back(bitmap, rect);
 }
 
+Bitmap::~Bitmap()
+{
+	if (HasDeviceResources())
+	{
+		Canvas::c_ResourceFlushPending = true;
+	}
+}
+
 bool Bitmap::HasFileChanged(const UString& file)
 {
 	return Util::BitmapLoader::HasFileChanged(this, file);

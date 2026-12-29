@@ -51,6 +51,7 @@ public:
 	static bool Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostCallback = nullptr);
 	static void Finalize();
 	static bool AttachDevice();
+	static void FlushResources();
 	static HRESULT CreateCompositionDevice(IDCompositionDevice** device);
 
 private:
@@ -65,6 +66,7 @@ protected:
 	Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> GetCachedSolidColorBrush(const Gfx::Color& color);
 
 	static bool c_HardwareAccelerated;
+	static bool c_ResourceFlushPending;
 	static DeviceLostCallback c_DeviceLostCallback;
 
 	// Device-dependent.

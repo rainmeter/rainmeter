@@ -3463,6 +3463,9 @@ void Skin::UpdateRelativeMeters()
 
 void Skin::PostUpdate(bool bActiveTransition)
 {
+	// Image updates can release bitmaps even when the skin skips drawing.
+	Gfx::Canvas::FlushResources();
+
 	// Start/stop the transition timer if necessary
 	if (bActiveTransition && !m_ActiveTransition)
 	{

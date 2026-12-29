@@ -26,10 +26,6 @@ Bitmap::Bitmap() :
 {
 }
 
-Bitmap::~Bitmap()
-{
-}
-
 Util::EffectStream* Bitmap::CreateEffectStream()
 {
 	return new Util::EffectStream(this);

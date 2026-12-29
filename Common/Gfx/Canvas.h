@@ -33,6 +33,7 @@ public:
 	using PlatformCanvas::Initialize;
 	using PlatformCanvas::Finalize;
 	using PlatformCanvas::AttachDevice;
+	using PlatformCanvas::FlushResources;
 	using PlatformCanvas::CreateCompositionDevice;
 
 	static bool EnumerateInstalledFontFamilies(UINT32& familyCount, UString& families);

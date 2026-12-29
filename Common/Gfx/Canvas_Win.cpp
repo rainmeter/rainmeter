@@ -32,6 +32,7 @@ const DXGI_SWAP_CHAIN_DESC1 g_SwapChainDesc =
 };
 
 bool PlatformCanvas::c_HardwareAccelerated = true;
+bool PlatformCanvas::c_ResourceFlushPending = false;
 PlatformCanvas::DeviceLostCallback PlatformCanvas::c_DeviceLostCallback = nullptr;
 Microsoft::WRL::ComPtr<ID3D11Device> PlatformCanvas::c_D3DDevice;
 Microsoft::WRL::ComPtr<ID3D11DeviceContext> PlatformCanvas::c_D3DContext;
@@ -76,6 +77,7 @@ HRESULT PlatformCanvas::CreateCompositionDevice(IDCompositionDevice** device)
 
 bool PlatformCanvas::AttachDevice()
 {
+	c_ResourceFlushPending = false;
 	c_EffectTarget.Reset();
 	c_D2DDevice.Reset();
 	c_DxgiDevice.Reset();
@@ -147,6 +149,22 @@ bool PlatformCanvas::AttachDevice()
 	if (!c_EffectTarget) return false;
 
 	return true;
+}
+
+void PlatformCanvas::FlushResources()
+{
+	if (!c_ResourceFlushPending || !c_D3DContext) return;
+
+	static ULONGLONG lastFlush = 0;
+	const ULONGLONG now = GetTickCount64();
+	if (now - lastFlush < 1000) return;
+
+	lastFlush = now;
+	c_ResourceFlushPending = false;
+
+	// Rainmeter never calls Present, so flush Direct3D here to reclaim
+	// released bitmaps.
+	c_D3DContext->Flush();
 }
 
 ComPtr<ID2D1DeviceContext5> PlatformCanvas::CreateDeviceContext()
