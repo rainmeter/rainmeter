@@ -61,6 +61,10 @@ Bitmap::Bitmap() :
 
 Bitmap::~Bitmap()
 {
+	if (HasDeviceResources())
+	{
+		Canvas::c_ResourceFlushPending = true;
+	}
 }
 
 void Bitmap::AddSegment(Microsoft::WRL::ComPtr<ID2D1Bitmap1>& bitmap, UINT x, UINT y, UINT width, UINT height)

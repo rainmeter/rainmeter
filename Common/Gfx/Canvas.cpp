@@ -31,6 +31,7 @@ const DXGI_SWAP_CHAIN_DESC1 g_SwapChainDesc =
 };
 
 bool Canvas::c_HardwareAccelerated = true;
+bool Canvas::c_ResourceFlushPending = false;
 Canvas::DeviceLostCallback Canvas::c_DeviceLostCallback = nullptr;
 Microsoft::WRL::ComPtr<ID3D11Device> Canvas::c_D3DDevice;
 Microsoft::WRL::ComPtr<ID3D11DeviceContext> Canvas::c_D3DContext;
@@ -92,6 +93,7 @@ HRESULT Canvas::CreateCompositionDevice(IDCompositionDevice** device)
 
 bool Canvas::AttachDevice()
 {
+	c_ResourceFlushPending = false;
 	c_EffectTarget.Reset();
 	c_D2DDevice.Reset();
 	c_DxgiDevice.Reset();
@@ -163,6 +165,22 @@ bool Canvas::AttachDevice()
 	if (!c_EffectTarget) return false;
 
 	return true;
+}
+
+void Canvas::FlushResources()
+{
+	if (!c_ResourceFlushPending || !c_D3DContext) return;
+
+	static ULONGLONG lastFlush = 0;
+	const ULONGLONG now = GetTickCount64();
+	if (now - lastFlush < 1000) return;
+
+	lastFlush = now;
+	c_ResourceFlushPending = false;
+
+	// Rainmeter never calls Present, so flush Direct3D here to reclaim
+	// released bitmaps.
+	c_D3DContext->Flush();
 }
 
 ComPtr<ID2D1DeviceContext5> Canvas::CreateDeviceContext()

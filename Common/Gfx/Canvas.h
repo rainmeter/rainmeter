@@ -75,6 +75,7 @@ public:
 	static bool Initialize(bool hardwareAccelerated, DeviceLostCallback deviceLostCallback = nullptr);
 	static void Finalize();
 	static bool AttachDevice();
+	static void FlushResources();
 	static HRESULT CreateCompositionDevice(IDCompositionDevice** device);
 
 	static bool EnumerateInstalledFontFamilies(UINT32& familyCount, std::wstring& families);
@@ -236,6 +237,7 @@ private:
 	ankerl::unordered_dense::map<D2D1_COLOR_F, Microsoft::WRL::ComPtr<ID2D1SolidColorBrush>, ankerl::unordered_dense::hash<D2D1_COLOR_F>, D2D1ColorEqual> m_SolidColorBrushCache;
 
 	static bool c_HardwareAccelerated;
+	static bool c_ResourceFlushPending;
 	static DeviceLostCallback c_DeviceLostCallback;
 
 	// Device-dependent.
