@@ -298,6 +298,11 @@ bool Canvas::Resize(int w, int h)
 	m_W = std::min(w, (int)m_MaxBitmapSize);
 	m_H = std::min(h, (int)m_MaxBitmapSize);
 
+	if (m_TargetBitmap || m_BackBuffer)
+	{
+		c_ResourceFlushPending = true;
+	}
+
 	m_Target->SetTarget(nullptr);
 	m_TargetBitmap.Reset();
 	m_BackBuffer.Reset();
