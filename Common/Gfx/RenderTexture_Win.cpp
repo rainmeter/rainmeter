@@ -10,7 +10,11 @@ void RenderTexture::Resize(Canvas& canvas, UINT width, UINT height)
 {
 	if (width == m_Bitmap.m_Width && height == m_Bitmap.m_Height && m_Bitmap.HasDeviceResources()) return;
 
-	m_Bitmap.m_Segments.clear();
+	if (m_Bitmap.HasDeviceResources())
+	{
+		Canvas::c_ResourceFlushPending = true;
+		m_Bitmap.m_Segments.clear();
+	}
 
 	m_Bitmap.m_Width = width;
 	m_Bitmap.m_Height = height;
