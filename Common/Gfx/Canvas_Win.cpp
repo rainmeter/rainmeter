@@ -157,13 +157,13 @@ void PlatformCanvas::FlushResources()
 
 	static ULONGLONG lastFlush = 0;
 	const ULONGLONG now = GetTickCount64();
-	if (now - lastFlush < 1000) return;
+	if (now - lastFlush < 2500) return;
 
 	lastFlush = now;
 	c_ResourceFlushPending = false;
 
-	// Rainmeter never calls Present, so flush Direct3D here to reclaim
-	// released bitmaps.
+	// Rainmeter never calls Present, which would normally flush Direct3D. Lets manually flush here
+	// because it seems to be necessary to free e.g. bitmap resources on some systems.
 	c_D3DContext->Flush();
 }
 
