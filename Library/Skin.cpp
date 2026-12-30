@@ -4585,9 +4585,9 @@ void Skin::ClearZoom()
 
 void Skin::UpdateZoom()
 {
-	const auto defaultZoom = GetRainmeter().GetDefaultZoom();
-	const auto zoom = GetRainmeter().GetForceDefaultZoom() ? defaultZoom : m_Zoom.value_or(defaultZoom);
-	const auto zoomScale = zoom / 100.0f;
+	const float zoom = m_Zoom && !GetRainmeter().GetForceDefaultZoom() ?
+		(float)*m_Zoom : GetRainmeter().GetDefaultZoom();
+	const float zoomScale = zoom / 100.0f;
 	if (m_ZoomScale == zoomScale) return;
 
 	ApplyZoomScale(zoomScale, false);
