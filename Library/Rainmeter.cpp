@@ -163,7 +163,7 @@ Rainmeter::Rainmeter() :
 	m_NormalStayDesktop(true),
 	m_DisableRDP(false),
 	m_DisableDragging(false),
-	m_DefaultZoom(100),
+	m_DefaultZoom(100.0f),
 	m_ForceDefaultZoom(false),
 	m_HasExeDpiOverride(false),
 	m_CurrentParser(),
@@ -1689,7 +1689,7 @@ void Rainmeter::ReadGeneralSettings(const UString& iniFile)
 	m_DisableAutoUpdate = reader.ReadBool<"DisableAutoUpdate">(false) || disableVersionCheck;
 
 	m_ForceDefaultZoom = reader.ReadBool<"ForceDefaultZoom">(false);
-	m_DefaultZoom = std::clamp(reader.ReadInt<"DefaultZoom">(100), 10, 500);
+	m_DefaultZoom = (float)std::clamp(reader.ReadInt<"DefaultZoom">(100), 10, 500);
 	if (reader.GetLastDefaultUsed())
 	{
 		// If the user has selected "Override high DPI scaling behavior" in the executable properties,
@@ -1704,7 +1704,7 @@ void Rainmeter::ReadGeneralSettings(const UString& iniFile)
 		{
 			const auto& monitorsInfo = MonitorUtil::GetMultiMonitorInfo();
 			const UINT primaryDpi = monitorsInfo.monitors[monitorsInfo.primary - 1].dpi;
-			m_DefaultZoom = (int)ceilf(USER_DEFAULT_SCREEN_DPI / (float)primaryDpi * 100.f);
+			m_DefaultZoom = 100.0f * USER_DEFAULT_SCREEN_DPI / (float)primaryDpi;
 			m_ForceDefaultZoom = true;
 			m_HasExeDpiOverride = true;
 		}
@@ -2237,7 +2237,7 @@ void Rainmeter::SetDefaultZoom(int zoom)
 	zoom = std::clamp(zoom, 10, 500);
 	if (m_DefaultZoom == zoom) return;
 
-	m_DefaultZoom = zoom;
+	m_DefaultZoom = (float)zoom;
 
 	WCHAR buffer[16];
 	_itow_s(zoom, buffer, 10);

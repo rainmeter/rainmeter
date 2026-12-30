@@ -2345,6 +2345,8 @@ void DialogManage::TabSettings::Create(HWND owner)
 
 void DialogManage::TabSettings::Initialize()
 {
+	m_Initialized = false;
+
 	UpdateLanguageStatus();
 
 	// Scan for languages
@@ -2377,7 +2379,7 @@ void DialogManage::TabSettings::Initialize()
 
 	item = GetControl(Id_DefaultZoomEdit);
 	WCHAR zoomBuffer[16];
-	_itow_s(GetRainmeter().GetDefaultZoom(), zoomBuffer, 10);
+	_itow_s((int)ceilf(GetRainmeter().GetDefaultZoom()), zoomBuffer, 10);
 	Edit_SetText(item, zoomBuffer);
 	Button_SetCheck(GetControl(Id_ForceDefaultZoomCheckBox), GetRainmeter().GetForceDefaultZoom() ? BST_CHECKED : BST_UNCHECKED);
 

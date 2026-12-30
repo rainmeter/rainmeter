@@ -160,7 +160,7 @@ public:
 
 	void SetUITheme(WindowsTheme::Mode mode);
 
-	int GetDefaultZoom() { return m_DefaultZoom; }
+	float GetDefaultZoom() { return m_DefaultZoom; }
 	void SetDefaultZoom(int zoom);
 	bool GetForceDefaultZoom() { return m_ForceDefaultZoom; }
 	void SetForceDefaultZoom(bool force);
@@ -291,7 +291,7 @@ private:
 
 	bool m_DisableDragging;
 
-	int m_DefaultZoom;
+	float m_DefaultZoom;
 	bool m_ForceDefaultZoom;
 	bool m_HasExeDpiOverride;
 
