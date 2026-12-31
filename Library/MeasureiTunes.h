@@ -30,5 +30,6 @@ private:
 	UString m_BaseDir;
 	UString m_DefaultTrackArtworkPath;
 	UString m_CurrentTrackArtworkPath;
+	size_t m_ArtworkRevision = 0;
 	UString m_StringValue;
 };
