@@ -729,12 +729,9 @@ std::optional<std::wstring_view> MeasureInputText::GetStringValue()
 
 void MeasureInputText::Command(const std::wstring& command)
 {
-	// One box at a time: a second one over the same skin would be waiting for the same keyboard as
-	// the first, so a bang arriving while one is open is dropped rather than queued.
-	if (m_Box) return;
+	if (m_Busy) return;
 
-	m_Steps.clear();
-	m_StepIndex = 0;
+	m_Busy = true;
 
 	auto& parser = m_Skin->GetParser();
 	bool hasSteps;
@@ -751,7 +748,14 @@ void MeasureInputText::Command(const std::wstring& command)
 		hasSteps = ReadSteps(reader, command);
 	}
 
-	if (hasSteps) RunSteps();
+	if (hasSteps)
+	{
+		RunSteps();
+	}
+	else
+	{
+		EndRun(false);
+	}
 }
 
 bool MeasureInputText::ReadSteps(ConfigParser::OptionReader& reader, const std::wstring& command)
@@ -891,9 +895,13 @@ void MeasureInputText::EndRun(bool dismissed)
 	m_Steps.clear();
 	m_StepIndex = 0;
 
-	// Last of all: the action may refresh the skin, which takes this measure with it.
 	if (dismissed && !m_DismissAction.empty())
 	{
+		// Keep the measure busy during the action, which may also unload it.
+		std::shared_ptr<MeasureInputText*> measure = m_MeasureRef;
 		GetRainmeter().ExecuteCommand(m_DismissAction.c_str(), m_Skin);
+		if (!*measure) return;
 	}
+
+	m_Busy = false;
 }

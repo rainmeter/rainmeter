@@ -88,6 +88,7 @@ private:
 
 	std::vector<Step> m_Steps;
 	size_t m_StepIndex = 0;
+	bool m_Busy = false;
 
 	std::wstring m_Input;
 
