@@ -260,6 +260,7 @@ void MeasureNet::ReadOptions(ConfigParser::OptionReader& reader)
 		{
 			m_MaxValue = 1.0;
 			m_LogMaxValue = true;
+			m_PreviousRangeValues.fill(0.0);
 		}
 	}
 	else
