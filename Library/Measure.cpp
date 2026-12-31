@@ -210,6 +210,7 @@ void Measure::ApplyDefaultMaxValue(ConfigParser::OptionReader& reader, double de
 	if (!logMaxValue || !m_LogMaxValue || resetTracking)
 	{
 		m_MaxValue = logMaxValue ? 1.0 : defaultMaxValue;
+		m_PreviousRangeValues.fill(0.0);
 	}
 
 	m_LogMaxValue = logMaxValue;
@@ -498,12 +499,15 @@ bool Measure::Update(bool rereadOptions)
 			m_Value = value / (double)valuesSize;
 		}
 
-		// If we're logging the maximum value of the measure, check if
-		// the new value is greater than the old one, and update if necessary.
 		if (m_LogMaxValue)
 		{
-			m_MaxValue = std::max(m_MaxValue, m_Value);
-			m_MinValue = std::min(m_MinValue, m_Value);
+			// Track the median of three samples so a single spike cannot set the range.
+			const auto [low, high] = std::minmax(m_PreviousRangeValues[0], m_PreviousRangeValues[1]);
+			const double median = std::clamp(m_Value, low, high);
+			m_PreviousRangeValues[0] = m_PreviousRangeValues[1];
+			m_PreviousRangeValues[1] = m_Value;
+			m_MaxValue = std::max(m_MaxValue, median);
+			m_MinValue = std::min(m_MinValue, median);
 		}
 
 		m_ValueAssigned = true;

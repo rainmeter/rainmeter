@@ -3,6 +3,7 @@
 #pragma once
 
 #include <windows.h>
+#include <array>
 #include <vector>
 #include "../Common/String.h"
 #include <optional>
@@ -107,6 +108,7 @@ protected:
 	bool m_LogMaxValue;
 	double m_MinValue;
 	double m_MaxValue;
+	std::array<double, 2> m_PreviousRangeValues{};
 
 	struct Substitute
 	{

@@ -120,21 +120,20 @@ void MeasurePerfMon::ReadOptions(ConfigParser::OptionReader& reader)
 	}
 
 	const bool difference = reader.ReadBool<"PerfMonDifference">(true);
-	if (difference != m_Difference)
+	const bool resetTracking = changed || difference != m_Difference;
+	m_Difference = difference;
+	ApplyDefaultMaxValue(reader, 0.0, resetTracking);
+
+	if (resetTracking)
 	{
-		m_Difference = difference;
 		m_OldValue = 0;
 		m_FirstTime = true;
 	}
-
-	ApplyDefaultMaxValue(reader, 0.0, changed);
 
 	if (!changed) return;
 
 	// Which counter is being read is what a query is built around, so it has to be built again
 	CloseQuery();
-	m_OldValue = 0;
-	m_FirstTime = true;
 
 	if (m_ObjectName.empty() || m_CounterName.empty()) return;
 
