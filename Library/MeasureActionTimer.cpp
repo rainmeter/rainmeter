@@ -46,7 +46,7 @@ void MeasureActionTimer::ActionTimerTask::StartWorkOnWorkerThread()
 	size_t commandIndex = 0;
 	while (!m_AbortRequested)
 	{
-		DWORD sleepTimeout = 0;
+		LONGLONG waitTime = 0;
 
 		{
 			std::lock_guard lock(m_Data->mutex);
@@ -61,7 +61,7 @@ void MeasureActionTimer::ActionTimerTask::StartWorkOnWorkerThread()
 			const auto& command = action.commands[commandIndex].c_str();
 			if (_wcsnicmp(command, USTR("WAIT "), 5) == 0)
 			{
-				sleepTimeout = wcstoul(command + 5, nullptr, 10);
+				waitTime = _wcstoi64(command + 5, nullptr, 10);
 			}
 			else
 			{
@@ -73,9 +73,10 @@ void MeasureActionTimer::ActionTimerTask::StartWorkOnWorkerThread()
 			}
 		}
 
-		if (sleepTimeout > 0)
+		if (waitTime > 0)
 		{
-			Sleep(sleepTimeout);
+			const DWORD timeout = (DWORD)std::min(waitTime, (LONGLONG)INFINITE - 1);
+			Sleep(timeout);
 		}
 
 		++commandIndex;
