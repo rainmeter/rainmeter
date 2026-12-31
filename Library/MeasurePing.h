@@ -31,5 +31,6 @@ private:
 	DWORD m_UpdateRate;
 	DWORD m_UpdateRateCounter;
 	UString m_FinishAction;
+	double m_LastResult;
 	PingTask* m_Task;
 };

@@ -415,7 +415,7 @@ void MeasureRunCommand::RunCommandTask::FinishWorkOnMainThread()
 		measure->m_Task = nullptr;
 		measure->m_Result = m_Result;
 		measure->m_Result.shrink_to_fit();
-		measure->m_Value = m_Value;
+		measure->SetStatus(m_Value);
 
 		if (!m_FinishAction.empty())
 		{
@@ -433,6 +433,7 @@ MeasureRunCommand::MeasureRunCommand(Skin* skin, const WCHAR* name) : Measure(sk
 	m_State(0),
 	m_Timeout(-1),
 	m_OutputType(OUTPUTTYPE_UTF16),
+	m_Status(-1.0),
 	m_Result(),
 	m_Data(std::make_shared<SharedData>(this)),
 	m_Task(nullptr)
@@ -445,7 +446,7 @@ MeasureRunCommand::MeasureRunCommand(Skin* skin, const WCHAR* name) : Measure(sk
 		return true;
 	} ();
 
-	m_Value = -1.0;
+	m_Value = m_Status;
 }
 
 MeasureRunCommand::~MeasureRunCommand()
@@ -459,7 +460,7 @@ MeasureRunCommand::~MeasureRunCommand()
 		if (m_Data->processId != 0 &&
 			!TerminateTarget(m_Data->m_ProcessHandle, m_Data->m_JobHandle, m_Data->processId, (m_State == SW_HIDE)))
 		{
-			m_Value = 105.0;
+			SetStatus(105.0);
 			LogErrorF(this, err_Terminate, m_Program.c_str());
 		}
 
@@ -513,6 +514,14 @@ void MeasureRunCommand::ReadOptions(ConfigParser::OptionReader& reader)
 
 void MeasureRunCommand::UpdateValue()
 {
+	m_Value = m_Status;
+}
+
+void MeasureRunCommand::SetStatus(double status)
+{
+	m_Status = status;
+	// Make the status available to bangs before the next update.
+	m_Value = status;
 }
 
 std::optional<UStringView> MeasureRunCommand::GetStringValue()
@@ -537,7 +546,7 @@ void MeasureRunCommand::Command(const UString& command)
 	}
 	else
 	{
-		m_Value = 100.0;
+		SetStatus(100.0);
 		LogNoticeF(this, err_UnknownCmd, args);
 	}
 }
@@ -546,17 +555,17 @@ void MeasureRunCommand::Run()
 {
 	if (!m_Task && !m_Program.empty())
 	{
-		m_Value = 0.0;
+		SetStatus(0.0);
 		m_Task = RunCommandTask::Create(this, m_Data, m_Program, m_Parameter, m_FinishAction, m_OutputFile, m_Folder, m_State, m_Timeout, m_OutputType);
 		if (!m_Task)
 		{
-			m_Value = 103.0;
+			SetStatus(103.0);
 			LogErrorF(this, err_Process, m_Program.c_str());
 		}
 	}
 	else
 	{
-		m_Value = 101.0;
+		SetStatus(101.0);
 		LogNoticeF(this, err_CmdRunning, m_Program.c_str());
 	}
 }
@@ -578,13 +587,13 @@ void MeasureRunCommand::Terminate(bool force)
 	{
 		if (!TerminateTarget(m_Data->m_ProcessHandle, m_Data->m_JobHandle, m_Data->processId, force))
 		{
-			m_Value = 105.0;
+			SetStatus(105.0);
 			LogErrorF(this, err_Terminate, m_Program.c_str());
 		}
 	}
 	else
 	{
-		m_Value = 102.0;
+		SetStatus(102.0);
 		LogErrorF(this, err_NotRunning, m_Program.c_str());
 	}
 }
