@@ -197,6 +197,24 @@ LocaleUtil::NumberFormat Measure::ReadNumberFormatOption(ConfigParser::OptionRea
 	return LocaleUtil::NumberFormat::Default;
 }
 
+void Measure::ApplyDefaultMaxValue(ConfigParser::OptionReader& reader, double defaultMaxValue, bool resetTracking)
+{
+	if (reader.HasOptionValue<"MaxValue">())
+	{
+		m_LogMaxValue = false;
+		return;
+	}
+
+	// A default of zero means the measure has to find its own range.
+	const bool logMaxValue = defaultMaxValue == 0.0;
+	if (!logMaxValue || !m_LogMaxValue || resetTracking)
+	{
+		m_MaxValue = logMaxValue ? 1.0 : defaultMaxValue;
+	}
+
+	m_LogMaxValue = logMaxValue;
+}
+
 void Measure::Disable()
 {
 	m_Disabled = true;

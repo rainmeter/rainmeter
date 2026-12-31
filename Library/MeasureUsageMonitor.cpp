@@ -881,27 +881,7 @@ void MeasureUsageMonitor::ReadOptions(ConfigParser::OptionReader& reader)
 		if (wait) m_UpdateDivider = 1;
 	}
 
-	// Note: ReadString instead of ReadFloat since we just want to check if the default was used.
-	reader.ReadString<"MaxValue">(L"");
-	if (reader.GetLastDefaultUsed())
-	{
-		if (maxValue == 0.0)
-		{
-			// These counters have no natural maximum, so the measure has to find its own range.
-			// Starting over is only right when it was not already doing so, since a measure that
-			// uses dynamic variables reads its options on every update.
-			if (!m_LogMaxValue)
-			{
-				m_MaxValue = 1.0;
-				m_LogMaxValue = true;
-			}
-		}
-		else
-		{
-			m_MaxValue = maxValue;
-			m_LogMaxValue = false;
-		}
-	}
+	ApplyDefaultMaxValue(reader, maxValue);
 }
 
 void MeasureUsageMonitor::RegisterMeasure()

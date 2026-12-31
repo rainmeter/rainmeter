@@ -372,6 +372,7 @@ MeasureFileView::~MeasureFileView()
 void MeasureFileView::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader);
 
 	static constexpr ConfigParser::EnumOption<DateType> s_DateTypes[] =
 	{

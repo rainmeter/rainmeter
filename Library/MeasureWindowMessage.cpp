@@ -28,6 +28,7 @@ MeasureWindowMessage::~MeasureWindowMessage()
 void MeasureWindowMessage::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader);
 
 	reader.ReadString<"WindowName">(m_WindowName, L"");
 	reader.ReadString<"WindowClass">(m_WindowClass, L"");

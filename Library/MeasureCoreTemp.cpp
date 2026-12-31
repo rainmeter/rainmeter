@@ -27,6 +27,7 @@ MeasureCoreTemp::~MeasureCoreTemp()
 void MeasureCoreTemp::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader);
 
 	m_Type = ConvertType(reader.ReadString<"CoreTempType">(L"Temperature").c_str());
 	m_Index = reader.ReadInt<"CoreTempIndex">(0);

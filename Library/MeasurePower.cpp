@@ -26,23 +26,24 @@ void MeasurePower::ReadOptions(ConfigParser::OptionReader& reader)
 
 	PowerState oldState = m_State;
 	UString oldFormat = m_Format;
+	double maxValue = 0.0;
 
 	UString value = reader.ReadString<"PowerState">(USTR(""));
 	LPCWSTR state = value.c_str();
 	if (_wcsicmp(USTR("ACLINE"), state) == 0)
 	{
 		m_State = PowerState::ACLINE;
-		m_MaxValue = 1.0;
+		maxValue = 1.0;
 	}
 	else if (_wcsicmp(USTR("STATUS"), state) == 0)
 	{
 		m_State = PowerState::STATUS;
-		m_MaxValue = 4.0;
+		maxValue = 4.0;
 	}
 	else if (_wcsicmp(USTR("STATUS2"), state) == 0)
 	{
 		m_State = PowerState::STATUS2;
-		m_MaxValue = 255.0;
+		maxValue = 255.0;
 	}
 	else if (_wcsicmp(USTR("LIFETIME"), state) == 0)
 	{
@@ -51,7 +52,7 @@ void MeasurePower::ReadOptions(ConfigParser::OptionReader& reader)
 
 		if (const auto status = HardwareUtil::GetPowerStatus())
 		{
-			m_MaxValue = status->batteryFullLifetime;
+			maxValue = status->batteryFullLifetime;
 		}
 	}
 	else if (_wcsicmp(USTR("MHZ"), state) == 0)
@@ -65,12 +66,14 @@ void MeasurePower::ReadOptions(ConfigParser::OptionReader& reader)
 	else if (_wcsicmp(USTR("PERCENT"), state) == 0)
 	{
 		m_State = PowerState::PERCENT;
-		m_MaxValue = 100.0;
+		maxValue = 100.0;
 	}
 	else
 	{
 		m_State = PowerState::UNKNOWN;
 	}
+
+	ApplyDefaultMaxValue(reader, maxValue, oldState != m_State);
 
 	if (m_HasBeenUpdated)
 	{

@@ -19,6 +19,7 @@ MeasureResMon::~MeasureResMon()
 void MeasureResMon::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader);
 
 	static constexpr ConfigParser::EnumOption<Type> s_Types[] =
 	{

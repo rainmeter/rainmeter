@@ -127,6 +127,8 @@ void MeasurePerfMon::ReadOptions(ConfigParser::OptionReader& reader)
 		m_FirstTime = true;
 	}
 
+	ApplyDefaultMaxValue(reader, 0.0, changed);
+
 	if (!changed) return;
 
 	// Which counter is being read is what a query is built around, so it has to be built again

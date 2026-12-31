@@ -108,8 +108,6 @@ MeasureAudio::MeasureAudio(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_IsMute(FALSE),
 	m_MasterVolume(0.5f)
 {
-	m_MaxValue = 100.0;
-
 	static const bool s_BangsRegistered = []()
 	{
 		REGISTER_MEASURE_BANG(MeasureAudio, SetVolumeBang, USTR("Audio:SetVolume"));
@@ -131,6 +129,12 @@ void MeasureAudio::Initialize()
 
 	EnumerateEndpoints();
 	GetAudioState(VolumeAction::Initialize);
+}
+
+void MeasureAudio::ReadOptions(ConfigParser::OptionReader& reader)
+{
+	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader, 100.0);
 }
 
 void MeasureAudio::UpdateValue()

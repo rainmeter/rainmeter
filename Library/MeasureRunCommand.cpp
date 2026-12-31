@@ -471,6 +471,7 @@ MeasureRunCommand::~MeasureRunCommand()
 void MeasureRunCommand::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader);
 
 	reader.ReadString<"Parameter">(m_Parameter, USTR(""));
 	reader.ReadActionString<"FinishAction">(m_FinishAction);
