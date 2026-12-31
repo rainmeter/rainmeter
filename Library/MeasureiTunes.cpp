@@ -179,6 +179,7 @@ bool g_InstanceCreated = false;
 bool g_iTunesAboutToPromptUserToQuit = false;
 int g_MeasureCount = 0;
 clock_t g_LastTrackClock = 0;
+size_t g_TrackRevision = 0;
 
 bool IsITunesRunning()
 {
@@ -306,67 +307,72 @@ bool EnsureITunes(MeasureiTunes* measure)
 	return !g_iTunesAboutToPromptUserToQuit && CreateITunesInstance(measure, true);
 }
 
-bool UpdateCurrentTrack(const std::wstring& baseDir, const std::wstring& defaultArtworkPath, std::wstring& currentArtworkPath)
+bool UpdateCurrentTrack()
 {
-	clock_t currentClock = clock();
-	if (g_LastTrackClock == 0 || currentClock - g_LastTrackClock > CLOCKS_PER_SEC)
+	const clock_t currentClock = clock();
+	if (!g_CurrentTrack || currentClock - g_LastTrackClock > CLOCKS_PER_SEC)
 	{
-		currentArtworkPath = baseDir + defaultArtworkPath;
 		if (g_CurrentTrack != nullptr)
 		{
 			g_CurrentTrack.Release();
 		}
+
 		if (FAILED(g_iTunes->get_CurrentTrack(&g_CurrentTrack)) || !g_CurrentTrack)
 		{
 			return false;
 		}
 
 		g_LastTrackClock = currentClock;
-
-		IITArtworkCollectionPtr artworkCollection;
-		if (SUCCEEDED(g_CurrentTrack->get_Artwork(&artworkCollection)))
-		{
-			long count = 0;
-			artworkCollection->get_Count(&count);
-
-			IITArtworkPtr artwork;
-			ITArtworkFormat artworkFormat;
-			if (count > 0 &&
-				SUCCEEDED(artworkCollection->get_Item(1, &artwork)) &&
-				SUCCEEDED(artwork->get_Format(&artworkFormat)))
-			{
-				std::wstring artworkPath = baseDir + L"\\iTunesArtwork";
-				CreateDirectory(artworkPath.c_str(), nullptr);
-
-				switch (artworkFormat)
-				{
-				case ITArtworkFormatJPEG:
-					artworkPath += L"\\artwork.jpg";
-					break;
-				case ITArtworkFormatPNG:
-					artworkPath += L"\\artwork.png";
-					break;
-				case ITArtworkFormatBMP:
-					artworkPath += L"\\artwork.bmp";
-					break;
-				default:
-					artworkPath.clear();
-					break;
-				}
-
-				if (!artworkPath.empty())
-				{
-					_bstr_t path = artworkPath.c_str();
-					if (SUCCEEDED(artwork->SaveArtworkToFile(path)))
-					{
-						currentArtworkPath = artworkPath;
-					}
-				}
-			}
-		}
+		++g_TrackRevision;
 	}
 
-	return g_CurrentTrack != nullptr;
+	return true;
+}
+
+std::wstring ExportCurrentTrackArtwork(const std::wstring& baseDir)
+{
+	IITArtworkCollectionPtr artworkCollection;
+	long count = 0;
+	if (FAILED(g_CurrentTrack->get_Artwork(&artworkCollection)) || !artworkCollection ||
+		FAILED(artworkCollection->get_Count(&count)) || count <= 0)
+	{
+		return {};
+	}
+
+	IITArtworkPtr artwork;
+	ITArtworkFormat artworkFormat;
+	if (FAILED(artworkCollection->get_Item(1, &artwork)) || !artwork ||
+		FAILED(artwork->get_Format(&artworkFormat)))
+	{
+		return {};
+	}
+
+	const WCHAR* fileName;
+	switch (artworkFormat)
+	{
+	case ITArtworkFormatJPEG:
+		fileName = L"\\artwork.jpg";
+		break;
+	case ITArtworkFormatPNG:
+		fileName = L"\\artwork.png";
+		break;
+	case ITArtworkFormatBMP:
+		fileName = L"\\artwork.bmp";
+		break;
+	default:
+		return {};
+	}
+
+	std::wstring artworkPath = baseDir + L"\\iTunesArtwork";
+	CreateDirectory(artworkPath.c_str(), nullptr);
+	artworkPath += fileName;
+	_bstr_t path = artworkPath.c_str();
+	if (FAILED(artwork->SaveArtworkToFile(path)))
+	{
+		return {};
+	}
+
+	return artworkPath;
 }
 
 COMMAND_TYPE ParseCommand(const WCHAR* command)
@@ -541,7 +547,6 @@ void MeasureiTunes::ReadOptions(ConfigParser::OptionReader& reader)
 	if (m_Command == COMMAND_GETCURRENTTRACK_ARTWORK)
 	{
 		reader.ReadString<"DefaultArtwork">(m_DefaultTrackArtworkPath, L"");
-		m_CurrentTrackArtworkPath = m_BaseDir + m_DefaultTrackArtworkPath;
 	}
 
 	if (!g_InstanceCreated && IsITunesRunning())
@@ -571,7 +576,7 @@ void MeasureiTunes::UpdateValue()
 	{
 		long pos = 0;
 		g_iTunes->get_PlayerPosition(&pos);
-		if (!UpdateCurrentTrack(m_BaseDir, m_DefaultTrackArtworkPath, m_CurrentTrackArtworkPath))
+		if (!UpdateCurrentTrack())
 		{
 			m_Value = 0.0;
 			return;
@@ -597,18 +602,34 @@ void MeasureiTunes::UpdateValue()
 std::optional<std::wstring_view> MeasureiTunes::GetStringValue()
 {
 	m_StringValue.clear();
-	if (!g_InstanceCreated)
+	if (m_Command == COMMAND_GETCURRENTTRACK_ARTWORK)
 	{
-		if (m_Command == COMMAND_GETCURRENTTRACK_ARTWORK)
+		if (g_InstanceCreated && UpdateCurrentTrack())
 		{
-			m_StringValue = m_BaseDir + m_DefaultTrackArtworkPath;
+			if (m_ArtworkRevision != g_TrackRevision)
+			{
+				m_ArtworkRevision = g_TrackRevision;
+				m_CurrentTrackArtworkPath = ExportCurrentTrackArtwork(m_BaseDir);
+			}
+
+			if (!m_CurrentTrackArtworkPath.empty())
+			{
+				return CheckSubstitute(m_CurrentTrackArtworkPath);
+			}
 		}
+
+		m_StringValue = m_BaseDir + m_DefaultTrackArtworkPath;
 		return CheckSubstitute(m_StringValue);
 	}
 
-	if (m_Command >= COMMAND_GETCURRENTTRACK_ALBUM && m_Command <= COMMAND_GETCURRENTTRACK_ARTWORK)
+	if (!g_InstanceCreated)
 	{
-		if (!UpdateCurrentTrack(m_BaseDir, m_DefaultTrackArtworkPath, m_CurrentTrackArtworkPath))
+		return CheckSubstitute(m_StringValue);
+	}
+
+	if (m_Command >= COMMAND_GETCURRENTTRACK_ALBUM && m_Command <= COMMAND_GETCURRENTTRACK_YEAR)
+	{
+		if (!UpdateCurrentTrack())
 		{
 			return CheckSubstitute(m_StringValue);
 		}
@@ -720,9 +741,6 @@ std::optional<std::wstring_view> MeasureiTunes::GetStringValue()
 				_snwprintf_s(buffer, _TRUNCATE, L"%d", longValue);
 				m_StringValue = buffer;
 			}
-			break;
-		case COMMAND_GETCURRENTTRACK_ARTWORK:
-			m_StringValue = m_CurrentTrackArtworkPath;
 			break;
 		default:
 			break;

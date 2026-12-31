@@ -29,5 +29,6 @@ private:
 	std::wstring m_BaseDir;
 	std::wstring m_DefaultTrackArtworkPath;
 	std::wstring m_CurrentTrackArtworkPath;
+	size_t m_ArtworkRevision = 0;
 	std::wstring m_StringValue;
 };
