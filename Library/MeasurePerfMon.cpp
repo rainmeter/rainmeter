@@ -143,14 +143,16 @@ void MeasurePerfMon::UpdateValue()
 {
 	// A counter that cannot be read measures zero, as it always has
 	ULONGLONG value = 0;
-	if (m_Query && !GetRawValue(value))
+	if (!m_Query || !GetRawValue(value))
 	{
-		value = 0;
+		m_Value = 0.0;
+		m_FirstTime = true;
+		return;
 	}
 
 	if (m_Difference)
 	{
-		m_Value = m_FirstTime ? 0.0 : (double)(value - m_OldValue);
+		m_Value = (m_FirstTime || value < m_OldValue) ? 0.0 : (double)(value - m_OldValue);
 		m_OldValue = value;
 		m_FirstTime = false;
 	}
