@@ -30,6 +30,7 @@ protected:
 	void Command(const std::wstring& command) override;
 
 private:
+	void SetStatus(double status);
 	void Run();
 	void Close();
 	void Kill();
@@ -49,6 +50,7 @@ private:
 	OutputType m_OutputType;
 
 	// Internal values
+	double m_Status;
 	std::wstring m_Result;
 	std::shared_ptr<SharedData> m_Data;
 	RunCommandTask* m_Task;

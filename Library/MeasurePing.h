@@ -31,5 +31,6 @@ private:
 	DWORD m_UpdateRate;
 	DWORD m_UpdateRateCounter;
 	std::wstring m_FinishAction;
+	double m_LastResult;
 	PingTask* m_Task;
 };

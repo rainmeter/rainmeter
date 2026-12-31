@@ -202,6 +202,7 @@ MeasurePing::MeasurePing(Skin* skin, const WCHAR* name) : Measure(skin, name),
 	m_UpdateRate(32),
 	m_UpdateRateCounter(0),
 	m_FinishAction(),
+	m_LastResult(0.0),
 	m_Task(nullptr)
 {
 }
@@ -229,6 +230,7 @@ void MeasurePing::ReadOptions(ConfigParser::OptionReader& reader)
 
 void MeasurePing::UpdateValue()
 {
+	m_Value = m_LastResult;
 	if (m_Task) return;
 
 	if (m_UpdateRateCounter == 0)
@@ -241,6 +243,8 @@ void MeasurePing::UpdateValue()
 				if (measure->m_Task == task)
 				{
 					measure->m_Task = nullptr;
+					measure->m_LastResult = value;
+					// Make the result available to FinishAction before the next update.
 					measure->m_Value = value;
 
 					if (doFinishAction && !measure->m_FinishAction.empty())
