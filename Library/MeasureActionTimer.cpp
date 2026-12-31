@@ -24,6 +24,12 @@ public:
 		return task;
 	}
 
+	void Cancel()
+	{
+		AbortWhenPossible();
+		SetEvent(m_StopEvent);
+	}
+
 private:
 	ActionTimerTask(MeasureActionTimer* measure, size_t index) :
 		AsyncTask(measure),
@@ -32,11 +38,23 @@ private:
 	{
 	}
 
+	~ActionTimerTask() override
+	{
+		if (m_StopEvent) CloseHandle(m_StopEvent);
+	}
+
+	bool Start()
+	{
+		m_StopEvent = CreateEvent(nullptr, TRUE, FALSE, nullptr);
+		return m_StopEvent && AsyncTask::Start();
+	}
+
 	void StartWorkOnWorkerThread() override;
 	void FinishWorkOnMainThread() override;
 
 	std::shared_ptr<MeasureActionTimer::SharedData> m_Data;
 	size_t m_ActionIndex;
+	HANDLE m_StopEvent = nullptr;
 };
 
 void MeasureActionTimer::ActionTimerTask::StartWorkOnWorkerThread()
@@ -76,7 +94,7 @@ void MeasureActionTimer::ActionTimerTask::StartWorkOnWorkerThread()
 		if (waitTime > 0)
 		{
 			const DWORD timeout = (DWORD)std::min(waitTime, (LONGLONG)INFINITE - 1);
-			Sleep(timeout);
+			if (WaitForSingleObject(m_StopEvent, timeout) != WAIT_TIMEOUT) return;
 		}
 
 		++commandIndex;
@@ -119,7 +137,7 @@ MeasureActionTimer::~MeasureActionTimer()
 	{
 		if (action.task)
 		{
-			action.task->AbortWhenPossible();
+			action.task->Cancel();
 			action.task = nullptr;
 		}
 	}
@@ -248,7 +266,7 @@ void MeasureActionTimer::StopBang(const WCHAR* index)
 	{
 		if (m_Data->actions[number].task)
 		{
-			m_Data->actions[number].task->AbortWhenPossible();
+			m_Data->actions[number].task->Cancel();
 			m_Data->actions[number].task = nullptr;
 		}
 
