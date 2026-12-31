@@ -273,7 +273,10 @@ std::wstring ScanOverrides(ConfigParser& parser, std::wstring line, InputTextOpt
 		// its own until it runs. A setting is read here and now, and wants them resolved.
 		parser.ReplaceMeasures(value);
 
-		if (!value.empty()) ApplyOption(options, parser, entry.option, value);
+		if (!value.empty() || entry.option == Option::DefaultValue)
+		{
+			ApplyOption(options, parser, entry.option, value);
+		}
 	}
 
 	return line;
