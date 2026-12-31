@@ -18,6 +18,7 @@ public:
 	UINT GetTypeID() override { return TypeID<MeasureAudio>(); }
 
 	void Initialize() override;
+	void ReadOptions(ConfigParser::OptionReader& reader) override;
 	std::optional<std::wstring_view> GetStringValue() override;
 	void Command(const std::wstring& command) override;
 

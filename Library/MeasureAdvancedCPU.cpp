@@ -161,8 +161,6 @@ MeasureAdvancedCPU::MeasureAdvancedCPU(Skin* skin, const WCHAR* name) : Measure(
 	m_TopProcess(-1),
 	m_TopProcessName()
 {
-	m_MaxValue = 10000000.0;
-
 	ProcessCollector::GetInstance().AddReference();
 }
 
@@ -174,6 +172,7 @@ MeasureAdvancedCPU::~MeasureAdvancedCPU()
 void MeasureAdvancedCPU::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader, 10000000.0);
 
 	std::wstring value = reader.ReadString<"CPUInclude">(L"");
 	if (_wcsicmp(value.c_str(), m_IncludesCache.c_str()) != 0)

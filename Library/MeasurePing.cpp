@@ -218,6 +218,7 @@ MeasurePing::~MeasurePing()
 void MeasurePing::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader);
 
 	reader.ReadString<"DestAddress">(m_Destination, L"");
 	m_UpdateRate = reader.ReadUInt<"UpdateRate">(32);

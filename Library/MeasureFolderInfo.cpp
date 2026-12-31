@@ -211,6 +211,7 @@ MeasureFolderInfo::~MeasureFolderInfo()
 void MeasureFolderInfo::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader);
 
 	static constexpr ConfigParser::EnumOption<Type> s_InfoTypes[] =
 	{

@@ -90,6 +90,8 @@ protected:
 
 	virtual void UpdateValue() = 0;
 
+	void ApplyDefaultMaxValue(ConfigParser::OptionReader& reader, double defaultMaxValue = 0.0, bool resetTracking = false);
+
 	// Reads NumberConversionFormat, which selects the separators used by the measures that convert
 	// a string into their number value.
 	LocaleUtil::NumberFormat ReadNumberFormatOption(ConfigParser::OptionReader& reader);

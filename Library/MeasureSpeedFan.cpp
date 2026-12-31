@@ -35,6 +35,7 @@ MeasureSpeedFan::~MeasureSpeedFan()
 void MeasureSpeedFan::ReadOptions(ConfigParser::OptionReader& reader)
 {
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader);
 
 	const std::wstring type = reader.ReadString<"SpeedFanType">(L"TEMPERATURE");
 	if (_wcsicmp(L"TEMPERATURE", type.c_str()) == 0)

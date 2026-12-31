@@ -74,6 +74,12 @@ public:
 
 		void SetMonitorVariableMode(MonitorVariableMode mode) { m_MonitorVariableMode = mode; }
 
+		template<FixedWString Name> bool HasOptionValue() const
+		{
+			const auto* value = m_Parser.FindReadStringValue(*this, IniNameRegistry::InternOption<Name>());
+			return value && !value->empty();
+		}
+
 		// Reads into |result|. Prefer this where the value is kept.
 		void ReadString(std::wstring& result, IniOptionID option, std::wstring_view defValue, ReadOptions options = {}) { m_Parser.ReadString(result, *this, option, defValue, options); }
 		void ReadString(std::wstring& result, std::wstring_view option, std::wstring_view defValue, ReadOptions options = {}) { ReadString(result, m_Parser.FindOptionID(option), defValue, options); }

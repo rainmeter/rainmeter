@@ -555,6 +555,7 @@ void MeasureAudioLevel::ReadOptions(ConfigParser::OptionReader& reader)
 	};
 
 	Measure::ReadOptions(reader);
+	ApplyDefaultMaxValue(reader);
 
 	if (!m_Initialized)
 	{
